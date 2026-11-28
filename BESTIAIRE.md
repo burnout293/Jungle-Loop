@@ -138,7 +138,11 @@ bambou des pygmées. Rien au sol, aucune plateforme.
 **0.70** : les pitons ne sont plus sur la route (au loin et pâlis, ou devant en silhouette), avec des morceaux de
 forêt qui flottent et une cabane sur un piton (PixelLab) ; plus de colonnes ni de portique ; les cascades coulent ;
 devant, seulement des nuages. Les dangers : petits nénuphars volants (fixes, ou mobiles en rouge), rangés en
-colonnes de deux dont l'écart monte ou descend, une nuée de toucans, un pygmée qui fonce en deltaplane. La brume
+colonnes de deux dont l'écart monte ou descend, une nuée de toucans, un pygmée qui fonce en deltaplane.
+**0.74** : les nénuphars sur six lignes, du plafond à la brume, avec toujours deux lignes libres l'une sur
+l'autre (le couloir, qui ne bouge que d'une ligne à la fois) ; parfois des nids où ils sont partout ailleurs, en
+amas, avec de **gros nénuphars** larges ; les rouges montent et descendent sans arrêt sur deux lignes, jamais
+dans le couloir. Les nuées ont une sixième ligne sous le plafond quand Pépito vole. La brume
 porte Pépito : il vole le long d'elle sans rebondir. Monté sur le gorille ou le rhino, l'animal s'arrête au bord
 de la falaise et une libellule l'attend dans le ciel.
 
