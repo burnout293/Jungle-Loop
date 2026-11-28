@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1795885979|23001708';
+const CACHE_VERSION = '1795891951|22482263';
 /** @type {string} */
 const CACHE_PREFIX = 'Jungle Loop-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
