@@ -45,6 +45,9 @@ func _ready() -> void:
 			"tour73":                               # 0.73's checks: ui, story1, story2
 				opts["tour73"] = kv[1]
 				what73 = kv[1]
+			"tour74":                               # 0.74's: lilies, swarm, keys, fall, hills (run as the 0.73 ones)
+				opts["tour73"] = "74" + kv[1]
+				what73 = "74" + kv[1]
 			"tour72": opts["tour72"] = true        # 0.72: Skins laid out as A, the city's crates, toucans, rocket, the heights' end
 			"tour70": opts["tour70"] = true        # 0.70: the home's objectives and dots, the pause, the notes, the rhino, Skins
 			"tour69": opts["tour69"] = true        # 0.69: the dungeon in two, its pipes in an X
@@ -555,6 +558,7 @@ func _tour52() -> void:
 ## story1: Histoire's first run, a picture every 3 s (what he has, the items passed behind him).
 var steps73: Array = []
 var what73 := ""
+var fly73 := false
 
 func _tour73() -> void:
 	if steps73.is_empty():
@@ -596,6 +600,33 @@ func _tour73() -> void:
 				for k in 30:
 					steps73.append([2.0 + k * 6.0, "shot", "73-v-%02d" % k])
 				steps73.append([184.0, "quit", ""])
+			"74lilies":                              # (0.74) the heights' lily pads on lines: a picture every 1.5 s
+				steps73 = [[0.5, "skyrun", ""], [0.6, "endless", ""]]
+				for k in 24:
+					steps73.append([2.0 + k * 1.5, "shot", "74-lily-%02d" % k])
+				steps73.append([38.5, "quit", ""])
+			"74swarm":                               # (0.74) up under the ceiling with the Vol as a swarm comes
+				steps73 = [[0.5, "play", ""], [0.6, "flyup", ""], [3.0, "swarm", ""]]
+				for k in 16:
+					steps73.append([3.3 + k * 0.25, "shot", "74-nuee-%02d" % k])
+				steps73.append_array([[8.0, "city", ""], [8.2, "swarm", ""]])
+				for k in 10:
+					steps73.append([8.5 + k * 0.25, "shot", "74-drones-%02d" % k])
+				steps73.append([11.5, "quit", ""])
+			"74keys":                                # (0.74) Réglages → Touches, a key waited for, the HUD's hints
+				steps73 = [[0.5, "setup", ""], [0.6, "go", "settings"], [1.5, "settab", "keys"], [2.0, "shot", "74-touches-1"],
+					[2.1, "keyask", "skill1"], [2.5, "shot", "74-touches-2"], [2.6, "keyno", ""], [2.7, "kit", ""], [2.8, "play", ""],
+					[5.0, "shot", "74-touches-hud"], [5.1, "quit", ""]]
+			"74fall":                                # (0.74) the Course illimitée, knocked out in the heights: the long fall
+				steps73 = [[0.5, "skyrun", ""], [0.6, "endless", ""], [3.0, "ko", ""]]
+				for k in 24:
+					steps73.append([3.05 + k * 0.3, "shot", "74-chute-%02d" % k])
+				steps73.append([11.0, "quit", ""])
+			"74hills":                               # (0.74) the forest's hills going off the left edge
+				steps73 = [[0.5, "play", ""], [1.0, "god", ""], [1.1, "forest", ""]]
+				for k in 30:
+					steps73.append([2.0 + k * 0.5, "shot", "74-collines-%02d" % k])
+				steps73.append([17.5, "quit", ""])
 			"story1":
 				steps73 = [[0.5, "story", ""]]
 				for k in 20:
@@ -603,6 +634,9 @@ func _tour73() -> void:
 				steps73.append([62.5, "quit", ""])
 	if what73.begins_with("vanish") and main.run != null and main.state == "play":
 		_vanish_check(main.run)
+	if fly73 and main.run != null and main.state == "play":   # (0.74) held: up under the ceiling
+		main.input.hold = true
+		main.input.pressed = Engine.get_process_frames() % 6 == 0
 	while tour_i < steps73.size() and t >= steps73[tour_i][0]:
 		var st = steps73[tour_i]
 		tour_i += 1
@@ -650,6 +684,33 @@ func _tour73() -> void:
 				main.picked_skin = arg
 				main.refresh_shop()
 			"mortal": main.run.god = false
+			"endless": main.run.mode = "endless"     # (0.74: _run59 lays Histoire's road; the Course illimitée's rules)
+			"god": main.run.god = true
+			"flyup":
+				main.run.god = true
+				main.run.up["flight"] = 1
+				fly73 = true
+			"swarm":
+				main.run.next_fm = 0.0
+				main.run.fm_due = false
+			"forest":
+				main.run.biome = 0
+				main.run.prev_biome = 0
+				main.run.biome_x = -INF
+				main.run.next_biome_at = INF
+			"city":
+				main.run.biome = 2
+				main.run.prev_biome = 2
+				main.run.biome_x = -INF
+				main.run.next_biome_at = INF
+			"keyask": main._key_ask(arg, 1)
+			"keyno":
+				main.key_wait = []
+				main.refresh_settings()
+			"kit":
+				for id in ["tnt", "monster", "sphere"]:
+					main.save["upgrades"][id] = 1
+				main.save["equipped"] = ["tnt", "monster", "boots"]
 			"skyrun":
 				main.save["skins"]["worn"]["fall"] = "fall-tomb"
 				_run59(Game.SKY)
@@ -671,6 +732,7 @@ func _tour73() -> void:
 					main.treasure.queue_free()
 					main.treasure = null
 			"play":
+				main.save["seenIntro"] = true
 				main.save["mode"] = "endless"
 				main.go("play")
 			"pause": main.pause()

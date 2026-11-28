@@ -10,6 +10,7 @@
 # sans numéro = le 1er. Au-delà du dernier numéro, les essais reprennent ceux écrits à partir du 2e, à tour de rôle.
 # Un morceau de la relique en plus (« départ jade 2 ») : ce dialogue ne sert qu'une fois ce morceau gagné, et les
 # essais se recomptent depuis ce morceau. Les morceaux à gagner : jade (la couronne de Vorace, le Vol), ambre, braise.
+# (0.74 : chaque essai repart sans relique : ces dialogues parlent de ce qu'il a DÉJÀ gagné une fois, jamais de ce qu'il porte.)
 # (0.53 : le morceau que Pépito vole dans le temple est la mâchoire.)
 # À deux, c'est toujours le 1er dialogue (le même sur les deux téléphones).
 # 0.54 : « falaise » = après Vorace, quand les gardes reprennent la poursuite et que Pépito court vers la falaise ;
@@ -75,20 +76,22 @@ départ 5 | Chef Massue | ... Allume ton bâton, qu'on en finisse.
 1000 5 | Chef Massue | Vorace ! DEMI-TOUR, et que ça saute !
 1000 5 | Pointu      | À tout à l'heure, voleur. Comme d'habitude.
 
-# --- La couronne de Vorace gagnée (le jade) : Pépito vole. Vorace est une fleur : elle repousse.
-départ jade | Pointu      | Chef ! Il a une couronne verte qui brille.
-départ jade | Chef Massue | La couronne de Vorace... Il l'a vraiment battue ?!
-départ jade | Pépito      | Et maintenant je vole. Regardez.
-départ jade | Pointu      | Mais Vorace a déjà repoussé, chef. C'est une fleur.
-départ jade | Pépito      | Je la recoupe, et je vais chercher le morceau suivant.
-départ jade | Chef Massue | Le suivant dort au-dessus de la brume, dans les pitons. Bonne chance...
+# --- La couronne de Vorace déjà gagnée une fois (le jade). 0.74 : chaque essai repart SANS relique (rien que la
+# mâchoire volée dans le temple) : les gardes lui ont tout repris en l'attrapant, et Vorace, une fleur, a repoussé
+# avec sa couronne. Le Vol se regagne en la battant, à la falaise.
+départ jade | Pointu      | Chef ! C'est celui qui a battu Vorace !
+départ jade | Chef Massue | Et on lui a tout repris en l'attrapant. La couronne, le Vol, tout.
+départ jade | Pépito      | Vous avez rendu sa couronne à une fleur ?
+départ jade | Pointu      | Elle a repoussé, chef. Avec la couronne dessus.
+départ jade | Pépito      | Alors je la recoupe, et je la reprends.
+départ jade | Chef Massue | Et après ? Le morceau suivant dort au-dessus de la brume, dans les pitons. Bonne chance...
 
 1000 jade | Pointu      | Chef, elle a repoussé encore plus grande !
 1000 jade | Chef Massue | DEMI-TOUR ! Les fleurs, c'est pas notre rayon.
-1000 jade | Pépito      | Je la survole, et je la recoupe.
+1000 jade | Pépito      | Plus elle est grande, plus sa couronne brille.
 
-départ jade 2 | Chef Massue | Encore toi. Avec la couronne, en plus.
-départ jade 2 | Pépito      | Et toujours la mâchoire de la relique. Il ne m'en manque que deux.
+départ jade 2 | Chef Massue | Encore toi. Et sans couronne, cette fois.
+départ jade 2 | Pépito      | Je vais la rechercher. Vorace me la garde au chaud.
 départ jade 2 | Pointu      | Les pitons, c'est après la fleur. Ne tombe pas dans la brume.
 départ jade 2 | Pointu      | ... Il allume la mèche.
 

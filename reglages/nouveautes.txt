@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Pitons : des dangers jusqu'à l'Aigle, toujours en vol, et une vraie chute jusqu'à la forêt.
-Skins : aperçu animé de Pépito seul, porté / possédé / à acheter bien visibles.
-Histoire : départ avec TNT, gemmes et couteau suisse ; bouton « Passer » pour les dialogues.
-Le rhino monture refait, les pygmées de l'accueil animés, des boutons plus propres.
+Pitons : des nids de nénuphars (et des gros), toujours deux lignes libres pour passer.
+Nuées : plus d'abri sous le plafond avec le Vol, un « ! » rouge quand ta ligne va être frappée.
+Sur ordinateur : Réglages → Touches, et des touches pour tes compétences (1, 2, 3...).
+Sans fin : assommé dans les pitons, la longue chute jusqu'à la forêt.

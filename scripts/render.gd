@@ -1083,8 +1083,8 @@ func draw_hills(c: CanvasItem) -> void:
 		var x = snap(hl.x / PIXEL - cam)
 		var w = roundi(hl.w / PIXEL)
 		var h = roundi(hl.h / PIXEL)
-		if x > view_w or x + w < 0:
-			continue                                 # (0.44 to 0.50 the dungeon had none: its walls looked stuck on)
+		if x > view_w or x + w + HILL_PIC_MAX < -CULL:   # (0.74: its last picture runs up to HILL_PIC_MAX past its
+			continue                                 # stretch: culled at its stretch's end it vanished behind him)
 		var pics: Array = Art.hill_sets[hl.biome] if hl.biome < Art.hill_sets.size() else []
 		if hl.isles and hl.biome == 0 and pics.size() >= 3:   # 0.49: behind the platforms, the mounds they come from
 			pics = pics.slice(2)                     # (0.50: four of them, darker: tools/prep_mounds.py)
@@ -1098,10 +1098,13 @@ func draw_hills(c: CanvasItem) -> void:
 		while at < w - 30:
 			var im: Texture2D = pics[(hl.seed + k * 7 + k * k) % pics.size()]
 			var flip = (hl.seed >> (k % 8)) & 1 == 1 and hl.biome != 2
-			var foot = _hill_foot(hl.x + at * PIXEL, im.get_width() * PIXEL)
-			blit(c, im, x + snap(at), foot - im.get_height(), flip)
+			if x + at + im.get_width() >= 0 and x + at <= view_w:   # (only the pictures on the screen)
+				var foot = _hill_foot(hl.x + at * PIXEL, im.get_width() * PIXEL)
+				blit(c, im, x + snap(at), foot - im.get_height(), flip)
 			at += im.get_width() * (0.82 + 0.12 * h01(hl.seed % 997 + k, 13))
 			k += 1
+
+const HILL_PIC_MAX := 260.0       # (0.74) the widest mound picture (233 px) and a margin
 
 ## Where a mound's picture stands (screen pixels): the lowest floor under its stretch, a little into it.
 func _hill_foot(x: float, w: float) -> float:
@@ -1810,6 +1813,8 @@ func _fall_fx(c: CanvasItem) -> void:
 		fall_t0 = -1.0
 		return
 	var fx = Skins.fx("fall")
+	if fx.is_empty() and run.skyfall != null:        # (0.74) the long fall: his tomb out of the ground, whatever he wears
+		fx = {"pic": "fall-tomb"}
 	if fx.is_empty():
 		return
 	if fall_t0 < 0:
@@ -2211,7 +2216,13 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 		if me and run.lvl("sprint") > 0:
 			shoes = [null, null]                     # Sprint: no strides any more, a wheel of legs (below)
 
-	if leap != null and leap.planted:                # head first in the ground: upside down, legs kicking, arms flailing
+	if leap != null and leap.still:                  # (0.74) the heights' long fall: out cold, limp, arms and legs spread
+		shoes = [{"x": -7.0, "y": -3.0, "r": 0.5}, {"x": 6.0, "y": -4.0, "r": -0.4}]
+		fists = [{"x": -13.0, "y": -24.0}, {"x": 13.0, "y": -25.0}]
+		tilt = 0.0
+		if leap.planted:
+			by = -11.0
+	elif leap != null and leap.planted:              # head first in the ground: upside down, legs kicking, arms flailing
 		var kick = sin(t * 19)
 		var kick2 = sin(t * 19 + 2.1)
 		shoes = [{"x": -5 + 3 * kick, "y": -4.0 - 2 * absf(kick), "r": 0.5 * kick}, {"x": 5 + 3 * kick2, "y": -5.0 - 2 * absf(kick2), "r": -0.5 * kick2}]
@@ -2228,7 +2239,7 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 	if me and spit_at != null:                       # (turned on his back under the pole, swaying as they walk)
 		xf = Transform2D(0, spit_at).rotated_local(-PI / 2 + 0.07 * sin(t * 6)).translated_local(Vector2(-11, 22))
 	elif leap != null and leap.planted:              # (turned round his middle, then sunk: the head under the floor)
-		xf = xf.translated_local(Vector2(0, -22 + PLANT_SINK)).rotated_local(PI + 0.06 * sin(t * 5)).translated_local(Vector2(0, 22))
+		xf = xf.translated_local(Vector2(0, -22 + PLANT_SINK)).rotated_local(PI + (0.05 if leap.still else 0.06 * sin(t * 5))).translated_local(Vector2(0, 22))
 	elif leap != null:                               # knocked out: he tumbles
 		xf = xf.translated_local(Vector2(0, -20)).rotated_local(p.roll).translated_local(Vector2(0, 20))
 	xf = xf.scaled_local(Vector2(SIZE, SIZE))        # (0.49: 15 % bigger, round his feet)
@@ -2533,7 +2544,7 @@ func _draw_zones(c: CanvasItem) -> void:
 		var w = n(z.w)
 		var bi = Game.biome_at(run, z.x)
 		var S: Dictionary = Art.scene[bi]
-		if (x > view_w or x + w < -10) and not (z.tube != 0 and x + w > -80 and x < view_w + 80):
+		if (x > view_w or x + w < -CULL) and not (z.tube != 0 and x + w > -80 and x < view_w + 80):
 			continue
 		if z.kind == "log":
 			var y = n(Game.GROUND - Game.LOG_H)
@@ -2966,8 +2977,10 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		var name: String = ROLE[o.kind][o.biome]
 		if o.kind == "hover" and o.biome == 0:          # the forest's hanging dangers: its spiders
 			name = "spider-mid" if o.mid else "spider-low"
-		if name == "sky-lily" and o.amp > 0 and Art.haz.has("sky-lily-am"):
-			name = "sky-lily-am"                         # (0.72) a mobile one (AM): the red lily pad
+		if name == "sky-lily" and o.big and Art.haz.has("sky-lily-big"):
+			name = "sky-lily-big"                        # (0.74) a big one, wide
+		elif name == "sky-lily" and (o.amp > 0 or o.osc > 0) and Art.haz.has("sky-lily-am"):
+			name = "sky-lily-am"                         # (0.72) a mobile one (AM): the red lily pad (0.74: it swings)
 		if not Art.haz.has(name):
 			continue
 		var H: Dictionary = Art.haz[name]
@@ -2978,7 +2991,7 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		var cx = x + n(o.w) / 2
 		var cy = y + n(o.h) / 2
 		var mod = Color(1, 1, 1, 0.78 + 0.1 * sin(t * 6 + o.x)) if o.ghost else Color.WHITE
-		if o.kind == "hover" and o.biome != 0 and o.amp > 0 and not o.ghost and name != "sky-lily-am":
+		if o.kind == "hover" and o.biome != 0 and o.amp > 0 and not o.ghost and not name.begins_with("sky-lily"):
 			mod = Color(1.0, 0.5, 0.42)              # (0.64) a mobile one (AM): a drone or a bat in red, as the forest's red spiders
 		if o.kind == "spiky":                        # on the floor
 			var shut = name == "beartrap" and absf(cx - n(run.sx)) < 30    # the trap snaps as he goes over it
@@ -3156,10 +3169,20 @@ func _draw_swarm(c: CanvasItem) -> void:
 	if f == null:
 		return
 	var soon = Game.laser_in(f)                      # (0.56) the floor's lane aimed at: when to jump, over him
+	var threat = Game.fm_threat(run)                 # (0.74) a lane aimed at crosses him: a red « ! » over him
 	if soon < JUMP_CUE and soon > -Game.LASER_LIVE and not run.dead and Game.laser_jump(run):
 		var hx = n(run.sx)
 		var hy = n(run.p.y) - 70
 		label(c, "SAUTE !", hx + 10, hy - 3 * pow(sin(t * 18), 2), Color("#ffd35c") if floori(t * 12) % 2 == 0 else Color("#ff5a6e"), false, true, 16)
+	elif threat and f.t > 0.15:
+		var hx2 = n(run.sx)
+		var hy2 = n(run.p.y - (Game.BALL_TALL if run.ball_on else Game.HERO_H)) - 14
+		if hy2 < 16:                                 # (up under the ceiling: beside his head, not off the screen)
+			hy2 = maxf(16.0, hy2 + 30)
+			hx2 += 26
+		var on = floori(t * 10) % 2 == 0
+		glow(c, hx2, hy2, 16, Color(1, 0.25, 0.3, 0.45 if on else 0.25))
+		label(c, "!", hx2 - 3, hy2 - 9 - 2 * pow(sin(t * 18), 2), Color("#ff3b4e") if on else Color("#ffd35c"), false, true, 20)
 	var name: String = ROLE["swarm"][f.biome]
 	var H = Art.haz.get(name)
 	var cx = n(f.sx)
@@ -3169,12 +3192,13 @@ func _draw_swarm(c: CanvasItem) -> void:
 	for k in f.act.size():
 		if not f.act[k] or cx < -CULL:
 			continue
-		var cy = GN - (k + 0.5) * step
+		var cy = n(Game.fm_y(k))                     # (0.74: the top lane, under the ceiling, when he can fly)
 		var band = (step - 6) * Game.FM_THICK        # thinner than a lane (Game.FM_THICK), in its middle
 		var top = cy - band / 2 - 3
+		var mine = threat and absf(Game.fm_y(k) - (run.p.y - Game.HERO_H / 2)) < Game.FM_STEP * 0.75
 		if aiming and f.t > 0.3 and not f.ghost:     # a band that fades in from the left, runs under them, and fades out behind
 			var end = cx + 40
-			var a = 0.12 + 0.1 * pulse
+			var a = (0.12 + 0.1 * pulse) * (2.2 if mine else 1.0)   # (0.74) his own lane: twice as bright
 			var red0 = Color(1, 70 / 255.0, 70 / 255.0, 0)
 			var red = Color(1, 70 / 255.0, 70 / 255.0, a)
 			var s2 = maxf(0.5, 1 - 60 / end) * end

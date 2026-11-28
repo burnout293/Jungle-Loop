@@ -28,6 +28,9 @@ STRIPS = [
      'hues': [(130, 215, 274, 1.1, 1.02), (60, 129, 300, 0.8, 1.0), (250, 310, 318, 1.05, 1.2)]},
     {'out': 'sky-lily-am', 'src': 'lily', 'frames': range(8),
      'hues': [(130, 215, 356, 1.4, 1.15), (60, 129, 22, 1.0, 1.05), (250, 310, 335, 1.1, 1.15)]},
+    # (0.74) the big one (« des gros parfois, comme en PJ »: wide), violet as the still ones
+    {'out': 'sky-lily-big', 'src': 'lily-big', 'frames': range(8),
+     'hues': [(130, 215, 274, 1.1, 1.02), (60, 129, 300, 0.8, 1.0), (250, 310, 318, 1.05, 1.2)]},
     {'out': 'rocket', 'src': 'rocket', 'frames': range(6)},
     # the home's rhino (0.72, « rhino B »): running, snorting, walking off; erase: the pale thread left at its
     # nostrils by the puff taken off its picture (x from, y from, at most this saturated, at least this bright)
@@ -217,7 +220,7 @@ def sign_board():
 
 
 GIFS = [('scene-pyg-eat', 8, 140, 3), ('scene-pyg-laugh', 8, 100, 3), ('scene-pyg-fear', 8, 85, 3), ('scene-pyg-flee', 8, 70, 3),
-        ('sky-toucan', 8, 70, 3), ('sky-lily', 8, 90, 4), ('sky-lily-am', 8, 90, 4), ('rocket', 6, 80, 3),
+        ('sky-toucan', 8, 70, 3), ('sky-lily', 8, 90, 4), ('sky-lily-am', 8, 90, 4), ('sky-lily-big', 8, 90, 4), ('rocket', 6, 80, 3),
         ('scene-rhino-run', 8, 75, 2), ('scene-rhino-snort', 9, 250, 2), ('scene-rhino-walk', 8, 110, 2), ('cliff-a', 8, 200, 2)]
 
 

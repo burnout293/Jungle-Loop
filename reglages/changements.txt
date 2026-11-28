@@ -1,5 +1,13 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.74
+Pitons : les nénuphars sont posés sur six lignes, du plafond à la brume ; à chaque endroit, deux lignes l'une sur l'autre restent libres (le couloir, que les pièces suivent), et il ne monte ou ne descend que d'une ligne à la fois. Parfois un nid : des nénuphars partout ailleurs, en amas, avec de gros nénuphars larges (nouveaux, animés). Les rouges bougent pour de vrai : ils montent et descendent sans arrêt sur deux lignes, jamais dans le couloir.
+Nuées (tous les niveaux) : avec le Vol, une sixième ligne juste sous le plafond ; collé en haut, ta ligne est frappée elle aussi. Un « ! » rouge clignote sur Pépito quand une ligne visée le traverse, et sa bande rouge brille deux fois plus.
+Course illimitée : assommé dans les pitons, c'est la longue chute jusqu'à la forêt, comme en Histoire (plus de capture par les pygmées dans les airs). Pépito tombe inerte, bras et jambes écartés, se plante sans gigoter, et sa pierre tombale sort de terre.
+Histoire : les dialogues ne parlent plus de la couronne de Vorace comme s'il la portait : les gardes la lui ont reprise, Vorace a repoussé avec.
+Forêt : les collines ne disparaissent plus derrière Pépito (leur dernier dessin dépasse de leur place : elles étaient retirées trop tôt).
+Ordinateur : Réglages → Touches, deux touches par action ; « Compétence 1 » à « 4 » déclenchent les boutons de la course de gauche à droite (1, 2, 3, 4 ou W, X, V par défaut), quels qu'ils soient ; la touche s'affiche dans le coin de chaque bouton.
+Menu de debug : une clé à toi, valable partout et tous les jours (tools/cle_debug.py).
 = 0.73
 Pitons (Histoire) : plus de longue route vide avant l'Aigle (la nuée attendue ne trouvait jamais sa place : la route ne posait plus que des pièces) ; Pépito reste sous son hélice même en bas de l'écran ; les pygmées en deltaplane le suivent derrière lui jusqu'à l'Aigle, puis s'enfuient.
 Pitons : assommé là-haut, on le voit tomber pendant 3 secondes, de sous les nuages le long des pitons et des cascades, à travers la canopée, jusqu'au sol de la forêt ; il s'y plante la tête la première, avec ta chute (tombe, fleur, nuage) comme partout ailleurs.

@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.73.0"
+const VERSION := "0.74.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -238,6 +238,8 @@ func _load() -> void:
 	var t_art = Time.get_ticks_msec() - t0
 	Art.set_danger_rim(save["dangerRim"])
 	render.shift = save["alertShift"]
+	Keys.load_from(save["keys"])                     # (0.74) the keyboard's keys
+	Keys.ask_layout()
 	Game.set_shapes(FileAccess.get_file_as_string("res://reglages/patterns.txt"))
 	for n in ["ui-btn-slate-38", "ui-btn-slate-30", "ui-btn-green-50", "ui-btn-gold-38", "ui-btn-gold-30", "ui-gear", "ui-title", "coin-icon", "heart"]:
 		icons[n] = _tex(n)
@@ -918,6 +920,13 @@ func _fill_hud() -> void:
 	for k in ACTS:
 		w["btn-" + k].visible = run.lvl(k) > 0
 	w["btn-ball"].visible = run.lvl("sphere") > 0
+	var hint_i = 1                                   # (0.74) on a computer, each button's key in its corner
+	for k in ["ball"] + ACTS:
+		var hl: Label = w["key-hint-" + k]
+		hl.visible = w["btn-" + k].visible and _has_keyboard() and not _touch() and hint_i <= 4
+		if hl.visible:
+			hl.text = Keys.short("skill%d" % hint_i)
+			hint_i += 1
 	w["btn-pause"].visible = not run.coop            # (0.55) for two or more, no pause: the others run on
 	w["btn-emote"].visible = run.coop and not run.race and not _emotes().is_empty()   # (0.58) words for two
 	w["emote-row"].visible = false
@@ -1090,6 +1099,7 @@ func _build_hud() -> void:
 		acts.add_child(b)
 		w["btn-" + k] = b
 		w["cd-" + k] = cool
+		w["key-hint-" + k] = _key_hint(b)
 	var bb = Button.new()                               # (0.65) the Sphère's mode: Normal / Sphère, no wait
 	bb.focus_mode = Control.FOCUS_NONE
 	_style_button(bb, "square")
@@ -1102,6 +1112,7 @@ func _build_hud() -> void:
 	acts.add_child(bb)
 	acts.move_child(bb, 0)
 	w["btn-ball"] = bb
+	w["key-hint-ball"] = _key_hint(bb)
 	_place(acts, 569 - 12 - 360, 320 - 12 - 52, 360, 52)       # room for the five (three at most are equipped) and the Sphère
 	s.add_child(acts)
 	# 0.47: caught by the pygmies: the Couteau suisse offered, then the escape (a cursor, a zone, the ropes).
@@ -1932,6 +1943,43 @@ func _roll_biome() -> void:
 		still.prev_biome = endless_biome
 		still.home_scene = randi() % 3               # (0.66) one of the temple's scenes, at random
 
+## (0.74) The HUD's buttons as shown, left to right (the Sphère's first, then the equipped ones).
+func _hud_slots() -> Array:
+	if not w.has("btn-ball") or run == null:
+		return []
+	var out: Array = []
+	for k in ["ball"] + ACTS:
+		if w["btn-" + k].visible:
+			out.append(k)
+	return out
+
+## (0.74) A « Compétence n » key: the n-th of the HUD's buttons.
+func _skill_slot(n: int) -> void:
+	if state != "play":
+		return
+	var slots = _hud_slots()
+	if n < 1 or n > slots.size():
+		return
+	if slots[n - 1] == "ball":
+		input.ball = true
+	else:
+		_act(slots[n - 1])
+
+## (0.74) A key's name in a HUD button's corner (a computer: « Compétence n »).
+func _key_hint(b: Button) -> Label:
+	var l = _label("", ts("s"), GOLD, 1)
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.06, 0.08, 0.85)
+	sb.set_corner_radius_all(roundi(a(2)))
+	sb.content_margin_left = a(2)
+	sb.content_margin_right = a(2)
+	l.add_theme_stylebox_override("normal", sb)
+	l.position = Vector2(a(2), a(2))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	b.add_child(l)
+	return l
+
 ## A HUD button pressed: tnt, boots, slow, dash or monster.
 func _act(k: String) -> void:
 	match k:
@@ -2548,13 +2596,19 @@ func _build_shop() -> void:
 ## slots): each one's level and coins, « Jouer » to switch to it, its code out and in, erasing it. Opened
 ## from the pause, Sauvegarde only says it waits for the end of the run.
 const SET_TABS := [["game", "target", "Jeu"], ["show", "gems", "Affichage"], ["save", "shield", "Sauvegarde"]]
+const KEYS_TAB := ["keys", "jump", "Touches"]    # (0.74) the keyboard's keys, on a computer
+var set_tabs: Array = SET_TABS
+var key_wait: Array = []                         # (0.74) [action, slot] waiting for a key (Réglages → Touches)
+var keys_retry := 0
 
 func _build_settings() -> void:
 	var s = _screen("settings", true)
 	var on_set_tab = func(key: String) -> void:
 		set_tab = key
+		key_wait = []
 		refresh_settings()
-	_side_tabs(s, SET_TABS, "settab-", on_set_tab)
+	set_tabs = SET_TABS + ([KEYS_TAB] if _has_keyboard() else [])
+	_side_tabs(s, set_tabs, "settab-", on_set_tab)
 	w["set-title"] = _label("", ts("s"), RELIC, 1.5)
 	w["set-title"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(w["set-title"], 133, 11, 361, 14)
@@ -2666,6 +2720,50 @@ func _build_settings() -> void:
 	var later = _wrap("Pendant une course, la sauvegarde attend la fin : reviens ici depuis l'accueil.", DIM)
 	w["panel-save-later"] = later
 	all.add_child(later)
+	# (0.74) Touches: each action, its two keys; a key pressed while one waits takes its place
+	var keys = _vbox(4)
+	keys.add_child(_wrap("Clique une touche, puis appuie sur la nouvelle. Échap : annuler. Retour arrière : vider. Compétence 1 à 4 : les boutons de la course, de gauche à droite.", DIM))
+	var grid = GridContainer.new()                   # two columns: the run's keys on the left, the powers' on the right
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", roundi(a(10)))
+	grid.add_theme_constant_override("v_separation", roundi(a(3)))
+	var half = ceili(Keys.ACTIONS.size() / 2.0)
+	for i in half:
+		for spec in [Keys.ACTIONS[i], Keys.ACTIONS[i + half] if i + half < Keys.ACTIONS.size() else null]:
+			var row = _hbox(3)
+			if spec == null:
+				grid.add_child(row)
+				continue
+			var act: String = spec[0]
+			var l = _label(spec[1], roundi(ts("s") * 0.9), INK, 0)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = a(62)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(l)
+			for slot in Keys.SLOTS:
+				var kb = Button.new()
+				kb.focus_mode = Control.FOCUS_NONE
+				kb.custom_minimum_size = Vector2(a(46), a(19))
+				kb.add_theme_font_override("font", bold)
+				kb.clip_text = true
+				kb.pressed.connect(func() -> void:
+					Audio.sfx("click")
+					_key_ask(act, slot))
+				row.add_child(kb)
+				w["key-%s-%d" % [act, slot]] = kb
+			grid.add_child(row)
+	keys.add_child(grid)
+	var kd = _button("Touches par défaut", "small", func() -> void:
+		Keys.reset()
+		key_wait = []
+		save["keys"] = {}
+		SaveData.store(save)
+		refresh_settings())
+	kd.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	keys.add_child(kd)
+	w["panel-keys"] = keys
+	all.add_child(keys)
 	pane.add_child(_fixed(all))
 
 ## The shop's left column for any screen (0.51: Réglages too): Retour, then one tab per [key, icon, name],
@@ -2701,6 +2799,52 @@ func _paint_side_tabs(specs: Array, prefix: String, sel: String) -> void:
 		while fs > 4.0 * U and bold.get_string_size(spec[2], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(fs)).x > a(54 - 14):
 			fs -= 0.25 * U
 		b.add_theme_font_size_override("font_size", roundi(fs))
+
+## (0.74) A key drawn as a keycap: dark, a light rim and a thicker bottom edge; gold while it waits for a key.
+func _keycap(b: Button, waiting: bool) -> void:
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = Color("#3a2f12") if waiting else (Color("#2a3a33") if st == "hover" else Color("#1d2824"))
+		sb.border_color = GOLD if waiting else Color("#8fa898")
+		sb.set_border_width_all(roundi(a(1)))
+		sb.border_width_bottom = roundi(a(2.5))
+		sb.set_corner_radius_all(roundi(a(3)))
+		sb.content_margin_left = a(2)
+		sb.content_margin_right = a(2)
+		b.add_theme_stylebox_override(st, sb)
+	b.add_theme_color_override("font_color", GOLD if waiting else INK)
+	b.add_theme_color_override("font_hover_color", GOLD if waiting else Color.WHITE)
+	var fs = ts("s")
+	while fs > ts("s") * 0.6 and bold.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > a(42):
+		fs -= 1
+	b.add_theme_font_size_override("font_size", fs)
+
+## (0.74) Réglages → Touches: this action's slot waits for a key (pressed again: it stops waiting).
+func _key_ask(act: String, slot: int) -> void:
+	key_wait = [] if key_wait == [act, slot] else [act, slot]
+	refresh_settings()
+
+## (0.74) The key pressed while a slot waits: Échap stops, Retour arrière / Suppr empty it, any other is taken
+## (and leaves the action it was on).
+func _key_take(k: InputEventKey) -> void:
+	var code = Keys.code_of(k)
+	if code == KEY_ESCAPE:
+		key_wait = []
+	elif code == KEY_BACKSPACE or code == KEY_DELETE:
+		Keys.bind(key_wait[0], key_wait[1], KEY_NONE)
+		key_wait = []
+	elif code != KEY_NONE:
+		Keys.bind(key_wait[0], key_wait[1], code)
+		key_wait = []
+	save["keys"] = Keys.to_save()
+	SaveData.store(save)
+	refresh_settings()
+
+## (0.74) A computer (a keyboard likely): not a phone or a tablet.
+func _has_keyboard() -> bool:
+	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		return false
+	return true
 
 ## A setting's row: its name, its button (« Oui » / « Non », or Qualité's), and a line under it.
 func _set_toggle(text: String, id: String, sub_text: String) -> VBoxContainer:
@@ -2988,15 +3132,25 @@ func refresh_settings() -> void:
 		"eco": "30 images/s : la batterie dure plus."}[quality()]
 	for key in ["musicVol", "sfxVol"]:
 		set_bar(w["vol-" + key], save[key] / 10.0)
-	var keys = SET_TABS.map(func(t): return t[0])
+	var keys = set_tabs.map(func(t): return t[0])
 	if not set_tab in keys:
 		set_tab = "game"
-	_paint_side_tabs(SET_TABS, "settab-", set_tab)
-	for spec in SET_TABS:
+	_paint_side_tabs(set_tabs, "settab-", set_tab)
+	w["panel-keys"].visible = false
+	for spec in set_tabs:
 		w["panel-" + spec[0]].visible = set_tab == spec[0] and not (spec[0] == "save" and in_run)
 		if spec[0] == set_tab:
 			w["set-title"].text = spec[2].to_upper()
 	w["panel-save-later"].visible = set_tab == "save" and in_run   # opened from the pause: the save waits
+	for spec in Keys.ACTIONS:                        # (0.74) Touches: keycaps, the one waiting in gold
+		for slot in Keys.SLOTS:
+			var kb: Button = w["key-%s-%d" % [spec[0], slot]]
+			var waiting = key_wait == [spec[0], slot]
+			kb.text = "..." if waiting else Keys.label(Keys.map[spec[0]][slot])
+			_keycap(kb, waiting)
+	if set_tab == "keys" and OS.has_feature("web") and Keys.web_map.is_empty() and keys_retry < 8:
+		keys_retry += 1                              # (the web: the keyboard's layout comes a moment later)
+		get_tree().create_timer(0.3).timeout.connect(refresh_settings)
 	var cur = SaveData.current_slot()
 	for n in range(1, SaveData.SLOTS + 1):
 		var sl: Dictionary = w["slot-%d" % n]
@@ -3208,6 +3362,7 @@ func _import(code: String, n: int = 0) -> void:
 
 func _after_load() -> void:
 	Audio.set_volumes(save["musicVol"], save["sfxVol"])
+	Keys.load_from(save["keys"])
 	Skins.apply(save["skins"]["worn"])
 	Art.set_danger_rim(save["dangerRim"])
 	render.shift = save["alertShift"]
@@ -7258,8 +7413,9 @@ func banner(text: String) -> void:
 func hint(step: int) -> void:
 	hint_step = step
 	w["hint"].visible = step > 0
+	var pc = _has_keyboard() and not _touch()        # (0.74) on a computer: the key
 	if step == 1:
-		w["hint"].text = "Touche l'écran pour sauter !"
+		w["hint"].text = ("%s pour sauter !" % Keys.label(Keys.map["jump"][0])) if pc else "Touche l'écran pour sauter !"
 	if step == 2:
 		w["hint"].text = "Reste appuyé : tu sautes plus haut"
 		hint_timer = 3.5
@@ -7339,6 +7495,14 @@ func _hud_button_at(pos: Vector2) -> String:
 ## HUD's buttons (the jump held with the other thumb) is handled here. A touch anywhere puts away the
 ## card of an equipped item, as on the web.
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed:
+		Keys.learn(event)                            # (0.74) what is written on the keys (the web does not say)
+	if not key_wait.is_empty() and event is InputEventKey and event.pressed and not event.echo:
+		if state == "settings":                      # (0.74) Réglages → Touches: the key for the slot waiting
+			_key_take(event)
+			get_viewport().set_input_as_handled()
+			return
+		key_wait = []
 	if event is InputEventScreenTouch and event.pressed and event.index > 0 and state == "play":
 		match _hud_button_at(event.position):
 			"btn-pause":
@@ -7400,8 +7564,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			input.hold = false
 	elif event is InputEventKey:
 		var k: InputEventKey = event
-		var label = k.key_label if k.key_label != KEY_NONE else k.keycode
-		var jump_key = k.keycode == KEY_SPACE or k.keycode == KEY_UP or label == KEY_Z or label == KEY_W
+		var act = Keys.action_of(k)                  # (0.74) the keys set in Réglages → Touches
+		var jump_key = act == "jump"
 		if not k.pressed:
 			if jump_key:
 				input.hold = false
@@ -7419,19 +7583,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				go("play")
 			elif state == "pause":
 				resume()
-		elif k.keycode == KEY_SHIFT or label == KEY_E:
+		elif act.begins_with("skill"):              # (0.74) the HUD's 1st, 2nd... button, whatever it is
+			_skill_slot(int(act.substr(5)))
+		elif act == "dash":
 			input.dash = true
-		elif label == KEY_A or label == KEY_Q:
+		elif act == "slow":
 			input.slow = true
-		elif k.keycode == KEY_DOWN or label == KEY_S:
+		elif act == "boots":
 			input.stomp = true
-		elif label == KEY_F or label == KEY_T:
+		elif act == "tnt":
 			input.tnt = true
-		elif label == KEY_R:
+		elif act == "monster":
 			input.monster = true
-		elif label == KEY_B:
+		elif act == "ball":
 			input.ball = true                        # (0.65) the Sphère's mode
-		elif k.keycode == KEY_ESCAPE or label == KEY_P:
+		elif act == "pause" or Keys.code_of(k) == KEY_ESCAPE:
 			if state == "play":
 				pause()
 			elif state == "pause":

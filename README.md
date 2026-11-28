@@ -105,6 +105,33 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.74.0
+
+Ses retours sur la 0.73 : `bench.gd --tour74=<lilies|swarm|keys|fall|hills>`, `tests/lily_074.gd`, `tests/lock_074.gd`.
+
+- **Dialogues** (`reglages/dialogues.txt`, chapitre « jade ») : chaque essai repart sans relique ; les gardes
+  ont repris la couronne, Vorace a repoussé avec.
+- **Nuées** : `Game.fm_lanes` (une 6e ligne `FM_TOP` sous le plafond quand il vole : `tier_of == 2` ou `run.sky`),
+  `fm_y(k)` partout ; collé en haut (sa ligne `fm_lane_of` >= 4), sa ligne est frappée (`randi`, pas `W` : la
+  route reste celle de la graine) ; `fm_threat` → « ! » rouge sur lui et sa bande plus vive (`_draw_swarm`).
+- **Collines** (`draw_hills`) : coupées à la fin de leur place alors que leur dernier dessin dépasse de 233 px :
+  `HILL_PIC_MAX`, et seuls les dessins à l'écran sont posés ; gardées jusqu'à 1300 unités derrière.
+- **Nénuphars** : `_lily_field` / `_lily_column` / `_lily` : `LILY_LINES` (6) lignes de `LILY_LINE` (104) du
+  plafond à la brume ; couloir de deux lignes par colonne (`LILY_STEP`), décalé d'une ligne au plus et jamais
+  deux colonnes de suite ; `lilyrow` (le long du couloir), `lilyfield` (nids), `lilycurtain` (une colonne) ;
+  `Obs.osc/odir` (les rouges, `LILY_SWING`), `Obs.big` (`LILY_BIG_W`, `sky-lily-big` : PixelLab pro 64×48 puis
+  animé, `assets/src/anim/lily-big`).
+- **Chute des pitons** en Course illimitée aussi (`hit` : seul, au-dessus des pitons) ; `Leap.still` (inerte,
+  bras et jambes écartés, pas de coups de pied), la pierre tombale de la chute par défaut (`_fall_fx`).
+- **Touches** (`scripts/keys.gd`, `save["keys"]`, réglage de l'appareil) : codes physiques (les mêmes touches en
+  AZERTY et QWERTY), deux par action, « Compétence 1 à 4 » = les boutons de la course de gauche à droite
+  (`_hud_slots`, `_skill_slot`), leur touche dans leur coin (`_key_hint`) ; onglet Réglages → Touches sur
+  ordinateur (`_keycap`, `_key_ask`, `_key_take`).
+- **Debug** (`lock.gd`, `tools/cle_debug.py`) : sa clé (`reglages/cle-debug.txt` : sel, 200 000 tours,
+  empreinte), valable sur toutes les versions (celles des magasins aussi) ; l'appareil garde la preuve
+  (`KEPT_OWN`), jamais la phrase. Le mot de passe du jour reste, hors magasins.
+- **Accès anticipé** : `store/steam/acces-anticipe.md` (les réponses que Steam demande).
+
 ## 0.73.0
 
 Ses retours sur la 0.72 (« fais des vérifications en jouant ») : `bench.gd --tour73=<ui|skins|fall|talk|story2|vanish|vanishs>`.

@@ -679,6 +679,43 @@ const FM_H := 64.0 * SIZE
 const FM_RUSH := 1150.0
 const FM_LANES := 5
 const FM_STEP := 110.0
+# (0.74) Up high with the Vol he was out of every lane (the top one's middle 135 units down, the ceiling at 24):
+# camping under the ceiling dodged every swarm. When he can fly, a sixth lane, FM_TOP, right under the ceiling.
+const FM_TOP := CEIL + HERO_H / 2 + 6
+
+## (0.74) The middle of a swarm's lane k (FM_LANES on the floor's side, then the top one when he can fly).
+static func fm_y(k: int) -> float:
+	return GROUND - (k + 0.5) * FM_STEP if k < FM_LANES else FM_TOP
+
+## (0.74) How many lanes a swarm has here: the top one too when he can fly (the Vol, or the heights).
+static func fm_lanes(run: Run) -> int:
+	return FM_LANES + (1 if tier_of(run) == 2 or run.sky else 0)
+
+## (0.74) The lane his body is in (the nearest middle).
+static func fm_lane_of(run: Run, n: int) -> int:
+	var mid = run.p.y - HERO_H / 2
+	var best = 0
+	for k in n:
+		if absf(fm_y(k) - mid) < absf(fm_y(best) - mid):
+			best = k
+	return best
+
+## (0.74) A swarm is about to strike where he is: one of its lanes crosses him as it aims or charges (render.gd
+## shows a red « ! » over him, his lane's band brighter).
+static func fm_threat(run: Run) -> bool:
+	var f = run.fm
+	if f == null or f.ghost or f.hit or run.dead or run.leap != null:
+		return false
+	if not (f.phase == "aim" or (f.phase == "fire" and f.t < LASER_ON)):
+		return false
+	var tall = BALL_TALL if run.ball_on else HERO_H
+	var top = run.p.y - tall + 6
+	var bot = run.p.y - 2
+	var half = (LASER_H if f.biome == 2 else FM_H * FM_THICK) / 2
+	for k in f.act.size():
+		if f.act[k] and fm_y(k) - half + 6 < bot and fm_y(k) + half - 6 > top:
+			return true
+	return false
 # The city's drones (0.56): once there they charge LASER_ON s, then the beam burns LASER_LIVE s only (it was
 # 0.45 s) and fades by LASER_END. Before it, a beep LASER_TICKS seconds before it burns (a ring closing on each
 # drone, render.gd), and « SAUTE ! » over him from the third one when a lane aimed at crosses him standing: a
@@ -781,6 +818,9 @@ class Obs:
 	var meet := 0.0          # (0.55) on foot: where it will meet him (worked out as it stops)
 	var y0 := 0.0            # a red spider: the middle of its course, and how far it goes each way
 	var amp := 0.0
+	var osc := 0.0           # (0.74) a red lily pad of the heights: it swings from y0 this far (odir: up -1, down 1),
+	var odir := 1.0          # all the time, never into the corridor (Game._lily_field)
+	var big := false         # (0.74) a big lily pad (LILY_BIG_W wide)
 	var lane_y := -1.0       # (0.61) a red spider: the line it stops on before he gets there, and how fast it goes
 	var lane_v := 0.0
 	var puddle := false
@@ -933,6 +973,7 @@ class Leap:
 	var v := 0.0
 	var planted := false      # head first in the ground: legs kicking until the end
 	var pt := 0.0
+	var still := false        # (0.74) the heights' long fall: knocked out cold, limp all the way (no kicking)
 
 ## A stick of TNT in the air (Fana de TNT): it blows up when its time is out.
 class Shot:
@@ -1772,6 +1813,84 @@ static func add_hover(run: Run, x: float, h: float, ph: float = -1.0) -> Obs:
 		o.amp = clampf(minf(h - HOVER_H / 2, SPIDER_TOP - h), 0, SPIDER_AMP)
 	return o
 
+## (0.74) The heights' lily pads, on LILY_LINES lines from the ceiling down to the mist (the user's « 2 lignes de
+## dispo minimum, la certitude absolue ») : columns LILY_STEP apart at least where, in every one, two lines side by
+## side stay free (the corridor). From one column to the next the corridor moves one line at most, and never in two
+## columns running (he has a column's length to follow it). The other lines are filled (`dense`: a nest, a lily pad
+## on each, sometimes two side by side, sometimes a big one, sometimes a red one swinging over two lines of its
+## block, never into the corridor; otherwise only the lines along the corridor). The coins run down the corridor.
+const LILY_LINES := 6
+const LILY_LINE := 104.0             # (CEIL + 6 x 104 = 648: the mist where it holds him, GROUND + MIST_SINK)
+const LILY_STEP := 230.0
+const LILY_BIG_W := HOVER_W * 1.85       # (its picture 57 px wide with its wings out)
+const LILY_SWING := 2.2              # seconds of a red one's way there and back
+
+static func lily_y(j: float) -> float:
+	return CEIL + (j + 0.5) * LILY_LINE
+
+static func _lily_field(run: Run, x: float, dense: bool, cols: int) -> float:
+	var step = maxf(LILY_STEP, lay_speed(run, x) * 0.27)
+	var c = 1 + W.randi() % (LILY_LINES - 3)         # the corridor: lines c and c + 1 (it starts away from the edges)
+	var held = 0
+	var lead = 80.0
+	for k in cols:
+		if k > 0 and held >= 1 and W.randf() < 0.6:
+			var dir = 1 if W.randf() < 0.5 else -1
+			if c + dir < 0 or c + dir > LILY_LINES - 2:
+				dir = -dir
+			c += dir
+			held = 0
+		else:
+			held += 1
+		var at = x + lead + k * step
+		_lily_column(run, at, c, dense)
+		var mid = CEIL + (c + 1) * LILY_LINE         # the corridor's middle
+		coin_line(run, at - step * 0.5 + 10, mid + 14, 3 if k > 0 else 2)
+		if k == 0:
+			run.cues.append({"x": at, "y": mid})
+	return lead + (cols - 1) * step + LILY_BIG_W + 240
+
+static func _lily_column(run: Run, at: float, c: int, dense: bool) -> void:
+	for block in [range(c - 1, -1, -1), range(c + 2, LILY_LINES)]:   # above, below: from the corridor outwards
+		var lines: Array = Array(block)
+		var i = 0
+		while i < lines.size():
+			var j: int = lines[i]
+			var next_to = i == 0                     # (along the corridor: it may only lean away from it)
+			var away = -1.0 if j < c else 1.0
+			if not dense and not next_to:
+				break
+			var roll = W.randf()
+			if i + 1 < lines.size() and roll < (0.28 if dense else 0.2):   # a red one over this line and the next
+				var o = _lily(run, at + wrnd(-20, 20), lily_y(j), false)
+				o.osc = LILY_LINE
+				o.odir = away
+				o.ph = wrnd(0, TAU)
+				i += 2
+				continue
+			if dense and not next_to and roll > 0.9:  # a hole in the nest
+				i += 1
+				continue
+			var jig = wrnd(0, 16) * away if next_to else wrnd(-16, 16)
+			if dense and roll > 0.72 and roll <= 0.9:    # a big one
+				_lily(run, at - (LILY_BIG_W - HOVER_W) / 2 + wrnd(-15, 15), lily_y(j) + jig, true)
+			else:
+				_lily(run, at + wrnd(-22, 22), lily_y(j) + jig, false)
+				if dense and roll > 0.6 and roll <= 0.72:   # and another by its side: a cluster
+					_lily(run, at + 66 + wrnd(0, 12), lily_y(j) + (wrnd(0, 10) * away if next_to else wrnd(-10, 10)), false)
+			i += 1
+
+## (0.74) One lily pad of the heights, its middle at y (world), still (a red one gets its swing after).
+static func _lily(run: Run, x: float, y: float, big: bool) -> Obs:
+	var w = LILY_BIG_W if big else HOVER_W
+	var o = add_obs(run, x, y - HOVER_H / 2, w, HOVER_H, "hover", false)
+	o.biome = SKY
+	o.big = big
+	o.ph = wrnd(0, TAU)
+	o.y0 = o.y
+	o.amp = 0.0
+	return o
+
 ## A wave of flyers from x: their number and spacing follow the speed (WAVE_*). On foot, at head height
 ## (stay down) or, with Double saut, just over a jump; a low one (jump it) only first, with WAVE_JUMP
 ## seconds before the next: a jump lasts 0.63 s, a flyer at head height must find him back on the floor.
@@ -2163,7 +2282,9 @@ static func spectate(run: Run, dt: float, x: float) -> void:
 	var want = x - run.home
 	run.cam = want if absf(want - run.cam) > 1500 else lerpf(run.cam, want, minf(1.0, dt * 5.0))
 	for o in run.obs:
-		if o.kind == "hover" and o.amp > 0:
+		if o.osc > 0:
+			o.y = o.y0 + o.odir * o.osc * (0.5 - 0.5 * cos(run.t * TAU / LILY_SWING + o.ph))
+		elif o.kind == "hover" and o.amp > 0:
 			o.y = o.y0 - sin(run.t * TAU / SPIDER_PERIOD + o.ph) * o.amp
 	run.obs = run.obs.filter(func(o): return not o.gone and o.x + o.w > run.cam - UNLOAD)
 	run.plats = run.plats.filter(func(pl): return pl.x + pl.w > run.cam - UNLOAD)
@@ -2349,10 +2470,10 @@ static func spawn_pattern(run: Run) -> void:
 		var into = (x - run.biome_x) / PPM
 		if x < run.calm_until or run.fm != null or run.fm_due:
 			opts = ["skycoins"]
-		elif into < SKY_EASY:
-			opts = ["lilyrow", "lilyrow", "lilyrow", "lilythread", "skycoins"]
+		elif into < SKY_EASY:                        # (0.74) lily pads on lines, two of them always free
+			opts = ["lilyrow", "lilyrow", "lilyrow", "lilyfield", "skycoins"]
 		else:
-			opts = ["lilyrow", "lilyrow", "lilyrow", "lilythread", "lilythread", "glidestair", "glidestair", "curtain", "curtain", "fly", "wave", "skycoins"]
+			opts = ["lilyfield", "lilyfield", "lilyfield", "lilyrow", "lilycurtain", "lilycurtain", "glidestair", "glidestair", "fly", "wave", "skycoins"]
 		if run.sky_n >= SKY_SERIES and opts.size() > 1:   # (0.59) a series laid: a breath of coins
 			opts = ["skybreath"]
 		if run.eagle != null:                        # (0.60) the eagle's fight: coins only
@@ -2444,40 +2565,15 @@ static func spawn_pattern(run: Run) -> void:
 				i += dir                               # (at the bottom or the top, it turns back: never twice the same)
 			extent = (n - 1) * step + PIN_W + 240
 			run.sky_n += 1
-		"lilyrow":                                   # (0.70) columns of two still lily pads, the gap between them a step
-			var n = 3 + (1 if press >= 0.5 else 0) + W.randi() % 2   # higher or lower each time (the pinnacles' row)
-			var step = maxf(PIN_GAP, lay_speed(run, x) * PIN_TIME)
-			var i = W.randi() % PIN_HS.size()
-			for k in n:
-				var mid_h: float = PIN_HS[i] + 40.0
-				var at = x + 80 + k * step
-				for h in [mid_h - THREAD_GAP / 2.0, mid_h + THREAD_GAP / 2.0]:
-					var o = add_hover(run, at, h)
-					if o != null:
-						o.amp = 0.0                    # AF: still
-						o.y = floor_at(run, at) - h - HOVER_H / 2
-						o.y0 = o.y
-				coin_line(run, at - 70, floor_at(run, at) - mid_h + 20, 4)
-				if k == 0:
-					run.cues.append({"x": at, "y": floor_at(run, at) - mid_h})
-				var dir = (1 if W.randf() < 0.5 else -1) if i > 0 and i < PIN_HS.size() - 1 else (1 if i == 0 else -1)
-				i += dir
-			extent = (n - 1) * step + HOVER_W + 240
+		"lilyrow":                                   # (0.70; 0.74 on lines) columns of lily pads along a corridor
+			extent = _lily_field(run, x, false, 3 + (1 if press >= 0.5 else 0) + W.randi() % 2)   # two lines tall
 			run.sky_n += 1
-		"lilythread":                                # (0.70) a still lily pad, a moving one over it: through the gap
-			var h: float = PIN_HS[W.randi() % 2]
-			var lo = add_hover(run, x + 80, h)
-			if lo != null:
-				lo.amp = 0.0
-				lo.y = floor_at(run, x + 80) - h - HOVER_H / 2
-				lo.y0 = lo.y
-			var gl = add_hover(run, x + 80, h + THREAD_GAP + HOVER_H / 2)
-			if gl != null:
-				gl.amp = THREAD_AMP
-			coin_line(run, x, floor_at(run, x) - h - THREAD_GAP / 2 + 20, floori((HOVER_W + 160) / 44))
-			extent = HOVER_W + 300
+		"lilyfield":                                 # (0.74) a nest of lily pads everywhere, a corridor two lines tall
+			extent = _lily_field(run, x, true, 4 + W.randi() % 3 + (1 if press >= 0.5 else 0))
 			run.sky_n += 1
-			run.cues.append({"x": x + 80, "y": floor_at(run, x) - h - THREAD_GAP / 2})
+		"lilycurtain":                               # (0.74) one column of them, two lines free (the old curtain)
+			extent = _lily_field(run, x, true, 1)
+			run.sky_n += 1
 		"pinthread":                                 # (0.54) a pinnacle, a glider over it: through the gap between
 			var h: float = PIN_HS[W.randi() % 2]
 			add_pinnacle(run, x + 80, h)
@@ -3305,9 +3401,9 @@ static func blast(run: Run, x: float, y: float) -> void:
 		f.phase = "rush"                             # gone at once, whatever it was doing
 		f.t = 1.0
 		f.sx = -999
-		for k in FM_LANES:
+		for k in f.act.size():
 			if f.act[k]:
-				burst(run, run.cam + run.view_w - 110, GROUND - (k + 0.5) * FM_STEP, Color("#7fe0c8"), 10, 300)
+				burst(run, run.cam + run.view_w - 110, fm_y(k), Color("#7fe0c8"), 10, 300)
 	for i in 40:                                     # the fireball
 		var a = rnd(0, TAU)
 		var v = rnd(120, 640)
@@ -3389,8 +3485,8 @@ static func hit(run: Run, o: Obs) -> void:
 		to_bubble(run)
 		return
 	_fatal(run)
-	if run.mode == "story" and not run.coop and biome_at(run, run.cam + run.sx) == SKY:   # (0.59) level 2: no way back,
-		_skyfall_start(run)                                                                    # the long fall
+	if not run.coop and biome_at(run, run.cam + run.sx) == SKY:   # (0.59) level 2: no way back, the long fall (0.74: in
+		_skyfall_start(run)                                         # the Course illimitée too: no capture in the air)
 		return
 	if run.lvl("lastLeap") > 0:                      # Dernier élan: knocked out, he still bounces a few metres further
 		var p = run.p
@@ -3844,6 +3940,7 @@ static func _skyfall_start(run: Run) -> void:
 	var p = run.p
 	var lp = Leap.new()
 	lp.v = 0.0
+	lp.still = true
 	run.leap = lp
 	run.skyfall = {"t": 0.0, "ph": "drop", "at": 0.0, "dy": 0.0, "y0": p.y}
 	p.vy = -420.0
@@ -3863,7 +3960,7 @@ static func _skyfall(run: Run, d: float, px: float) -> void:
 		"drop":                                      # the blow: thrown up, tumbling
 			p.vy += 1800 * d
 			p.y += p.vy * d
-			p.roll += d * 9
+			p.roll += d * 5
 			if s.t > SKYFALL_DROP:
 				_skyfall_cut(run, px)
 		"down":                                      # the long way down, the picture with him
@@ -3872,7 +3969,7 @@ static func _skyfall(run: Run, d: float, px: float) -> void:
 			s.dy = SKYFALL_PX * (1 - e)
 			var screen_y = lerpf(float(s.y1), SKYFALL_MID, minf(1, k * 4))   # (from where he was to the middle)
 			p.y = (screen_y - s.dy) * PIXEL
-			p.roll += d * (7 + 6 * k)
+			p.roll += d * (2.2 + 1.5 * k)              # (0.74) limp: a slow tumble
 			if randf() < 0.5:                        # the wind of his fall
 				part(run, px + rnd(-40, 40), p.y - rnd(0, 80), rnd(-30, 30), -rnd(500, 900), rnd(0.2, 0.4), Color(1, 1, 1, 0.6), rnd(3, 6), 0)
 			if k >= 1:
@@ -3952,7 +4049,7 @@ static func jump(run: Run, v: float) -> void:
 # can reach with what he owns is always left free.
 static func wave(run: Run) -> void:
 	var f: Swarm = run.fm
-	var N = FM_LANES
+	var N = fm_lanes(run)
 	var tr = tier_of(run)
 	var reach = N if tr == 2 else (3 if tr == 1 else 2)
 	var level = clampi(floori(run.dist / 450 + wrnd(-0.6, 0.6)), 0, 3)
@@ -3975,6 +4072,7 @@ static func wave(run: Run) -> void:
 		f.hit = false
 		return
 	if split_at(run, run.cam + run.sx):              # (0.69) the dungeon in two: one wisp in each part, on its floor's
+		f.act.resize(FM_LANES)
 		f.act[W.randi() % 2] = true                  # line or its jump's (the other line stays free)
 		f.act[3 + W.randi() % 2] = true
 		f.level = 1
@@ -3996,6 +4094,13 @@ static func wave(run: Run) -> void:
 			twin = safe + 1 if (safe + 1 < N and (safe == 0 or W.randf() < 0.5)) else safe - 1
 		for k in N:
 			f.act[k] = k != safe and k != twin
+	if not run.coop and N > FM_LANES:                # (0.74) up high with the Vol: the top is no hiding place, his lane
+		var his = fm_lane_of(run, N)                 # is struck too (randi, not W: the road stays the seed's)
+		if his >= FM_LANES - 1:
+			f.act[his] = true
+			if not f.act.has(false):
+				var away = range(N).filter(func(k): return absi(k - his) >= 2)
+				f.act[away[randi() % away.size()]] = false
 	f.level = level
 	f.phase = "aim"
 	f.t = 0
@@ -4070,8 +4175,8 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 		return
 	if f.phase == "fire":                            # the city's drones stay put and fire along their lanes
 		if not f.hit and not f.ghost and f.t > LASER_ON and f.t < LASER_OFF:
-			for k in FM_LANES:
-				var y0 = GROUND - (k + 0.5) * FM_STEP - LASER_H / 2
+			for k in f.act.size():
+				var y0 = fm_y(k) - LASER_H / 2
 				if not f.act[k] or y0 + 4 > box.b or y0 + LASER_H - 4 < box.t:
 					continue
 				if dashing:
@@ -4090,8 +4195,8 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 	var x0 = run.cam + f.sx - FM_W / 2
 	var under = p.ball != null and (p.ball.kind == "gallery" or p.ball.tube != 0)   # (0.59) in a pipe: out of their reach
 	if not f.hit and not f.ghost and not under and x0 + 8 < box.r and x0 + FM_W - 8 > box.l:
-		for k in FM_LANES:
-			var y0 = GROUND - (k + 0.5) * FM_STEP - FM_H * FM_THICK / 2
+		for k in f.act.size():
+			var y0 = fm_y(k) - FM_H * FM_THICK / 2
 			if not f.act[k] or y0 + 6 > box.b or y0 + FM_H * FM_THICK - 6 < box.t:
 				continue
 			if dashing:
@@ -4157,15 +4262,15 @@ static func hitboxes(run: Run) -> Dictionary:
 		box.call(pl.x - HERO_HALF, pl.x + pl.w + HERO_HALF, minf(pl.y, pl.y + pl.slope), maxf(pl.y, pl.y + pl.slope), "ledge")
 	var f = run.fm
 	if f != null and not f.ghost and not f.hit:
-		for k in FM_LANES:
+		for k in f.act.size():
 			if not f.act[k]:
 				continue
 			if f.phase == "fire":
-				var y0 = GROUND - (k + 0.5) * FM_STEP - LASER_H / 2
+				var y0 = fm_y(k) - LASER_H / 2
 				box.call(run.cam - 200, run.cam + f.sx, y0 + 4, y0 + LASER_H - 4, "danger" if f.t > LASER_ON and f.t < LASER_OFF else "waiting")
 			else:
 				var x0 = run.cam + f.sx - FM_W / 2
-				var y1 = GROUND - (k + 0.5) * FM_STEP - FM_H * FM_THICK / 2
+				var y1 = fm_y(k) - FM_H * FM_THICK / 2
 				box.call(x0 + 8, x0 + FM_W - 8, y1 + 6, y1 + FM_H * FM_THICK - 6, "danger" if f.phase == "rush" else "waiting")
 	return {"boxes": out, "coin": null}
 
@@ -4846,7 +4951,9 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 
 		# --- the red spiders go up and down ---
 		for o in run.obs:
-			if o.kind == "hover" and o.amp > 0:
+			if o.osc > 0:                            # (0.74) a red lily pad: up and down over its two lines, all the time
+				o.y = o.y0 + o.odir * o.osc * (0.5 - 0.5 * cos(run.t * TAU / LILY_SWING + o.ph))
+			elif o.kind == "hover" and o.amp > 0:
 				var gap = o.x - (px + HERO_HALF)         # (0.63) one way only, up or down, from y0 +- amp to y0 (the
 				var k = clampf((gap - SPIDER_STILL_M * PPM) / (SPIDER_RUN_M * PPM), 0.0, 1.0)   # height the road laid,
 				o.y = o.y0 + (1.0 if sin(o.ph) >= 0 else -1.0) * o.amp * k   # fair), reached SPIDER_STILL_M m before him
@@ -5076,7 +5183,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				return
 	run.items = run.items.filter(func(it): return not it.gone and it.x > run.cam - UNLOAD)
 	run.decor = run.decor.filter(func(dc): return dc.x > run.cam - 900)   # (0.65: wide pictures, kept until well off screen)
-	run.hills = run.hills.filter(func(hl): return hl.x + hl.w > run.cam - 900)   # (0.68: was 200: a hill's last picture,
+	run.hills = run.hills.filter(func(hl): return hl.x + hl.w > run.cam - 1300)   # (0.68: was 200: a hill's last picture,
 	# which runs well past its stretch, vanished behind him)
 	run.zones = run.zones.filter(func(z): return z.x + z.w > run.cam - UNLOAD or z == run.p.ball)
 	run.obs = run.obs.filter(func(o): return not o.gone and o.x + o.w > run.cam - UNLOAD)

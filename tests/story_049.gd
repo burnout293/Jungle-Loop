@@ -38,7 +38,7 @@ func _init() -> void:
 	check(first(Game.talks_for(4, 0), -1).contains("quatre morceaux"), "4e essai : les quatre morceaux")
 	check(first(Game.talks_for(6, 0), -1) == first(Game.talks_for(2, 0), -1), "6e essai : reprend le 2e")
 	check(first(Game.talks_for(9, 0), -1) == first(Game.talks_for(5, 0), -1), "9e essai : reprend le 5e")
-	check(first(Game.talks_for(1, 1), -1).contains("couronne verte"), "la couronne gagnée : son 1er dialogue")
+	check(first(Game.talks_for(1, 1), -1).contains("battu Vorace"), "la couronne gagnée une fois : son 1er dialogue (0.74 : sans relique au départ)")
 	check(first(Game.talks_for(3, 1), -1) == first(Game.talks_for(2, 1), -1), "jade, 3e essai : reprend le 2e du jade")
 	check(first(Game.talks_for(1, 3), -1) == first(Game.talks_for(1, 1), -1), "3 morceaux sans dialogue écrit : ceux du jade")
 	for n in range(1, 12):

@@ -123,7 +123,7 @@ static func slot_used(n: int) -> bool:
 	return FileAccess.file_exists(path(n)) or FileAccess.file_exists(path(n) + ".new")
 
 ## What a device keeps whatever the partie: carried from one partie to the other when switching.
-const DEVICE := ["musicVol", "sfxVol", "quality", "pixelFont", "dangerRim", "alertShift", "showFps", "full"]
+const DEVICE := ["musicVol", "sfxVol", "quality", "pixelFont", "dangerRim", "alertShift", "showFps", "full", "keys"]
 
 static func upgrade(id: String) -> Dictionary:
 	for u in UPGRADES:
@@ -138,7 +138,7 @@ static func blank() -> Dictionary:
 	# best: the record of the Histoire mode; bestEndless: the Run illimitée's
 	return {"v": 1, "coins": 0, "best": 0, "bestEndless": 0, "mode": "story", "loops": 0, "upgrades": {}, "musicVol": 7, "sfxVol": 7, "pixelFont": true,
 		"dangerRim": false, "alertShift": false, "showFps": false, "quality": "", "full": true, "seenIntro": false,
-		"equipped": [], "powersOff": [], "xp": 0.0, "quests": [], "questsDone": 0, "questSteps": {}, "lastQuest": "", "rerollDay": "", "daily": {}, "stock": {}, "urns": 0, "urnBag": {"common": 0, "rare": 0, "legendary": 0}, "urnPity": {"r": 0, "l": 0}, "skins": {"owned": [], "worn": {}}, "online": {}, "mountsOff": [], "xpv": 2, "relic": 0, "storyTry": 0, "seen": {}}
+		"equipped": [], "powersOff": [], "xp": 0.0, "quests": [], "questsDone": 0, "questSteps": {}, "lastQuest": "", "rerollDay": "", "daily": {}, "stock": {}, "urns": 0, "urnBag": {"common": 0, "rare": 0, "legendary": 0}, "urnPity": {"r": 0, "l": 0}, "skins": {"owned": [], "worn": {}}, "online": {}, "mountsOff": [], "xpv": 2, "relic": 0, "storyTry": 0, "seen": {}, "keys": {}}
 
 static func _int(x) -> int:
 	if (x is int or x is float) and x > 0 and is_finite(float(x)):
@@ -173,6 +173,10 @@ static func sanitize(raw) -> Dictionary:
 	var ql = {"smooth": "max", "sharp": "perf"}.get(raw.get("quality"), raw.get("quality"))
 	s["quality"] = ql if ql in QUALITIES else ""
 	s["full"] = raw.get("full") != false
+	if raw.get("keys") is Dictionary:                # (0.74) the keyboard's keys (Keys), action -> two key codes
+		for a in raw["keys"]:
+			if a is String and Keys.DEFAULT.has(a) and raw["keys"][a] is Array:
+				s["keys"][a] = (raw["keys"][a] as Array).slice(0, Keys.SLOTS).map(func(k): return int(k) if (k is int or k is float) else 0)
 	s["seenIntro"] = raw.get("seenIntro") == true
 	var mo = raw.get("mountsOff")
 	if mo is Array:

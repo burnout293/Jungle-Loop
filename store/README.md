@@ -20,6 +20,14 @@ Ce dossier rassemble tout ce qui peut être prêt avant la publication. Ce qui r
 - Toujours à faire par toi (en bas) : comptes, paiements, clé de signature, outils Android, SteamCMD ; et
   l'extension **webrtc-native** (téléchargement à accepter) pour jouer à plusieurs dans les versions natives.
 
+## Mise à jour du 28/11/2026 (0.74)
+
+- **Accès anticipé** : les six réponses que Steam demande, en français et en anglais
+  (`steam/acces-anticipe.md`) ; durée et prix à décider.
+- **Menu de debug** : ta clé à toi (`tools/cle_debug.py`) l'ouvre aussi dans les versions des magasins ; le
+  mot de passe du jour, lui, reste coupé là-bas.
+- **Touches réglables** sur ordinateur (Réglages → Touches) : utile pour Steam.
+
 ## Ce qui est prêt
 
 | Quoi | Où |
