@@ -33,7 +33,8 @@ const TARGETS := {
 const ORDER := ["pepito", "shoes", "bag", "scarf", "rotor", "trail", "jump", "fall", "sign", "ghost", "emote", "gorilla", "rhino", "dragonfly", "pygmies", "buttons"]
 const FAMILIES := [["look", "APPARENCE DE PÉPITO"], ["fx", "EFFETS"], ["social", "SOCIAL"], ["", "MONTURES ET RESTE"]]
 const BAG_RECT := [3, 26, 10, 40]       # (0.58) where his backpack is in hero-body (x0, y0, x1, y1, included)
-const BLADE_RECT := [0, 0, 46, 10]      # ... and the rotor's leaves in hero-rotor (meta.json: rig.rotor.blade 11)
+const BLADE_RECT := [0, 0, 46, 19]      # ... and the rotor's leaves in hero-rotor (0.73: all of them, down to row 19:
+                                        # the middle ones were left green)
 const RARITIES := {"standard": {"name": "Commun", "colour": "#c9d6c3"}, "rare": {"name": "Rare", "colour": "#5cb8ff"}, "legendary": {"name": "Légendaire", "colour": "#ffd35c"}}
 
 # rule: h = the hue range (degrees), s_min = how colourful a pixel must be, to = the new hue (absent: kept),

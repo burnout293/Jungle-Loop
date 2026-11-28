@@ -115,7 +115,8 @@ func _init() -> void:
 	check(seen.has("leap") and seen.has("soar"), "Histoire : le saut, puis le Vol")
 	check(s.lvl("flight") >= 1 and s.up.get("flight", 0) >= 1, "la couronne donne le Vol pendant la chute")
 	check(glided, "les gardes le suivent en deltaplane")
-	check(gone, "puis ils restent derrière")
+	var behind = s.guards.all(func(g): return g.get("gone", false) or (g.x < s.cam + s.sx and g.x > s.cam - 200))
+	check(glided and not gone and behind, "(0.73) puis ils restent derrière lui, à l'écran, jusqu'à l'Aigle")
 
 	# --- for two: the cliff where the scenery changes, on both phones the same ---
 	var both = []

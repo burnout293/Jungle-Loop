@@ -45,6 +45,7 @@ const HI_K := 4.0
 const SMASH := [-1, 1, 3, 1]           # in each scenery, the prop that is now the one to smash (never mere scenery)
 const SWAYING := [Game.PROP_FERN, Game.PROP_FLOWER]
 const INK := Color("#1a1024")
+const CULL := 300.0                    # (0.73) drawn until this far off the left edge (art pixels): nothing visible is skipped
 const RED := Color("#ff3b4e")
 # Each role of danger looks different in each scenery (jungle, heights, city, dungeon). 0.53, the heights
 # (PixelLab): the pygmies' bamboo rockets and the diving toucans, the pygmies on leaf gliders, the hornets.
@@ -108,6 +109,12 @@ var ghost_layers: Array = []           # the race for four (0.48): the others, p
 var sign_font: Font = null             # the pixel typeface for the boards and the names over the ghosts
 var hero_layer: Layer
 var hero_clip: Clip
+# (0.73) The Skins tab's preview: him alone, whole, on a plain backdrop (no scenery, no road, nothing in front);
+# bare_tint: his colour as a ghost; bare_pygmies: the pygmies running instead of him.
+var bare := false
+var bare_tint := Color.WHITE
+var bare_pygmies := false
+var zoom := 1.0
 var front: Layer
 var over: Layer
 
@@ -153,21 +160,26 @@ func _layer(fn: Callable, smooth: bool, parent: Node) -> Layer:
 func show_run(r: Game.Run, time: float, q_: int) -> void:
 	run = r
 	t = time
+	if hero_layer != null:
+		hero_layer.modulate = bare_tint if bare else Color.WHITE
 	q = q_
-	scale = Vector2(q, q)
+	scale = Vector2(q, q) * zoom                     # (0.73: the Skins preview, closer)
 	Ambient.q = q
 	var off = Vector2.ZERO
 	if r.shake > 0:
 		off = Vector2(roundf((randf() - 0.5) * r.shake * 7), roundf((randf() - 0.5) * r.shake * 7))
 	lift = roundf(HOME_LIFT * clampf(-r.cam / Game.TEMPLE_PAN, 0.0, 1.0))
+	var fall_dy = roundf(float(r.skyfall.get("dy", 0.0))) if r.skyfall != null else 0.0   # (0.73) the long fall
 	for l in [back, hero_clip, front]:
-		l.position = off + Vector2(0, -lift)
+		l.position = off + Vector2(0, -lift + fall_dy)
 	seat = _seat()
 	# he steps out of the doorway: hidden while still inside
 	var in_temple = TEMPLE_X - r.cam / PIXEL > -_w("temple")
 	var rect = Rect2(DOOR_X - r.cam / PIXEL, -400, view_w + 400, 1200) if in_temple and r.cam <= 0 and not r.out else Rect2(-400, -400, view_w + 800, 1200)
 	if planted():                                    # head first in the ground: what is under the floor is not seen
 		rect = Rect2(-400, -400, view_w + 800, 400 + n(Game.floor_at(r, r.cam + r.sx)) + 1)
+	if fall_dy > 0:                                  # (0.73) the long fall: him high above the forest, still seen
+		rect = Rect2(rect.position.x, rect.position.y - fall_dy, rect.size.x, rect.size.y + fall_dy)
 	if rect != hero_clip.rect:
 		hero_clip.rect = rect
 		hero_clip.queue_redraw()
@@ -265,8 +277,10 @@ func _scene_fire(c: CanvasItem, cam: float, bt: float) -> void:
 		if fire != null:
 			glow(c, fx, foot - 14, 34 + sin(t * 9) * 3, Color(1, 0.6, 0.2, 0.35))
 			blit(c, fire, snap(fx - fire.get_width() / 2.0), foot - fire.get_height() + 2)
-		guard_at(c, 0, fx - 34, foot, false, 0, absf(sin(t * 2.0)) * 1.5)
-		guard_at(c, 1, fx + 36, foot, true, 0, absf(sin(t * 2.0 + 1.3)) * 1.5)
+		if not _pyg(c, "eat", fx - 36, foot, false):          # (0.73) their own pictures: one eats the chicken,
+			guard_at(c, 0, fx - 34, foot, false, 0, absf(sin(t * 2.0)) * 1.5)   # the other laughs
+		if not _pyg(c, "laugh", fx + 38, foot, true, 3.0):
+			guard_at(c, 1, fx + 36, foot, true, 0, absf(sin(t * 2.0 + 1.3)) * 1.5)
 		return
 	if fire != null and bt < 2.0:                    # thrown off, spinning, out of sight
 		var x = fx + 260 * bt
@@ -299,7 +313,14 @@ func _scene_ledges(c: CanvasItem, cam: float, bt: float) -> void:
 		if bt >= 0 and bt < 0.6:                     # the blast: a jump of fright, then a shiver
 			lift = 34 * sin(PI * bt / 0.6)
 		var shake = 1.5 * sin(t * 40) if bt >= 0.6 and bt < 1.6 else 0.0
-		guard_at(c, spot[2], tx + spot[0] + shake, ty + spot[1], spot[3], 0, lift + absf(sin(t * 1.5 + spot[0])) * 0.8)
+		var x = tx + spot[0] + shake
+		var foot = ty + spot[1]
+		if bt >= 0 and bt < 2.4 and spot[2] == 0 and _pyg(c, "fear", x, foot, spot[3], 0.0, lift):
+			continue                                 # (0.73) afraid: arms up, trembling
+		if bt < 0 or bt >= 2.4:                      # sitting on the ledge: eating, laughing
+			if _pyg(c, "eat" if spot[2] == 0 else "laugh", x, foot + 2, spot[3], spot[0] * 0.1):
+				continue
+		guard_at(c, spot[2], x, foot, spot[3], 0, lift + absf(sin(t * 1.5 + spot[0])) * 0.8)
 
 ## (0.70) The rhino after a pygmy, laid in the world (it stays behind as the run starts, and no pass begins once
 ## the temple has blown). Twice or three times across the screen, the rhino at his heels; then from the left: it
@@ -322,7 +343,8 @@ func _scene_chase(c: CanvasItem, cam: float, lt: float) -> void:
 			var k = p / 2.6
 			var px = lerpf(left, right, k) if dir > 0 else lerpf(right, left, k)
 			_scene_rhino(c, px - dir * 110 - cam, dir, floori(t * 13), 0.0, -absf(sin(t * 13 * PI / 2)) * 1.5)
-			guard_at(c, 0, px - cam, floor_px(px - cam), dir < 0, floori(t * 16), absf(sin(t * 16)) * 4)
+			if not _pyg(c, "flee", px - cam, floor_px(px - cam), dir < 0, 0.0, absf(sin(t * 14 * PI / 4)) * 2):
+				guard_at(c, 1, px - cam, floor_px(px - cam), dir < 0, floori(t * 16), absf(sin(t * 16)) * 4)
 		return
 	var s_ = lt - toss_n * period
 	var mid = hs_cam0 + view_w * 0.42
@@ -331,7 +353,8 @@ func _scene_chase(c: CanvasItem, cam: float, lt: float) -> void:
 		var k = s_ / 1.0
 		var px = lerpf(left, mid, k)
 		_scene_rhino(c, px - 105 - cam, 1, floori(t * 13), 0.0, -absf(sin(t * 13 * PI / 2)) * 1.5)
-		guard_at(c, 0, px - cam, floor_px(px - cam), false, floori(t * 16), absf(sin(t * 16)) * 4)
+		if not _pyg(c, "flee", px - cam, floor_px(px - cam), false, 0.0, absf(sin(t * 14 * PI / 4)) * 2):
+			guard_at(c, 1, px - cam, floor_px(px - cam), false, floori(t * 16), absf(sin(t * 16)) * 4)
 		return
 	var rhino_x = mid - 105.0
 	var rhino_dir = 1
@@ -346,7 +369,8 @@ func _scene_chase(c: CanvasItem, cam: float, lt: float) -> void:
 		var base = lerpf(floor_px(mid - cam), floor_px(land - cam), k)
 		var y = base - 20 - 150 * 4 * k * (1 - k)
 		c.draw_set_transform(Vector2(x - cam, y), k * TAU * 1.5, Vector2.ONE)
-		guard_at(c, 0, 0, 20, false, 3)
+		if not _pyg(c, "fear", 0, 20, false):      # (0.73) thrown, arms up
+			guard_at(c, 1, 0, 20, false, 3)
 		c.draw_set_transform_matrix(Transform2D.IDENTITY)
 		var sk = clampf((s_ - 1.0) / 0.45, 0, 1)    # the rhino: its head thrown up, then skidding to a stop
 		rhino_x = mid - 105 + 40 * sin(PI * 0.5 * sk)
@@ -357,7 +381,7 @@ func _scene_chase(c: CanvasItem, cam: float, lt: float) -> void:
 		if sk < 1 and floori(t * 30) % 2 == 0:
 			c.draw_circle(Vector2(rhino_x - cam - 30, floor_px(rhino_x - cam) - 4), 3 + randf() * 3, Color(0.85, 0.78, 0.62, 0.6))
 	else:
-		_planted(c, 0, land - cam, s_ - 2.1)
+		_planted(c, 1, land - cam, s_ - 2.1)
 		var stop = land - 125.0
 		var from = mid - 65.0
 		if s_ < 3.0:                                 # it walks up to him, heavily
@@ -390,6 +414,21 @@ func _scene_chase(c: CanvasItem, cam: float, lt: float) -> void:
 				continue
 			c.draw_circle(Vector2(rhino_x - cam + rhino_dir * (40 + u * 30), floor_px(rhino_x - cam) - 22 - u * 12 + sin(u * 9) * 2), 2 + u * 6, Color(1, 1, 1, 0.5 * (1 - u)))
 
+## (0.73) A pygmy of the home's scenes in his own pictures (scene-pyg-*: eat, laugh, fear, flee; 8 each), drawn as
+## the guards are (0.8 of the picture), his feet at (x, foot), raised `lift`; false if the pictures are missing.
+const PYG_FPS := {"eat": 7.0, "laugh": 10.0, "fear": 12.0, "flee": 14.0}
+func _pyg(c: CanvasItem, name: String, x: float, foot: float, flip: bool, ph: float = 0.0, lift: float = 0.0) -> bool:
+	var im: Texture2D = Art.tex.get("scene-pyg-" + name)
+	if im == null:
+		return false
+	var fw = im.get_width() / 8.0
+	var dw = fw * 0.8
+	var dh = im.get_height() * 0.8
+	var fr = floori(t * float(PYG_FPS.get(name, 8.0)) + ph) % 8
+	shadow(c, x, foot - 1, 16)
+	c.draw_texture_rect_region(im, Rect2(snap(x - dw / 2), snap(foot - dh + 3 - lift), -dw if flip else dw, dh), Rect2(fr * fw, 0, fw, im.get_height()), Color(0.92, 0.92, 0.96))
+	return true
+
 ## A pygmy planted head first in the ground: his legs in the air, kicking now and then.
 func _planted(c: CanvasItem, i: int, x: float, since: float) -> void:
 	var im: Texture2D = Art.tex.get(GUARDS[i % GUARDS.size()])
@@ -404,6 +443,29 @@ func _planted(c: CanvasItem, i: int, x: float, since: float) -> void:
 	c.draw_texture_rect_region(im, Rect2(snap(x - dw / 2 + kick), 0, dw, dh * 0.55), Rect2(0, im.get_height() * 0.45, fw, im.get_height() * 0.55), Color(0.92, 0.92, 0.96))
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 	rect(c, snap(x - 9), foot - 1, 18, 3, Color("#5a3d22"))
+
+## (0.73) The Skins preview's backdrop: a dark stone tint, a warm light behind him, the shadow at his feet (his
+## board going by, if any); the pygmies themselves when they are what is looked at.
+func _draw_bare(c: CanvasItem) -> void:
+	rect(c, 0, -8, view_w, VH + 16, Color("#121a24"))
+	var hx = n(run.sx)
+	var fy = n(Game.GROUND)
+	glow(c, hx, fy - 40, 120, Color(1, 0.88, 0.47, 0.16))
+	rect(c, 0, fy, view_w, VH + 8 - fy, Color("#0c1219"))
+	rect(c, 0, fy, view_w, 1, Color("#2b3b2f"))
+	if not run.signs.is_empty():
+		_draw_signs(c)
+	if bare_pygmies:
+		for i in 2:
+			var x = hx - 34 + 68 * i
+			shadow(c, x, fy - 1, 16)
+			guard_at(c, i, x, fy, false, floori(t * 13 + i * 3), absf(sin(t * 13 * PI / 4 + i)) * 2)
+		return
+	if not run.dead and run.p.ball == null:
+		var p = run.p
+		var w = 62.0 if run.mount != null else maxf(8, 20 - (int(fy - n(p.y)) >> 3))
+		shadow(c, hx - 2 + (8 if run.mount != null else 0), fy - 1, w)
+	_mount(c)                                        # his mount, under him
 
 ## (0.72) The city's crates, three in a heap (laid out as in Art.decor's picture, city-crates): each one's cyan
 ## glyph glowing up and down in its own time, the top one rattling now and then (something in there wants out),
@@ -1445,7 +1507,7 @@ func stride(th: float) -> Dictionary:
 	return {"x": -1 - 8 * cos(th), "y": -4.5 - 6 * up, "r": 0.5 * sin(2 * th) if up > 0 else 0.0}
 
 func _draw_hero_layer(c: CanvasItem) -> void:
-	if run == null or not Art.ready or (run.dead and not show_dead and not planted()) or run.spectating:
+	if run == null or not Art.ready or (run.dead and not show_dead and not planted()) or run.spectating or (bare and bare_pygmies):
 		return
 	if run.caught != null:                           # Histoire: caught by the guards
 		draw_capture(c)
@@ -1741,8 +1803,8 @@ func _hero_fx(c: CanvasItem, p) -> void:
 ## His fall staged (Skins « Chute »): head first in the ground, a tomb rises beside him, a flower grows from
 ## the mound, or a little cloud rains on him.
 func _fall_fx(c: CanvasItem) -> void:
-	if run.skyfall != null:                          # (0.59) Histoire, the heights: his long fall, then his tomb
-		_skyfall_fx(c)
+	if run.skyfall != null and run.skyfall.ph != "planted":   # (0.59) Histoire, the heights: his long fall (0.73: then
+		_skyfall_fx(c)                                        # his fall staged as any other)
 		return
 	if not planted():
 		fall_t0 = -1.0
@@ -1798,23 +1860,46 @@ func _say_bubble(c: CanvasItem, e: Dictionary, x: float, y: float) -> void:
 ## out of it at once (a little bounce), twice the size of the fall's cosmetic one.
 func _skyfall_fx(c: CanvasItem) -> void:
 	var s: Dictionary = run.skyfall
-	var ox = n(run.sx)
-	var gy = n(Game.floor_at(run, run.cam + run.sx))
-	if s.ph == "fall":
+	if s.ph == "down" or s.ph == "fall":             # the wind of his fall: streaks over him
+		var ox = n(run.sx)
 		var hy = n(run.p.y)
 		for i in 7:
 			var dx = (i * 7) % 26 - 13
 			var len_ = 30 + (i * 13) % 40
-			rect(c, snap(ox + dx), snap(hy - 60 - len_ - (i * 17) % 50), 1, len_, Color(1, 1, 1, 0.55))
-	elif s.ph == "tomb":
-		var tex: Texture2D = Art.tex.get("fall-tomb")
-		if tex == null:
-			return
-		var age = float(s.t) - float(s.at)
-		var bounce = 1.0 + 0.25 * maxf(0, 1 - age / 0.18) * sin(age * 40)
-		var tw = tex.get_width() * 2.0
-		var th = tex.get_height() * 2.0 * bounce
-		c.draw_texture_rect(tex, Rect2(snap(ox - tw / 2), snap(gy - th), tw, th), false)
+			var off = fmod(t * 900 + i * 37, 120)
+			rect(c, snap(ox + dx), snap(hy - 60 - len_ - (i * 17) % 50 + off * 0.3), 1, len_, Color(1, 1, 1, 0.5))
+
+## (0.73) The long fall of level 2: what lies between the heights and the forest's floor, drawn above the forest
+## (the layers go down by the fall's `dy`, render.show_run): from the top, the heights as they were, the clouds,
+## the pinnacles' trunks under them (fall-pinnacles), clouds, the canopy (fall-canopy), the forest's own picture.
+const FALL_PICS := ["fall-canopy", "fall-pinnacles"]   # from the forest up
+func _draw_skyfall_above(c: CanvasItem) -> void:
+	var y = 0.0
+	for name in FALL_PICS:
+		var im: Texture2D = Art.tex.get(name)
+		var h = 384.0 if im == null else float(im.get_height())
+		y -= h
+		if im != null:
+			blit(c, im, snap((view_w - im.get_width()) / 2.0), y)
+		else:
+			rect(c, 0, y, view_w, h, Color("#5f8c86"))
+	var hb: Texture2D = Art.tex.get("heights-bg")   # the heights as he left them, at the top
+	var hm: Texture2D = Art.tex.get("heights-mid")
+	if hb != null:
+		blit(c, hb, 0, y - hb.get_height())
+	if hm != null:
+		blit(c, hm, 0, y - hm.get_height())
+	var mist: Texture2D = Art.tex.get("heights-mist")   # clouds over each seam (they join the pictures)
+	if mist != null:
+		var seam = 0.0
+		for k in FALL_PICS.size() + 1:
+			if k > 0:
+				var im2: Texture2D = Art.tex.get(FALL_PICS[k - 1])
+				seam -= 384.0 if im2 == null else float(im2.get_height())
+			var x = -fposmod(t * 12 + k * 97, mist.get_width())
+			while x < view_w:
+				blit(c, mist, snap(x), snap(seam - mist.get_height() * 0.55))
+				x += mist.get_width()
 
 ## His scarf (Skins « Écharpe »): a band round his neck and its tail flapping behind, drawn over his trunk
 ## (x0, y0: the top left of hero-body); stripes, or a shine running along it.
@@ -2229,7 +2314,8 @@ func draw_mount(c: CanvasItem, kind: String, frame: int, x: float, floor_y: floa
 	var top = floor_y + 1 - im.get_height() + bob
 	if c != null:
 		region(c, im, cw * frame, 0, cw, im.get_height(), snap(x - float(M["seatX"])), snap(top), cw, im.get_height(), mod)
-	return {"x": x, "y": top + float(M["seatY"]) - 3}
+	var seat_y = float(M["seatsY"][frame % M["seatsY"].size()]) if M.has("seatsY") else float(M["seatY"])   # (0.73: its
+	return {"x": x, "y": top + seat_y - 3}                                                                  # back moves)
 
 ## A flying mount is placed by its saddle: the floor to give draw_mount so that the saddle is at `seat_y`.
 func seat_floor(kind: String, seat_y: float) -> float:
@@ -2263,7 +2349,8 @@ func _mount(c: CanvasItem):
 	elif Game.MOUNTS[M.kind].get("fly", false):
 		s = draw_mount(c, M.kind, floori(t * 18) % 4, hx, seat_floor(M.kind, n(p.y) - 34), 0)
 	else:                                            # it gallops under him; in the air it stretches out
-		var frame = (3 if M.kind == "gorilla" else 0) if not p.ground else floori(p.phase / TAU * 4) % 4
+		var nrun = int(Art.meta["mounts"][M.kind].get("run", 4))   # (0.73: the rhino runs on 8 pictures)
+		var frame = (3 if M.kind == "gorilla" else 0) if not p.ground else floori(p.phase / TAU * nrun) % nrun
 		var time: float = Game.MOUNTS[M.kind].get("time", 0.0)
 		var left: float = time - M.t if time > 0 else 9.0     # the rhino's time running out: it blinks
 		var mod = Color(1, 1, 1, 0.45) if (left < 1.5 and floori(t * 10) % 2 == 1) else Color.WHITE
@@ -2282,11 +2369,16 @@ func _draw_back(c: CanvasItem) -> void:
 	if run == null or not Art.ready:
 		rect(c, 0, 0, view_w, VH, Color("#0b2530"))
 		return
+	if bare:
+		_draw_bare(c)
+		return
 	var cam = run.cam / PIXEL
 	var now: Dictionary = Art.scene[run.biome]
 	var edge = snap(run.biome_x / PIXEL - cam)
 
 	rect(c, 0, -8, view_w, VH + 16, now["sky"])
+	if run.skyfall != null and float(run.skyfall.get("dy", 0.0)) > 0:
+		_draw_skyfall_above(c)                       # (0.73) what he falls past, above the forest
 	mosaic(c, edge)
 	var ghost = strip_clip()                         # Relique altérée: the scenery that only goes by
 	if ghost.has_area():
@@ -2325,6 +2417,8 @@ func _draw_back(c: CanvasItem) -> void:
 	var in_temple = temple != null and templeX > -temple.get_width()
 	if in_temple:                                    # (0.50) the pyramid, behind the floor
 		blit(c, temple, templeX, GN - TEMPLE_FLOOR)
+	if not run.signs.is_empty():                     # (0.73) behind the floor: their post comes out of the ground
+		_draw_signs(c)
 	var cut = clampf(edge, 0, view_w)               # the floor changes exactly where the new place begins
 	var changing = run.prev_biome != run.biome
 	if changing:
@@ -2368,8 +2462,6 @@ func _draw_back(c: CanvasItem) -> void:
 		elif boulders != null:
 			blit(c, boulders, templeX, GN - TEMPLE_FLOOR)
 
-	if not run.signs.is_empty():
-		_draw_signs(c)
 	if not run.cues.is_empty():                      # (0.59) the heights: where the way through the next figure is
 		_draw_cues(c)
 	_draw_zones(c)
@@ -2526,7 +2618,7 @@ func _draw_tube(c: CanvasItem, z, S: Dictionary) -> void:
 func _draw_tube_ends(c: CanvasItem) -> void:
 	for x0 in run.split_starts:                      # (0.70) as a stretch begins: which part is the hard one (a red
 		var bx = sx(float(x0) + 60.0)                # banner, two bars) and which the calm one (a green banner, a leaf)
-		if bx < -40 or bx > view_w + 40:
+		if bx < -CULL or bx > view_w + 40:
 			continue
 		var fl = floor_px(bx)
 		var deck = fl - Game.DECK_H / PIXEL
@@ -2551,7 +2643,7 @@ func _draw_tube_ends(c: CanvasItem) -> void:
 		var hol: Array = S["hollow"]
 		var m = Vector2(sx(z.path[0].x), n(z.path[0].y))
 		var e = Vector2(sx(z.path[z.path.size() - 1].x), n(z.path[z.path.size() - 1].y))
-		if m.x > view_w + 30 or e.x < -30:
+		if m.x > view_w + 30 or e.x < -CULL:
 			continue
 		for end in [e, m]:
 			c.draw_circle(end, 15, INK)
@@ -2611,7 +2703,7 @@ func _draw_plats(c: CanvasItem) -> void:
 		var w = n(pl.w)
 		var S: Dictionary = Art.scene[Game.biome_at(run, pl.x)]
 		var kind: String = pl.kind if pl.kind != "" else Game.PLAT_KIND[Game.biome_at(run, pl.x)]
-		if x > view_w + 20 or x + w < -20:
+		if x > view_w + 20 or x + w < -CULL:
 			continue
 		if kind == "slab":                           # a bridge over the hollow, the cave below in its shade
 			var k = 0.0
@@ -2718,7 +2810,7 @@ func _draw_bonuses(c: CanvasItem) -> void:
 		slow_icon = load("res://assets/img/ico-slow.png")
 	for it in run.bonuses:
 		var x = sx(it.x)
-		if x > view_w + 30 or x < -30:
+		if x > view_w + 30 or x < -CULL:
 			continue
 		var y = n(it.y)
 		if it.kind == "feather" or it.kind == "urn":   # 0.47: a toucan's feather, an urn (golden glow, rocking)
@@ -2771,7 +2863,7 @@ func _draw_items(c: CanvasItem) -> void:
 		var x = sx(it.x)
 		var f = floor_px(x)
 		var im: Texture2D = Art.tex.get("mount-" + it.kind)
-		if x > view_w + 80 or x < -100 or im == null:
+		if x > view_w + 80 or x < -CULL or im == null:
 			continue
 		var bounce = roundf(absf(sin(t * 5)) * 6)
 		var warm = Color(1, 224 / 255.0, 120 / 255.0, 0.42 + 0.14 * sin(t * 5))
@@ -2792,8 +2884,8 @@ func _draw_items(c: CanvasItem) -> void:
 		if it.kind == "rhino":                       # head down in the grass, nibbling
 			glow(c, x + 6, f - 28, 60, warm)
 			shadow(c, x + 12, f - 1, 64)
-			c.draw_set_transform_matrix(Transform2D(0.06 + 0.03 * sin(t * 6 + it.ph), Vector2(x - 30, f)))
-			draw_mount(c, "rhino", 1, 30, 0, 0)
+			c.draw_set_transform_matrix(Transform2D(0.03 * sin(t * 6 + it.ph), Vector2(x - 30, f)))
+			draw_mount(c, "rhino", int(Art.meta["mounts"]["rhino"].get("graze", 1)), 30, 0, 0)
 			c.draw_set_transform_matrix(Transform2D.IDENTITY)
 			for k in 3:
 				var up = fmod(t * 9 + k * 2.3 + it.ph, 3)
@@ -2822,7 +2914,7 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		var x = sx(o.x)
 		var y = n(o.y)
 		var foot = n(o.y + o.h)
-		if (x > view_w + 10 and not (o.kind == "dart" and o.state == "warn")) or x < -80:
+		if (x > view_w + 10 and not (o.kind == "dart" and o.state == "warn")) or x < -CULL:
 			continue                                 # a fonceur waiting off screen still shows its warning
 		if o.kind == "eagle":                        # (0.60) the eagle's boxes: it is drawn by _draw_eagle
 			continue
@@ -2949,6 +3041,10 @@ func _draw_obstacles(c: CanvasItem) -> void:
 func _draw_front(c: CanvasItem) -> void:
 	if run == null or not Art.ready:
 		return
+	if bare:                                         # (0.73) the preview's floor, over what sinks into it
+		rect(c, -view_w, n(Game.GROUND), view_w * 3, VH, Color("#0c1219"))
+		rect(c, -view_w, n(Game.GROUND), view_w * 3, 1, Color("#2b3b2f"))
+		return
 	plant_mound(c)
 	var cam = run.cam / PIXEL
 	var mist: Texture2D = Art.tex.get("heights-mist")
@@ -3003,7 +3099,8 @@ func _draw_front(c: CanvasItem) -> void:
 	if run.biome == Game.SKY or run.prev_biome == Game.SKY:
 		_draw_sky_front(c)                           # (0.70) pinnacles in front: silhouettes only
 	var fast = clampf((run.speed - 480) / 380, 0, 1)
-	var mod = Color(1, 1, 1, 1 - 0.7 * fast)
+	var mod = Color(1, 1, 1, (1 - 0.7 * fast) * (1 - lift / HOME_LIFT))   # (0.73: none on the home screen, where the
+	# lifted floor brought the bottom ones into the earth between the panels: dark shapes there)
 	var edge = snap(run.biome_x / PIXEL - cam)
 	if run.prev_biome != run.biome and edge > 0 and edge < view_w:
 		edges(c, Art.scene[run.prev_biome]["fore"], Rect2(0, -8, edge, VH + 16), mod)
@@ -3070,7 +3167,7 @@ func _draw_swarm(c: CanvasItem) -> void:
 	var step = n(Game.FM_STEP)
 	var pulse = pow(sin(t * 12), 2)
 	for k in f.act.size():
-		if not f.act[k] or cx < -60:
+		if not f.act[k] or cx < -CULL:
 			continue
 		var cy = GN - (k + 0.5) * step
 		var band = (step - 6) * Game.FM_THICK        # thinner than a lane (Game.FM_THICK), in its middle
@@ -3139,7 +3236,7 @@ func _draw_swarm(c: CanvasItem) -> void:
 # ---------- full screen, never shaken ----------
 
 func _draw_over(c: CanvasItem) -> void:
-	if run == null:
+	if run == null or bare:
 		return
 	if not run.rivals.is_empty():
 		_draw_rival_names(c)

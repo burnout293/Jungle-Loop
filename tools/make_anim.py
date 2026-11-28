@@ -16,6 +16,10 @@ OUT = HERE / 'assets' / 'img'
 # out: the strip's name; src: the folder of frames; frames: which (in order); mirror: flipped left-right;
 # hues: [(lo, hi, to, s, v)] a pixel whose hue (degrees) is in lo..hi (and is colourful) turns to `to`,
 # its saturation and brightness multiplied by s and v; pad: transparent pixels kept round the box.
+# the home's pygmies (0.73, « dans le style de la planche des poses »): each pose made again at the guards' size
+# (create_image_pro, the guard and the pose as references: assets/src/pygmies), then animated; whole 64 x 64
+# pictures, drawn as the guards are (render.gd _pyg)
+PYG_BOX = (0, 0, 64, 64)
 RHINO_BOX = (3, 6, 90, 66)          # (0.72) one box for the three rhinos: no jump from one to the other
 STRIPS = [
     {'out': 'sky-toucan', 'src': 'toucan', 'frames': range(8), 'mirror': True},
@@ -27,6 +31,10 @@ STRIPS = [
     {'out': 'rocket', 'src': 'rocket', 'frames': range(6)},
     # the home's rhino (0.72, « rhino B »): running, snorting, walking off; erase: the pale thread left at its
     # nostrils by the puff taken off its picture (x from, y from, at most this saturated, at least this bright)
+    {'out': 'scene-pyg-eat', 'src': 'pyg-eat', 'frames': range(8), 'box': PYG_BOX},
+    {'out': 'scene-pyg-laugh', 'src': 'pyg-laugh', 'frames': range(8), 'box': PYG_BOX},
+    {'out': 'scene-pyg-fear', 'src': 'pyg-fear', 'frames': range(8), 'box': PYG_BOX},
+    {'out': 'scene-pyg-flee', 'src': 'pyg-flee', 'frames': range(8), 'box': PYG_BOX},
     {'out': 'scene-rhino-run', 'src': 'rhino-run', 'frames': range(8), 'box': RHINO_BOX, 'erase': (76, 36, 0.16, 0.5)},
     {'out': 'scene-rhino-snort', 'src': 'rhino-snort', 'frames': range(9), 'box': RHINO_BOX},          # (played once: it ends baring its teeth)
     {'out': 'scene-rhino-walk', 'src': 'rhino-walk', 'frames': range(8), 'box': RHINO_BOX, 'erase': (76, 36, 0.16, 0.5)},
@@ -157,6 +165,42 @@ def cliff():
     print('cliff-a', len(frames), 'x', (w, h + 24))
 
 
+def mount_rhino():
+    """(0.73) The rhino ridden is « rhino B » too (the old one is gone): its 8 running pictures, then one head down
+    (its snort's 3rd, the puff taken off) for when it grazes by the road. meta.json: frames 9, run 8, graze 8, the
+    seat (seatX; seatsY: where he sits on each picture, its back rising and falling as it gallops)."""
+    import json
+    run = [Image.open(SRC / 'rhino-run' / f'f{i}.png').convert('RGBA') for i in range(8)]
+    graze = Image.open(SRC / 'rhino-snort' / 'f3.png').convert('RGBA')
+    frames = run + [graze]
+    for k, im in enumerate(frames):
+        im.putalpha(im.getchannel('A').point(lambda v: 255 if v >= 128 else 0))
+        px = im.load()
+        for y in range(36, im.height):           # the pale thread or puff at its nostrils
+            for x in range(76, im.width):
+                q = px[x, y]
+                if q[3]:
+                    h, sat, v = colorsys.rgb_to_hsv(*(c / 255 for c in q[:3]))
+                    if sat <= 0.16 and v >= 0.5:
+                        px[x, y] = (0, 0, 0, 0)
+    box = RHINO_BOX
+    w, h = box[2] - box[0], box[3] - box[1]
+    strip = Image.new('RGBA', (w * len(frames), h), (0, 0, 0, 0))
+    seats = []
+    for i, im in enumerate(frames):
+        cut = im.crop(box)
+        strip.alpha_composite(cut, (i * w, 0))
+        a = cut.getchannel('A').load()
+        top = next((y for y in range(h) if a[42, y] > 128), 8)
+        seats.append(top + 9)
+    strip.save(OUT / 'mount-rhino.png')
+    meta_path = OUT / 'meta.json'
+    meta = json.loads(meta_path.read_text(encoding='utf-8'))
+    meta['mounts']['rhino'] = {'frames': len(frames), 'run': 8, 'graze': 8, 'seatX': 42, 'seatY': seats[0], 'seatsY': seats}
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    print('mount-rhino', len(frames), (w, h), 'seats', seats)
+
+
 def sign_board():
     """The record signs' board (0.72, « panneau B »): two of its three planks (the top one, its moss and nail; the
     bottom one, its nail), 64 x 27; render.gd stretches it by its middle (columns SIGN_CAP .. width - SIGN_CAP)."""
@@ -172,7 +216,8 @@ def sign_board():
     print('sign-board', board.size)
 
 
-GIFS = [('sky-toucan', 8, 70, 3), ('sky-lily', 8, 90, 4), ('sky-lily-am', 8, 90, 4), ('rocket', 6, 80, 3),
+GIFS = [('scene-pyg-eat', 8, 140, 3), ('scene-pyg-laugh', 8, 100, 3), ('scene-pyg-fear', 8, 85, 3), ('scene-pyg-flee', 8, 70, 3),
+        ('sky-toucan', 8, 70, 3), ('sky-lily', 8, 90, 4), ('sky-lily-am', 8, 90, 4), ('rocket', 6, 80, 3),
         ('scene-rhino-run', 8, 75, 2), ('scene-rhino-snort', 9, 250, 2), ('scene-rhino-walk', 8, 110, 2), ('cliff-a', 8, 200, 2)]
 
 
@@ -208,6 +253,8 @@ if __name__ == '__main__':
         sign_board()
     if not want or 'cliff-a' in want:
         cliff()
+    if not want or 'mount-rhino' in want:
+        mount_rhino()
     for spec in STRIPS:
         if want and spec['out'] not in want:
             continue

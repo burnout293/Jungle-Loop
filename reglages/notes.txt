@@ -1,6 +1,9 @@
 # Jungle Loop — les notes courtes du bouton « Changements » (Réglages). Une ligne « = 0.xx » ouvre chaque version,
 # la plus récente en premier ; une à trois lignes très courtes par version. Le journal complet est
 # reglages/changements.txt (publié sur le site : journal.html). Les lignes en # sont ignorées.
+= 0.73
+Pitons : des dangers jusqu'au bout, une vraie chute vers la forêt.
+Skins refaits ; « Passer » ; nouveau rhino ; pygmées animés.
 = 0.72
 Pitons : falaise, toucans, nénuphars et fusée, tous animés.
 Menu Skins en colonnes ; panneaux en planches ; caisses en pile.

@@ -281,6 +281,7 @@ func _recipes() -> Dictionary:
 		"thunder": [N(1.4, 0.7, 300), T(55, 1.2, "sine", 0.6, 0.0, 30), N(0.2, 0.5, 3000)],
 		"eaglefall": [T(700, 0.5, "sine", 0.2, 0.0, 120), N(0.4, 0.55, 500, 0.45), T(90, 0.4, "sine", 0.5, 0.45, 40)],
 		"pop": [T(300, 0.12, "sine", 0.35, 0.0, 900), N(0.12, 0.3, 2400, 0.02)],
+		"poof": [N(0.3, 0.32, 700, 0.04), T(180, 0.18, "sine", 0.18, 0.0, 70)],   # (0.73) a ball of acid gone in a puff
 		# (0.68) the escape: a rope cut (a snip, a twang, a spark), a touch out of the green, freed (a fanfare)
 		# (0.68) an urn opened: its charge (a drum roll speeding up under a rising tone, as long as the charge),
 		# its burst (a crash, a boom, glass), then a fanfare by rarity, and a pop for each thing out of it

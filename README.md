@@ -105,6 +105,35 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.73.0
+
+Ses retours sur la 0.72 (« fais des vérifications en jouant ») : `bench.gd --tour73=<ui|skins|fall|talk|story2|vanish|vanishs>`.
+
+- **Pitons, la route vide** : en attendant une nuée (`fm_due`), les pitons posent des `skycoins`, qui repoussaient
+  `block_end` comme un danger : la nuée ne démarrait jamais (330 m sans rien jusqu'à l'Aigle). `skycoins` ne compte
+  plus. **Toujours en vol** dans les pitons (`p.flying` quand `run.sky`). **Deltaplanes** : après `GLIDE_ESCORT`, à
+  l'écran derrière lui (`trail`) jusqu'à l'Aigle.
+- **La longue chute** (`_skyfall`, `_draw_skyfall_above`) : le coup (`SKYFALL_DROP`), puis la forêt tout de suite,
+  `SKYFALL_PX` plus bas : les calques descendent de `dy` (`show_run`), au-dessus de la forêt `fall-canopy` puis
+  `fall-pinnacles` (PixelLab pro, `assets/src/fall`) et les pitons, des nuages sur chaque jointure ; il finit planté,
+  la chute des skins comme ailleurs (plus de grosse tombe ni d'enfoncement).
+- **Histoire** : `Game.STORY_START` (TNT, gemmes, couteau suisse) quels que soient les morceaux ; `skip_talk` et le
+  bouton « Passer » (`say-skip`, seulement quand les répliques vont au toucher).
+- **Vorace** : à sa chute, ses `acid` restantes partent en « pouf » (`poof`, son).
+- **Sphère** : jamais sur une monture (`_unroll` en montant, bascule refusée).
+- **Rhino monture** = rhino B : `tools/make_anim.py mount-rhino` (8 images de course + 1 tête baissée qui broute ;
+  `meta.json` : `run`, `graze`, `seatsY` par image) ; `draw_mount` lit `seatsY`, `MountStage.sheet`.
+- **Marges** : `Game.UNLOAD` (700 unités derrière le bord gauche) et `Render.CULL` (300 px) partout.
+- **Panneaux** derrière le sol ; feuilles du premier plan absentes sur l'accueil (`lift`).
+- **Skins** : fonds (`skin-cats-bg`, `skin-grid-bg`), familles encadrées, `_skin_tile` (prix / nom / PORTÉ +
+  `_tick_tex`), `BLADE_RECT` jusqu'à la rangée 19 ; aperçu `Render.bare` (fond uni, `bare_tint`, `bare_pygmies`,
+  `zoom`) et les scènes `skin*` de `demo.gd` (course 4 s, saut, vol 4 s, atterrissage, Sphère 4 s).
+- **Boutons** : marge du texte au-delà des embouts (`cap * 1.1`), `_kind_tab` et les onglets « tab » en pierre,
+  panneau Équipement `panel-176`, pause en `ts("s")` sur les côtés.
+- **Pygmées de l'accueil** : quatre poses refaites à la taille des gardes (pro, garde + pose en références,
+  `assets/src/pygmies`, les 16 candidats dans `Archives/…/propositions/0.73`) puis animées (`scene-pyg-eat|laugh|
+  fear|flee`, `_pyg`).
+
 ## 0.72.0
 
 Les choix de l'utilisateur sur la planche de la 0.70 (toucans C, nénuphars C en violet / rouge, falaise A, panneau B,

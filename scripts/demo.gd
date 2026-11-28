@@ -16,6 +16,7 @@ var shown := ""
 var level := 1
 var clock := 0.0
 var done := {}                         # the scripted presses already made (the gorilla's)
+var loop_len := LOOP                   # (0.73) the Skins' scenes are longer
 
 func has_scene(id: String) -> bool:
 	return has_method("build_" + id.replace("-", "_"))
@@ -26,11 +27,12 @@ func show_demo(id: String, lvl: int) -> void:
 		return
 	shown = id
 	level = maxi(1, lvl)
+	loop_len = 14.6 if id == "skin" else (6.5 if id.begins_with("skin") else LOOP)
 	restart()
 
 func restart() -> void:
 	var ups = {}
-	if not shown.begins_with("m-"):
+	if not shown.begins_with("m-") and not shown.begins_with("skin"):
 		ups[shown] = level
 	run = Game.new_run(ups)
 	run.cam = START
@@ -40,6 +42,9 @@ func restart() -> void:
 	run.next_fm = INF
 	run.next_mount = INF
 	done = {}
+	if shown.begins_with("skin"):                   # (0.73) Skins: him in the middle of the picture
+		run.sx = W * Game.PIXEL * 0.5
+		run.home = run.sx
 	call("build_" + shown.replace("-", "_"), run, START + Game.PX)
 	clock = 0.0
 
@@ -47,7 +52,7 @@ func step(dt: float) -> void:
 	if run == null:
 		return
 	clock += dt
-	if clock > LOOP:
+	if clock > loop_len:
 		restart()
 	var px = run.cam + run.sx
 	var ahead = INF
@@ -74,6 +79,71 @@ func _ride(r: Game.Run, x: float, kind: String) -> void:
 func _no_ghosts(r: Game.Run) -> void:
 	for o in r.obs:
 		o.ghost = false
+
+# ---------- (0.73) the Skins tab: him alone, no scenery (Render.bare) ----------
+
+## Pépito: he runs 4 s, jumps, flies 4 s, lands, rolls up 4 s, unrolls (then all again).
+func build_skin(r: Game.Run, _x: float) -> void:
+	r.up["flight"] = 1
+	r.up["sphere"] = 1
+
+func play_skin(r: Game.Run, _ahead: float, t: float, inp: Game.Controls) -> void:
+	var p = r.p
+	if t > 4.0 and not done.has("jump"):
+		done["jump"] = true
+		inp.pressed = true
+	r.sky = t > 4.7 and t < 8.7                      # (as in the heights: always under his rotor while he flies)
+	if r.sky:
+		if not done.has("fly"):
+			done["fly"] = true
+			inp.pressed = true
+		inp.hold = p.y > Game.GROUND - 150
+	if t > 9.9 and not done.has("roll"):
+		done["roll"] = true
+		inp.ball = true
+	if t > 13.9 and not done.has("unroll"):
+		done["unroll"] = true
+		inp.ball = true
+
+## His fall: he runs, a blow, and his fall staged (the skin of « Chute »).
+func build_skin_fall(r: Game.Run, _x: float) -> void:
+	r.hearts = 1
+
+func play_skin_fall(r: Game.Run, _ahead: float, t: float, _inp: Game.Controls) -> void:
+	if t > 1.4 and not done.has("hit"):
+		done["hit"] = true
+		r.p.inv = 0
+		Game.hit(r, null)
+
+func build_skin_ride_gorilla(r: Game.Run, _x: float) -> void:
+	_riding(r, "gorilla")
+
+func build_skin_ride_rhino(r: Game.Run, _x: float) -> void:
+	_riding(r, "rhino")
+
+func build_skin_ride_dragonfly(r: Game.Run, _x: float) -> void:
+	_riding(r, "dragonfly")
+	r.p.y = Game.GROUND - 60
+
+func play_skin_ride_dragonfly(r: Game.Run, _ahead: float, t: float, inp: Game.Controls) -> void:
+	inp.hold = r.p.y > Game.GROUND - 70 - 30 * sin(t * 2.0)   # (low, gently up and down: all of it in sight)
+
+## His record's board, going by (as his friends see it).
+func build_skin_sign(r: Game.Run, x: float) -> void:
+	for k in 4:
+		r.signs.append({"x": x + 500.0 + k * 1000.0, "own": true, "name": "", "d": 0})
+
+## Words said to a partner, over him, again and again.
+func play_skin_emote(r: Game.Run, _ahead: float, t: float, _inp: Game.Controls) -> void:
+	if r.t - float(r.emote_me.get("t", -9.0)) > 2.8:
+		r.emote_me = {"text": emote_text, "t": r.t}
+
+var emote_text := "GG !"
+func build_skin_emote(_r: Game.Run, _x: float) -> void:
+	pass
+
+func build_skin_pygmies(_r: Game.Run, _x: float) -> void:
+	pass
 
 # ---------- the scenes ----------
 

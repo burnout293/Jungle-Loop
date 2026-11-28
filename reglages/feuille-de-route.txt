@@ -1,7 +1,6 @@
 # Jungle Loop — la feuille de route publiée sur le site (feuille-de-route.html, par tools/build_site.py).
 # Une ligne « [Section] » ouvre une partie ; chaque ligne en dessous est un point. Lignes en # ignorées.
 [En cours]
-Les pygmées de l'accueil : leurs propres dessins, leurs émotions, leurs animations.
 Jouer à plusieurs dans les versions installées (Windows, Linux, Android).
 [Prévu]
 Sortie sur Steam et sur le Play Store.
@@ -10,6 +9,8 @@ Le boss de la cité et celui du donjon (Histoire).
 [Idées]
 Des boss tous les 1000 m dans la finale du Trésor (Affrontement).
 [Fait récemment]
+Pitons : dangers jusqu'à l'Aigle, chute jusqu'à la forêt ; Histoire au départ imposé ; « Passer ».
+Menu Skins avec aperçu animé ; rhino monture refait ; pygmées de l'accueil animés.
 Pitons refaits et animés : falaise, toucans, nénuphars, fusée de bambou.
 Menu Skins en colonnes ; panneaux de record en planches ; caisses de la ville ; rhino énervé à l'accueil.
 Donjon en deux étages, conduits entre toutes les lignes.

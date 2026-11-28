@@ -8,7 +8,7 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0}
 var t := 0.0
 var next_press := 0.6
 var hold_left := 0.0
@@ -42,6 +42,9 @@ func _ready() -> void:
 			"tour48": opts["tour48"] = true        # 0.48's: friends, the race for four, the signs, the debug lock
 			"mock": opts["mock"] = true            # (with --tour48: only the pictures the mock-ups are drawn on)
 			"tour70s": opts["tour70s"] = true      # 0.70: the heights remade (lily pads, scenery, clouds, falls)
+			"tour73":                               # 0.73's checks: ui, story1, story2
+				opts["tour73"] = kv[1]
+				what73 = kv[1]
 			"tour72": opts["tour72"] = true        # 0.72: Skins laid out as A, the city's crates, toucans, rocket, the heights' end
 			"tour70": opts["tour70"] = true        # 0.70: the home's objectives and dots, the pause, the notes, the rhino, Skins
 			"tour69": opts["tour69"] = true        # 0.69: the dungeon in two, its pipes in an X
@@ -162,6 +165,9 @@ func _process(delta: float) -> void:
 		return
 	if opts["tour52"]:
 		await _tour52()
+		return
+	if opts["tour73"] != "":
+		await _tour73()
 		return
 	if opts["tour72"]:
 		await _tour72()
@@ -543,6 +549,176 @@ func _tour52() -> void:
 				main.go("play")
 				main.run.god = true
 			"quit": get_tree().quit()
+
+## --tour73=<what>: 0.73's checks in pictures. ui: every screen and tab (its buttons looked at one by one);
+## story2: Histoire from the cliff on, a picture every 2 s for 70 s and what the road lays (printed);
+## story1: Histoire's first run, a picture every 3 s (what he has, the items passed behind him).
+var steps73: Array = []
+var what73 := ""
+
+func _tour73() -> void:
+	if steps73.is_empty():
+		match what73:
+			"ui":
+				steps73 = [[0.5, "setup", ""], [1.4, "shot", "73-ui-01-accueil"], [1.5, "modes", ""], [2.2, "shot", "73-ui-02-modes"],
+					[2.3, "nomodes", ""], [2.4, "shop", "up"], [3.4, "shot", "73-ui-03-equip"], [3.5, "tab", "power"], [4.0, "shot", "73-ui-04-pouvoirs"],
+					[4.1, "tab", "mount"], [4.6, "shot", "73-ui-05-montures"], [4.7, "tab", "skin"], [5.2, "shot", "73-ui-06-skins"],
+					[5.3, "rotor", ""], [5.8, "shot", "73-ui-07-skins-helice"], [5.9, "go", "settings"], [6.8, "shot", "73-ui-08-reglages"],
+					[6.9, "settab", "show"], [7.4, "shot", "73-ui-09-affichage"], [7.5, "settab", "save"], [8.0, "shot", "73-ui-10-sauvegarde"],
+					[8.1, "go", "friends"], [9.0, "shot", "73-ui-11-amis"], [9.1, "go", "menu"], [9.8, "treasure", ""], [10.8, "shot", "73-ui-12-tresor"],
+					[10.9, "untreasure", ""], [11.0, "play", ""], [13.0, "pause", ""], [13.6, "shot", "73-ui-13-pause"], [13.7, "resume", ""],
+					[14.0, "die", ""], [17.0, "shot", "73-ui-14-fin"], [22.0, "shot", "73-ui-15-fin2"], [26.0, "shot", "73-ui-16-fin3"], [26.2, "quit", ""]]
+			"story2":
+				steps73 = [[0.5, "story", ""], [1.0, "cliff", ""]]
+				for k in 50:
+					steps73.append([3.0 + k * 2.0, "shot", "73-n2-%02d" % k])
+				steps73.append([3.0 + 50 * 2.0 + 0.5, "quit", ""])
+			"skins":                                 # the Skins preview, him alone: a picture of each moment and each kind
+				steps73 = [[0.5, "setup", ""], [0.7, "shop", "skin"], [0.8, "pick", "pepito-gold"]]
+				var at = 1.0
+				for k in [1.5, 4.3, 6.5, 8.0, 11.0, 14.0]:
+					steps73.append([at + k, "shot", "73-sk-pepito-%04.1f" % k])
+				at += 15.0
+				for id in ["fall-tomb", "rhino-sand", "dragonfly-ruby", "emote-wow", "pygmies-night", "ghost-gold", "sign-neon", "trail-sparks", "scarf-red"]:
+					steps73.append([at, "pick", id])
+					steps73.append([at + 2.6, "shot", "73-sk-" + id])
+					at += 3.0
+				steps73.append([at + 0.3, "quit", ""])
+			"talk":                                  # Histoire, a real run: the temple's talk and its « Passer »
+				steps73 = [[0.5, "story", ""], [0.6, "mortal", ""], [2.5, "shot", "73-talk-1"], [4.0, "shot", "73-talk-2"], [4.1, "quit", ""]]
+			"fall":                                  # level 2, knocked out: the long fall, a picture every 0.3 s
+				steps73 = [[0.5, "skyrun", ""], [3.0, "ko", ""]]
+				for k in 22:
+					steps73.append([3.05 + k * 0.3, "shot", "73-fall-%02d" % k])
+				steps73.append([10.0, "quit", ""])
+			"vanish", "vanishs":                     # a long run, untouchable; every thing taken away while on screen
+				steps73 = [[0.5, "vanishgo", ""]]
+				for k in 30:
+					steps73.append([2.0 + k * 6.0, "shot", "73-v-%02d" % k])
+				steps73.append([184.0, "quit", ""])
+			"story1":
+				steps73 = [[0.5, "story", ""]]
+				for k in 20:
+					steps73.append([2.0 + k * 3.0, "shot", "73-n1-%02d" % k])
+				steps73.append([62.5, "quit", ""])
+	if what73.begins_with("vanish") and main.run != null and main.state == "play":
+		_vanish_check(main.run)
+	while tour_i < steps73.size() and t >= steps73[tour_i][0]:
+		var st = steps73[tour_i]
+		tour_i += 1
+		var arg: String = st[2]
+		match st[1]:
+			"vanishgo":
+				main.save["seenIntro"] = true
+				main.save["mode"] = "story" if what73 == "vanishs" else "endless"
+				main.go("play")
+				main.run.god = true
+				Game.ZONE_ENDLESS = 300.0                  # (every scenery soon)
+			"shot":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(opts["shots"].path_join(arg + ".png"))
+				if main.run != null and what73 != "ui" and not what73.begins_with("vanish"):
+					var r: Game.Run = main.run
+					var kinds := {}
+					for o in r.obs:
+						if o.x > r.cam:
+							kinds[o.kind] = kinds.get(o.kind, 0) + 1
+					print("[73] ", arg, " dist ", roundi(r.dist), " biome ", r.biome, " obs ahead ", kinds, " items ", r.items.size(), " coins ", r.coins.size(),
+						" fm ", r.fm != null, " fm_due ", r.fm_due, " calm ", roundi((r.calm_until - r.cam) / Game.PPM), " next ", roundi((r.next_x - r.cam) / Game.PPM),
+						" be ", roundi((r.block_end - r.cam - r.sx) / Game.PPM), " mount ", r.mount != null, " leap ", r.leap != null, " nextfm ", roundi(r.next_fm), " up ", r.up.keys(), " sky ", r.sky, " ball ", r.ball_on, " guards ", r.guards.size(), " eagle ", r.eagle != null)
+			"setup":
+				main.save["seenIntro"] = true
+				main.save["xp"] = 40000.0
+				main.save["coins"] = 3000
+				for id in ["boots", "heart", "swiss"]:
+					main.save["upgrades"][id] = 1
+				main.save["equipped"] = ["boots", "heart", "swiss"]
+				main.save["skins"]["owned"].append_array(["rotor-ice", "rotor-gold", "pepito-gold"])
+				main.refresh_menu()
+			"modes": main._home_modes(true)
+			"nomodes": main._home_modes(false)
+			"shop":
+				main.tab = arg
+				main.go("shop")
+			"tab":
+				main.tab = arg
+				main.refresh_shop()
+			"rotor":
+				main.picked_skin = "rotor-ice"
+				main.refresh_shop()
+			"pick":
+				main.picked_skin = arg
+				main.refresh_shop()
+			"mortal": main.run.god = false
+			"skyrun":
+				main.save["skins"]["worn"]["fall"] = "fall-tomb"
+				_run59(Game.SKY)
+				main.run.up["flight"] = 1
+				main.run.sky_ok = true
+			"ko":
+				var r: Game.Run = main.run
+				r.god = false
+				r.hearts = 1
+				r.p.inv = 0
+				Game.hit(r, null)
+			"go": main.go(arg)
+			"settab":
+				main.set_tab = arg
+				main.refresh_settings()
+			"treasure": main._treasure()
+			"untreasure":
+				if main.treasure != null:
+					main.treasure.queue_free()
+					main.treasure = null
+			"play":
+				main.save["mode"] = "endless"
+				main.go("play")
+			"pause": main.pause()
+			"resume": main.resume()
+			"die":
+				var r: Game.Run = main.run
+				r.god = false
+				r.hearts = 1
+				r.p.inv = 0
+				Game.hit(r, null)
+			"story":
+				main.save["seenIntro"] = true
+				main.save["mode"] = "story"
+				main.go("play")
+				main.run.god = true
+			"cliff":                                  # Vorace taken as beaten: the guards come back, the heights next
+				var r: Game.Run = main.run
+				r.won = 0
+				r.guards_off = r.t
+				r.boss_at = INF
+				r.biome = 0
+				r.prev_biome = 0
+				r.next_biome_at = r.dist
+			"quit": get_tree().quit()
+
+var prev73 := {}
+var vanish_n := 0
+## (0.73) What was there last frame and is not any more, though some of it was still on screen (and was not
+## taken, smashed or hit: its `gone` says so): printed, with where it was.
+func _vanish_check(r: Game.Run) -> void:
+	var now := {}
+	for list_name in ["obs", "items", "decor", "plats", "hills", "zones", "coins"]:
+		for o in r.get(list_name):
+			now[o] = list_name
+	for b in r.bonuses:
+		now[b] = "bonuses"
+	for o in prev73:
+		if now.has(o):
+			continue
+		var x: float = float(o.x)
+		var w: float = float(o.w) if "w" in o else (float(Game.DECOR_W) if prev73[o] == "decor" else 40.0)
+		var left = x + w - r.cam                       # its right end, from the screen's left edge (units)
+		if left > 0 and x - r.cam < r.view_w:
+			var gone = bool(o.gone) if "gone" in o else false
+			if not gone or prev73[o] != "coins":
+				vanish_n += 1
+				print("[vanish] ", "(gone) " if gone else "", prev73[o], " ", (str(o.kind) if "kind" in o else ""), " right end on screen at ", roundi(left / Game.PIXEL), " px, hero at ", roundi(r.sx / Game.PIXEL), " px, biome ", r.biome, " dist ", roundi(r.dist))
+	prev73 = now
 
 ## --tour72: 0.72 in pictures: the Skins tab laid out as A (a category of each family), the city's crates (a
 ## heap ahead, then him right before it), the heights with a swarm of toucans and a rocket on its way, the heights'

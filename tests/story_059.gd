@@ -118,9 +118,9 @@ func _init() -> void:
 		step(r, inp, 1, seen)
 		phases[str(r.skyfall.ph)] = true
 		k += 1
-	check(phases.has("drop") and phases.has("fall") and phases.has("sink") and phases.has("tomb"), "il sort de l'écran, tombe de très haut, s'enfonce, la tombe (%s)" % str(phases.keys()))
-	check(r.dead and r.biome == 0 and seen.has("tomb") and seen.has("plant"), "au sol de la forêt, une tombe, puis la fin")
-	check(r.p.y > Game.floor_at(r, r.cam + r.sx) + Game.HERO_H * 0.5, "tout entier sous la terre")
+	check(phases.has("drop") and phases.has("down") and phases.has("fall") and phases.has("planted"), "(0.73) le coup, la descente vue jusqu'en bas, la fin de la chute, planté (%s)" % str(phases.keys()))
+	check(r.dead and r.biome == 0 and seen.has("tomb") and seen.has("plant"), "au sol de la forêt, la photo, puis la fin")
+	check(r.leap != null and r.leap.planted and absf(r.p.y - Game.floor_at(r, r.cam + r.sx)) < 1.0, "(0.73) planté la tête la première, comme toute chute")
 
 	# --- level 3: the slimes; swallowed, once out of it ---
 	r = ready_run("story", 3, 7)

@@ -50,9 +50,9 @@ func _init() -> void:
 			check(has_turn(tk), "essai %d, %d morceau(x) : un DEMI-TOUR en route" % [n, c])
 
 	# --- Histoire's kit, the hearts ---
-	check(Game.story_kit(0).is_empty(), "aucun morceau : aucun pouvoir")
-	check(Game.story_kit(1) == {"flight": 1}, "la couronne de Vorace : le Vol")
-	check(Game.story_kit(9).size() == 3, "trois morceaux à gagner au plus (la mâchoire est volée)")
+	check(Game.story_kit(0) == {"tnt": 1, "scatter": 1, "swiss": 1}, "(0.73) départ imposé : TNT, gemmes, couteau suisse")
+	check(not Game.story_kit(1).has("flight"), "(0.73) la couronne déjà gagnée ne donne pas le Vol au départ")
+	check(Game.story_kit(9) == Game.story_kit(0), "(0.73) le même départ, quels que soient les morceaux")
 	var rs = Game.new_run({}, "story", 5)
 	check(rs.hearts == 2, "Histoire : deux cœurs")
 	var re = Game.new_run({}, "endless", 5)

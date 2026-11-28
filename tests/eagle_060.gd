@@ -61,7 +61,9 @@ func _init() -> void:
 	Game.set_shapes(FileAccess.get_file_as_string("res://reglages/patterns.txt"))
 	Game.set_talks(FileAccess.get_file_as_string("res://reglages/dialogues.txt"))
 	for seed_ in [3, 4, 5]:
-		var r = Game.new_run(Game.story_kit(1), "story", seed_)
+		var kit = Game.story_kit(1)
+		kit["flight"] = 1                            # (0.73: the Vol, won off the cliff on the way)
+		var r = Game.new_run(kit, "story", seed_)
 		r.god = true
 		Game.launch(r)
 		var inp = Game.Controls.new()

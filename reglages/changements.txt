@@ -1,5 +1,16 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.73
+Pitons (Histoire) : plus de longue route vide avant l'Aigle (la nuée attendue ne trouvait jamais sa place : la route ne posait plus que des pièces) ; Pépito reste sous son hélice même en bas de l'écran ; les pygmées en deltaplane le suivent derrière lui jusqu'à l'Aigle, puis s'enfuient.
+Pitons : assommé là-haut, on le voit tomber pendant 3 secondes, de sous les nuages le long des pitons et des cascades, à travers la canopée, jusqu'au sol de la forêt ; il s'y plante la tête la première, avec ta chute (tombe, fleur, nuage) comme partout ailleurs.
+Histoire : chaque partie commence avec Fana de TNT, Gemmes dispersées et le Couteau suisse, et rien d'autre ; le Vol se regagne à la falaise, la Sphère sur l'Aigle.
+Histoire : un bouton « Passer » à côté des dialogues.
+Mort de Vorace : ses boules et ses flaques encore là disparaissent dans un « pouf ».
+Montures : le rhino est le nouveau (le rhino sérieux de l'accueil), skins compris ; plus de Sphère sur le dos d'un animal.
+Skins : à gauche les familles encadrées, la grille sur un fond ; non possédé = grisé avec son prix, possédé = son nom, porté = bord cyan, « PORTÉ » et une coche ; l'aperçu montre Pépito seul et entier, sans décor, qui court, saute, vole, atterrit et roule en Sphère (sa monture, son panneau, ses mots, sa chute ou les pygmées selon la catégorie) ; les hélices enfin entièrement colorées.
+Boutons : le texte ne mord plus sur les gemmes des bouts ; onglets Gorille / Rhino / Libellule et onglets d'Amis en pierre ; le panneau Équipement de l'accueil assez large pour trois objets ; la pause tient dans l'écran.
+Accueil : les pygmées ont leurs propres dessins animés (ils mangent, rient, ont peur, fuient le rhino) ; plus de feuilles noires dans la terre sous le sol relevé.
+Panneaux de record derrière le sol (leur poteau en sort) ; tout ce qui est derrière Pépito reste dessiné jusqu'à bien après le bord de l'écran.
 = 0.72
 Pitons : la falaise du bout de la forêt refaite (fougères, mousse, lianes qui se balancent, gouttes, nuages qui roulent) ; la même, retournée, à la sortie des pitons, où le donjon commence.
 Pitons : la nuée de toucans bat des ailes (ils regardent enfin vers toi) ; les petits nénuphars volants battent de leurs ailes de feuilles et perdent des gouttes : violets quand ils restent sur place, rouges quand ils bougent.

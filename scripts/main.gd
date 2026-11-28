@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.72.0"
+const VERSION := "0.73.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -566,7 +566,8 @@ func _styles() -> void:
 		var h: int = spec[1]
 		var cap: int = _cap(h)
 		var chosen: bool = (spec[0] as String).contains("gold")
-		var pad = [cap * 0.8, cap * 0.8, 2 if _wood_ui() else 0, 0]   # (the wood's moss on top: the text a bit lower)
+		var pad = [cap * 1.1, cap * 1.1, 2 if _wood_ui() else 0, 0]   # (the wood's moss on top: the text a bit lower;
+		# 0.73: the text clear of the ends and their gems, the button wider for it)
 		var slice = [cap, cap, h / 2.0, h / 2.0]
 		var c: String = spec[2]
 		var shade = Color(0.72, 0.72, 0.8) if spec[0] == "dark" else Color.WHITE
@@ -625,6 +626,10 @@ func _style_button(b: Button, cls: String) -> void:
 	var flat = "square" in parts or "tab" in parts
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.add_theme_font_override("font", bold)
+	if "tab" in parts and not "square" in parts:          # (0.73) a stone plaque of the shop's
+		_shop_skin(b, "item", "sel" in parts)                   # rows, no more a flat box
+		b.add_theme_font_size_override("font_size", ts("s"))
+		return
 	if flat:
 		var sel = "sel" in parts
 		for st in ["normal", "hover", "disabled"]:
@@ -1049,6 +1054,14 @@ func _build_hud() -> void:
 	say.set_meta("still", true)
 	w["say"] = say
 	s.add_child(say)
+	var skip = _button("Passer", "small", func() -> void:   # (0.73) the whole talk at once
+		if run != null:
+			Game.skip_talk(run))
+	_place(skip, 569 / 2.0 + 186, 50, 74, 30)
+	skip.visible = false
+	skip.set_meta("still", true)
+	w["say-skip"] = skip
+	s.add_child(skip)
 	w["hint"] = _label("", ts("l"))
 	w["hint"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(w["hint"], 0, 320 * 0.76 - 20, 569, 24)
@@ -1490,7 +1503,7 @@ func _build_menu() -> void:
 	s.add_child(gbox)
 	w["menu-group-box"] = gbox
 	var lbox = PanelContainer.new()
-	lbox.add_theme_stylebox_override("panel", _home_panel(126))
+	lbox.add_theme_stylebox_override("panel", _home_panel(176))   # (0.73: room for three items between its pillars)
 	lbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	var lcol = _vbox(1)
 	var lt = _label("ÉQUIPEMENT", ts("s"), RELIC, 0)
@@ -1500,7 +1513,7 @@ func _build_menu() -> void:
 	w["menu-loadout"].alignment = BoxContainer.ALIGNMENT_CENTER   # one or two items stay in the middle
 	lcol.add_child(w["menu-loadout"])
 	lbox.add_child(lcol)
-	_place(lbox, M, 320 - M - 58, 126, 58)
+	_place(lbox, M, 320 - M - 58, 176, 58)
 	s.add_child(lbox)
 	w["menu-loadout-box"] = lbox
 	var version = _label("v" + VERSION, roundi(7 * U), DIM, 1)
@@ -1517,10 +1530,10 @@ func _home_panel(width: int) -> StyleBox:
 		return styles["box"]
 	var sb = StyleBoxTexture.new()
 	sb.texture = tex
-	sb.content_margin_left = a(17)
-	sb.content_margin_right = a(17)
-	sb.content_margin_top = a(9)
-	sb.content_margin_bottom = a(6)
+	sb.content_margin_left = a(30)                   # (0.73) inside its pillars; its title on the moss, the rest in
+	sb.content_margin_right = a(30)                  # its window
+	sb.content_margin_top = a(3)
+	sb.content_margin_bottom = a(5)
 	return sb
 
 ## A square of the home screen with its name under it: `kit` the kit's square (gear, or blank with `ico`).
@@ -2452,6 +2465,19 @@ func _build_shop() -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_place(scroll, 66, 30, 236, 282)
 	w["shop-scroll"] = scroll
+	for bg_spec in [["skin-cats-bg", 63, 27, 90, 288], ["skin-grid-bg", 151, 27, 154, 288]]:   # (0.73) their backgrounds
+		var bgp = Panel.new()
+		var bsb = StyleBoxFlat.new()
+		bsb.bg_color = Color(14 / 255.0, 20 / 255.0, 22 / 255.0, 0.9)
+		bsb.border_color = Color("#2b3b2f")
+		bsb.set_border_width_all(roundi(a(1.5)))
+		bsb.set_corner_radius_all(roundi(a(5)))
+		bgp.add_theme_stylebox_override("panel", bsb)
+		bgp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_place(bgp, bg_spec[1], bg_spec[2], bg_spec[3], bg_spec[4])
+		bgp.visible = false
+		s.add_child(bgp)
+		w[bg_spec[0]] = bgp
 	var cats_scroll = ScrollContainer.new()          # (0.72) Skins: the families and their categories, on the left
 	cats_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	cats_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -2767,7 +2793,11 @@ func _build_score(name: String) -> void:
 		_actions(s, [_button("Menu", "", func() -> void: go("menu")), _button("Rejouer", "big", _replay)])
 	else:
 		# (0.70) the settings: the home screen's small gear square, top left; Reprendre in the middle, Recommencer right
-		_actions(s, [_button("Abandonner", "stop", func() -> void: go("menu")), _button("Reprendre", "go", resume), _button("Recommencer", "", _restart_run)], 150)
+		var quit_b = _button("Abandonner", "stop", func() -> void: go("menu"))
+		var again_b = _button("Recommencer", "", _restart_run)
+		for side_b in [quit_b, again_b]:             # (0.73: smaller letters at the sides: the three fit, clear of the edges)
+			side_b.add_theme_font_size_override("font_size", ts("s"))
+		_actions(s, [quit_b, _button("Reprendre", "go", resume), again_b], 140)
 		var gear = Button.new()
 		gear.focus_mode = Control.FOCUS_NONE
 		_kit_square(gear, "gear", 36)
@@ -3513,6 +3543,13 @@ func refresh_shop(just_bought: String = "") -> void:
 		_seen("skins")
 	var skin_on = tab == "skin"                      # (0.72) Skins: its categories on the left, the grid narrower
 	w["skin-cats-scroll"].visible = skin_on
+	w["skin-cats-bg"].visible = skin_on
+	w["skin-grid-bg"].visible = skin_on
+	demo_render.bare = skin_on                       # (0.73) its preview: him alone, no scenery, no words
+	demo_render.bare_tint = Color.WHITE
+	demo_render.bare_pygmies = false
+	w["demo-desc"].visible = not skin_on
+	w["card-status"].visible = not skin_on
 	var sc: Control = w["shop-scroll"]
 	_place(sc, 154 if skin_on else 66, 30, 148 if skin_on else 236, 282)
 	if sc.has_meta("rest"):                          # (where show_screen brings it back as the screen flies in)
@@ -3561,7 +3598,8 @@ func refresh_shop(just_bought: String = "") -> void:
 				list.add_child(_up_row(u, picked_mount, just_bought))
 		var stage = MountStage.new()
 		stage.tex = Art.tex.get("mount-" + open_k, icon("mount-" + open_k))   # (with its worn skin)
-		stage.frames = int(Art.meta["mounts"][open_k]["frames"])
+		stage.frames = int(Art.meta["mounts"][open_k].get("run", Art.meta["mounts"][open_k]["frames"]))   # (0.73: its run only)
+		stage.sheet = int(Art.meta["mounts"][open_k]["frames"])
 		stage.flies = Game.MOUNTS[open_k].get("fly", false)
 		stage.custom_minimum_size = Vector2(a(236), a(134))
 		stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3653,6 +3691,7 @@ const SKIN_SHORT := {"pepito": "Feuilles", "shoes": "Chaussures", "bag": "Sac à
 	"gorilla": "Gorille", "rhino": "Rhino", "dragonfly": "Libellule", "pygmies": "Pygmées", "buttons": "Boutons"}
 var skin_fresh: Array = []             # (0.72) skins won since the tab was last seen: a « ! » on them until picked
 var skin_thumbs := {}                  # "<target>|<id>" -> its picture in the grid
+const SKIN_ZOOM := 1.8                 # (0.73) the Skins preview: him this much closer
 
 func _skins_tab(list: VBoxContainer) -> void:
 	w["shop-title"].text = "SKINS"
@@ -3708,7 +3747,7 @@ func _skins_tab(list: VBoxContainer) -> void:
 			refresh_shop()
 		var have: bool = id in owned
 		grid.add_child(_skin_tile(_skin_thumb(target, id), str(sk["name"]).replace("« ", "").replace(" »", ""), str(Skins.RARITIES[sk["rarity"]]["colour"]),
-			picked_skin == id, have and (many or worn.get(target, "") == id), have, id in skin_fresh, on_skin))
+			picked_skin == id, have and (many or worn.get(target, "") == id), have, id in skin_fresh, on_skin, Treasure.skin_price(id)))
 	list.add_child(grid)
 	if target == "buttons":                          # 0.50: a button of the look picked (or worn)
 		var look_id = picked_skin if Skins.skin(picked_skin).get("target", "") == "buttons" else ("" if picked_skin == "buttons:" else str(worn.get("buttons", "")))
@@ -3721,13 +3760,6 @@ func _skins_tab(list: VBoxContainer) -> void:
 		pic.custom_minimum_size = Vector2(a(148), a(40))
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		list.add_child(pic)
-	if target == "pygmies":                          # the pygmies have no preview run: one of them, alive
-		var stage = MountStage.new()
-		stage.tex = Art.tex.get("guard-club")
-		stage.frames = 8
-		stage.custom_minimum_size = Vector2(a(148), a(70))
-		stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		list.add_child(stage)
 	var sk2 = Skins.skin(picked_skin)
 	var acts: HBoxContainer = w["card-actions"]
 	var many2: bool = Skins.TARGETS[target].get("many", false)
@@ -3766,7 +3798,20 @@ func _skins_tab(list: VBoxContainer) -> void:
 			var b = _coin_button(str(cost), func() -> void: _buy_skin(picked_skin))
 			b.disabled = int(save["coins"]) < cost
 			acts.add_child(b)
-	_show_demo({"pepito": "sprint", "gorilla": "m-gorilla", "rhino": "m-rhino", "dragonfly": "m-dragonfly"}.get(target, "sprint"), 1)
+	var scene = "skin"                               # (0.73) him alone and alive: runs, jumps, flies, lands, rolls up
+	match target:
+		"fall": scene = "skin-fall"
+		"gorilla", "rhino", "dragonfly": scene = "skin-ride-" + target
+		"sign": scene = "skin-sign"
+		"emote": scene = "skin-emote"
+		"pygmies": scene = "skin-pygmies"
+	demo_render.bare_pygmies = target == "pygmies"
+	if target == "ghost":                            # his colour as a ghost, on the others' screens
+		var gfx: Dictionary = sk2.get("fx", {})
+		demo_render.bare_tint = Color(str(gfx.get("col", "#ffffff")), 0.7) if not gfx.is_empty() else Color(1, 1, 1, 0.62)
+	if target == "emote":
+		demo.emote_text = str(sk2.get("fx", {}).get("text", "GG !"))
+	_show_demo(scene, 1)
 
 ## (0.72) A category of the Skins tab picked: its worn skin (or its original; the emotes: the first one).
 func _skin_pick_target(t: String) -> void:
@@ -3790,11 +3835,16 @@ func _skin_cat_button(text: String, sel: bool, head: bool, fresh: bool, fn: Call
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(a(84), a(20 if head else 22))
-	if head:
-		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var e = StyleBoxEmpty.new()
-			e.content_margin_left = a(3)
+	if head:                                         # (0.73) a family: a framed title, gold when open
+		for st in ["normal", "hover", "pressed", "disabled"]:
+			var e = StyleBoxFlat.new()
+			e.bg_color = Color("#2a2418") if sel else (Color("#1f2a26") if st == "hover" else Color("#18211e"))
+			e.border_color = GOLD.darkened(0.25) if sel else Color("#3b5345")
+			e.set_border_width_all(roundi(a(1.5)))
+			e.set_corner_radius_all(roundi(a(3)))
+			e.content_margin_left = a(6)
 			b.add_theme_stylebox_override(st, e)
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		b.add_theme_font_override("font", bold)
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 			b.add_theme_color_override(k, GOLD if sel else DIM)
@@ -3817,20 +3867,33 @@ func _skin_cat_button(text: String, sel: bool, head: bool, fresh: bool, fn: Call
 	b.pressed.connect(on_b)
 	return b
 
-## (0.72) A skin in the grid: its picture, its name, edged in its rarity's colour (`edge`, "" for the original);
-## worn: a tick; not owned: greyed; new: a « ! ».
-func _skin_tile(pic: Texture2D, name: String, edge: String, sel: bool, on: bool, have: bool, fresh: bool, fn: Callable) -> Button:
+## (0.72) A skin in the grid, edged in its rarity's colour (`edge`, "" for the original). 0.73: what it is at a
+## glance: not owned, greyed with its price under it; owned, its name; worn, a cyan edge, « PORTÉ » and a tick.
+## New: a « ! ».
+func _skin_tile(pic: Texture2D, name: String, edge: String, sel: bool, on: bool, have: bool, fresh: bool, fn: Callable, price: int = 0) -> Button:
 	var b = Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_PASS        # a finger dragging over the tiles scrolls the grid
 	b.custom_minimum_size = Vector2(a(46), a(54))
 	var col = Color(edge) if edge != "" else Color("#5b6b5e")
+	if on:
+		col = RELIC
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		var sb = StyleBoxFlat.new()
-		sb.bg_color = Color("#2f4a3a") if sel else (Color("#24332c") if st == "hover" else Color("#1b2622"))
-		sb.border_color = GOLD if sel else col
-		sb.set_border_width_all(roundi(a(2.5 if sel else 1.5)))
+		var bg = Color("#1b2622") if have else Color("#11161a")
+		if on:
+			bg = Color("#16343a")
+		if sel:
+			bg = bg.lightened(0.12)
+		elif st == "hover":
+			bg = bg.lightened(0.06)
+		sb.bg_color = bg
+		sb.border_color = col if not have or on or not sel else col
+		sb.set_border_width_all(roundi(a(2.5 if (sel or on) else 1.5)))
 		sb.set_corner_radius_all(roundi(a(3)))
+		if sel:                                      # picked: a gold ring round it, its own edge kept inside
+			sb.shadow_color = GOLD
+			sb.shadow_size = roundi(a(2))
 		b.add_theme_stylebox_override(st, sb)
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var r = TextureRect.new()
@@ -3842,19 +3905,34 @@ func _skin_tile(pic: Texture2D, name: String, edge: String, sel: bool, on: bool,
 	r.size = Vector2(a(36), a(32))
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not have:
-		r.modulate = Color(0.5, 0.5, 0.56)
+		r.modulate = Color(0.42, 0.42, 0.48)
 	b.add_child(r)
-	var l = _label(name, roundi(ts("s") * 0.72), (GOLD if sel else (INK if have else DIM)), 0)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	l.clip_text = true
-	l.position = Vector2(a(2), a(38))
-	l.size = Vector2(a(42), a(13))
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(l)
-	if on:                                           # worn
-		var tick = _label("✓", roundi(ts("s") * 0.8), RELIC, 1)
-		tick.position = Vector2(a(35), a(1))
+	if not have and price > 0:                       # its price, under it
+		var pr = _price(price, GOLD if int(save["coins"]) >= price else DIM)
+		pr.alignment = BoxContainer.ALIGNMENT_CENTER
+		pr.position = Vector2(a(2), a(38))
+		pr.size = Vector2(a(42), a(13))
+		pr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for ch in pr.get_children():
+			if ch is Label:
+				ch.label_settings.font_size = roundi(ts("s") * 0.72)
+		b.add_child(pr)
+	else:
+		var l = _label("PORTÉ" if on else name, roundi(ts("s") * 0.72), RELIC if on else (GOLD if sel else INK), 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.clip_text = true
+		l.position = Vector2(a(2), a(38))
+		l.size = Vector2(a(42), a(13))
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+	if on:                                           # worn: a tick in its corner (drawn: the typeface has no ✓)
+		var tick = TextureRect.new()
+		tick.texture = _tick_tex()
+		tick.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tick.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tick.position = Vector2(a(34), a(3))
+		tick.size = Vector2(a(9), a(8))
 		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(tick)
 	if fresh:
@@ -3867,6 +3945,25 @@ func _skin_tile(pic: Texture2D, name: String, edge: String, sel: bool, on: bool,
 		fn.call()
 	b.pressed.connect(on_b)
 	return b
+
+## (0.73) A tick, drawn (cyan in a dark outline).
+var tick_tex: Texture2D = null
+func _tick_tex() -> Texture2D:
+	if tick_tex == null:
+		var im = Image.create_empty(9, 8, false, Image.FORMAT_RGBA8)
+		var pts = [[1, 4], [2, 5], [3, 6], [4, 5], [5, 4], [6, 3], [7, 2]]
+		for q in pts:                                # the outline
+			for o in [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]:
+				var x = q[0] + o[0]
+				var y = q[1] + o[1]
+				if x >= 0 and x < 9 and y >= 0 and y < 8:
+					im.set_pixel(x, y, LINE)
+		for q in pts:
+			im.set_pixel(q[0], q[1], RELIC)
+			if q[1] + 1 < 8:
+				im.set_pixel(q[0], q[1] + 1, RELIC.darkened(0.3))
+		tick_tex = ImageTexture.create_from_image(im)
+	return tick_tex
 
 ## (0.72) A skin's picture for the grid, made once: his leaves, shoes, bag or rotor, a mount or a pygmy in its
 ## colours (Skins.recolour on the original pictures); a scarf, a trail, a burst, a board, a ghost or a bubble
@@ -4425,15 +4522,16 @@ func _toggle_mount(mk: String) -> void:
 ## One of the Montures tab's three tabs (an animal): the one open in gold, an animal kept off the road greyed.
 ## Narrow (76 art pixels): the text may run over the plaque's gilded ends.
 func _kind_tab(text: String, open: bool, off: bool, fn: Callable) -> Button:
-	var b = _button(text, "gold" if open else "", fn)
+	var b = _button(text, "", fn)                    # (0.73: a stone plaque of the rows, the wood one was too small for
+	_shop_skin(b, "item", open)                      # its name: its gems ate the letters)
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		var sb: StyleBox = b.get_theme_stylebox(st).duplicate()
-		sb.content_margin_left = a(3)
-		sb.content_margin_right = a(3)
+		sb.content_margin_left = a(4)
+		sb.content_margin_right = a(4)
 		b.add_theme_stylebox_override(st, sb)
-	b.custom_minimum_size = Vector2(a(76), a(38))
+	b.custom_minimum_size = Vector2(a(76), a(26))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", ts("s"))
+	b.add_theme_font_size_override("font_size", roundi(ts("s") * 0.9))
 	b.mouse_filter = Control.MOUSE_FILTER_PASS        # a finger dragging over it scrolls the list, as on the rows
 	if off:
 		b.modulate = Color(0.7, 0.7, 0.75)
@@ -4444,6 +4542,7 @@ func _kind_tab(text: String, open: bool, off: bool, fn: Callable) -> Button:
 class MountStage extends Control:
 	var tex: Texture2D
 	var frames := 4
+	var sheet := 0                         # (0.73) pictures in the sheet, when more than the run's (the rhino: 9)
 	var flies := false
 	var t := 0.0
 	func _ready() -> void:
@@ -4475,7 +4574,7 @@ class MountStage extends Control:
 		if tex == null:
 			return
 		var k = size.x / 236.0
-		var fw = tex.get_width() / float(frames)
+		var fw = tex.get_width() / float(sheet if sheet > 0 else frames)
 		var h = float(tex.get_height())
 		var f = floori(t * 10) % frames
 		var bob = sin(t * 3.0) * 2.5 if flies else 0.0
@@ -7175,6 +7274,7 @@ func hud() -> void:
 	if w.has("say") and is_instance_valid(w["say"]):  # the guards' line, typed out 40 letters a second
 		var on = run.saying != ""
 		w["say"].visible = on
+		w["say-skip"].visible = on and Game.say_by_touch(run)
 		if on:
 			if w["say-text"].text != run.saying:
 				w["say-text"].text = run.saying
@@ -7667,11 +7767,16 @@ func _process(delta: float) -> void:
 	var shown: Game.Run = run if (state == "play" or state == "pause" or state == "over" or state == "tally" or in_run) and run != null else still
 	render.show_run(shown, time, q)
 	if state == "shop" and demo.run != null:         # the shop's preview: a tiny real run
-		var frozen = tab == "skin" and demo.run.t > 0.45   # (0.70) Skins: a still picture of him wearing it
+		var frozen = false                           # (0.73: the Skins preview runs again, him alone: Render.bare)
 		if not frozen:
 			demo.step(dt)
 			skin_still_t = time
-		demo_render.position = Vector2(0, (Demo.H - 320) * q)   # the floor at the bottom
+		var zm = (1.25 if demo.shown.begins_with("skin-ride") else SKIN_ZOOM) if demo_render.bare else 1.0
+		demo_render.zoom = zm
+		if demo_render.bare:                         # (0.73) Skins: him in the middle, closer, his feet low
+			demo_render.position = Vector2(Demo.W / 2.0 * (1 - zm), Demo.H * 0.84 - Render.GN * zm) * q
+		else:
+			demo_render.position = Vector2(0, (Demo.H - 320) * q)   # the floor at the bottom
 		demo_render.show_run(demo.run, skin_still_t if frozen else time, q)
 
 ## Every 30 frames: the average time spent in the game's rules and in its drawing, in milliseconds.

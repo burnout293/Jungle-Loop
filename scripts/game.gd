@@ -721,6 +721,9 @@ const PROP_GONE := [0, 2]                # the forest's big tree and its signpos
 const LOW := 64.0
 const HEAD := 165.0
 const DECOR_W := 70.0
+# (0.73) What is behind him is kept (and drawn) until this far off the screen's left edge, whatever it is: nothing
+# that can still be seen goes away (and a wider screen, later, will see more of what is behind).
+const UNLOAD := 700.0
 const PLAT_KIND := ["isle", "isle", "hover", "walk"]
 
 # Groups of coins drawn as text in reglages/patterns.txt.
@@ -1537,12 +1540,12 @@ static func talks_for(try_n: int, chap: int) -> Array:
 				break
 	return out
 
-## Histoire's kit: the powers of the relic's pieces held (nothing bought or worn counts there).
-static func story_kit(pieces: int) -> Dictionary:
-	var up := {}
-	for i in clampi(pieces, 0, RELIC_POWERS.size()):
-		up[RELIC_POWERS[i]] = 1
-	return up
+## Histoire's kit, imposed (nothing bought or worn counts there). 0.73, the user's rule: every attempt starts at
+## level 1 with Fana de TNT, Gemmes dispersées and the Couteau suisse, and nothing else; the relic's powers are
+## won again on the way (the Vol off the cliff, the Sphère from the eagle: grant), whatever pieces are held.
+const STORY_START := {"tnt": 1, "scatter": 1, "swiss": 1}
+static func story_kit(_pieces: int) -> Dictionary:
+	return STORY_START.duplicate()
 
 ## A piece of the relic won on the way: its power at once (main.gd shows its button and saves the piece).
 static func grant(run: Run, id: String) -> void:
@@ -1588,6 +1591,21 @@ static func talking(run: Run) -> bool:
 		elif not z["done"] and (z["on"] or px >= z["x0"] + run.held - 900):
 			return true
 	return false
+
+## (0.73) « Passer »: the talk ends at once; what its lines set off still happens (the gliders, the turn back).
+static func skip_talk(run: Run) -> void:
+	var lines: Array = [run.saying]
+	lines.append_array(run.say_queue)
+	for l in lines:
+		var up_ = str(l).to_upper()
+		if run.escort > 0 and "DELTAPLANE" in up_:
+			run.glide_go = true
+		if run.exploded and run.guards_off < 0 and (not TURN_CUE or "DEMI-TOUR" in up_):
+			run.guards_off = run.t
+	run.say_queue.clear()
+	run.saying = ""
+	run.who = ""
+	run.say_age = 0
 
 ## Alone: between their place and the end of their talk, the distance does not count.
 static func talk_hold(run: Run) -> bool:
@@ -2147,9 +2165,9 @@ static func spectate(run: Run, dt: float, x: float) -> void:
 	for o in run.obs:
 		if o.kind == "hover" and o.amp > 0:
 			o.y = o.y0 - sin(run.t * TAU / SPIDER_PERIOD + o.ph) * o.amp
-	run.obs = run.obs.filter(func(o): return not o.gone and o.x + o.w > run.cam - 120)
-	run.plats = run.plats.filter(func(pl): return pl.x + pl.w > run.cam - 120)
-	run.coins = run.coins.filter(func(c): return c.x > run.cam - 200)
+	run.obs = run.obs.filter(func(o): return not o.gone and o.x + o.w > run.cam - UNLOAD)
+	run.plats = run.plats.filter(func(pl): return pl.x + pl.w > run.cam - UNLOAD)
+	run.coins = run.coins.filter(func(c): return c.x > run.cam - UNLOAD)
 	while run.terrain.size() > 2 and run.terrain[1].x < run.cam - 1500:   # (0.65: was 300: the scenery behind him lost its floor and vanished)
 		run.terrain.pop_front()
 	var edge = run.cam + run.view_w + 200
@@ -2660,8 +2678,8 @@ static func spawn_pattern(run: Run) -> void:
 			for o in run.obs:
 				if o.x + o.w > pl.x - 30 and o.x < pl.x + pl.w + 30 and o.y + o.h > pl.y + pl.t:
 					o.gone = true
-	if kind != "coins" and kind != "mount":
-		run.block_end = x + extent
+	if not kind in ["coins", "skycoins", "mount"]:   # (0.73: the heights' coins too; else a swarm due
+		run.block_end = x + extent                   # never found its room there, and the road stayed empty)
 
 	# The gap to the next pattern is set in distance (GAP_DIST), so the road keeps its density as the
 	# speed grows; only where a jump would no longer have room to land does it widen with the speed.
@@ -3137,6 +3155,15 @@ static func _boss_step(run: Run, d: float) -> void:
 			b.t = 0
 			b.wx = run.cam + b.sx
 			b.crushed = false
+			for o in run.obs:                        # (0.73) her balls and puddles still about: « pouf », gone
+				if o.kind == "acid" and not o.gone:
+					o.gone = true
+					var cx = o.x + o.w / 2
+					var cy = o.y + o.h / 2
+					for i in 10:
+						part(run, cx + rnd(-14, 14), cy + rnd(-14, 14), rnd(-120, 120), rnd(-160, 20), rnd(0.35, 0.6), colour_of(["#f4f0e0", "#d8e8c8", "#b8f070"]), rnd(10, 18), -40)
+					burst(run, cx, cy, Color("#a8ff3c"), 8, 220)
+					run.events.append("poof")
 			if not run.coop:                         # nothing else on the road while she goes down (for two: laid so)
 				run.next_x = maxf(run.next_x, run.cam + run.view_w + 2600)
 			run.events.append("timber")
@@ -3516,13 +3543,16 @@ static func _guards(run: Run, d: float, hv: float) -> void:
 		if g.get("glide", false):                    # (0.54) on their leaf gliders, behind him in the air
 			if not run.glide_go and (talk_hold(run) or run.saying != "" or not run.say_queue.is_empty()):
 				continue                             # (on the cliff's edge until a line calls for the gliders)
-			if run.escort > 0:
-				var want_x = px - 170 - 150 * i
+			var trail = run.escort <= 0 and run.sky and run.eagle == null and not run.dead   # (0.73) then all along the
+			if run.escort > 0 or trail:                                                       # heights, behind him on
+				var want_x = px - 170 - 150 * i                                               # screen, until the eagle
+				if trail:
+					want_x = run.cam + maxf(70.0 + 60 * i, run.sx - 230 - 140 * i)
 				var want_y = run.p.y - HERO_H / 2 + (-80.0 if i == 0 else 70.0) + 16 * sin(run.t * 2.2 + i * 1.9)
 				g.v = hv + clampf((want_x - g.x) * 1.6, -300.0, 700.0)
 				g.x += g.v * d
 				g.y += (clampf(want_y, CEIL + 60, GROUND - 60) - g.y) * minf(1.0, d * 2.0)
-			else:                                    # tired: slower and lower, out of sight, gone
+			else:                                    # tired, or the eagle there: slower and lower, out of sight, gone
 				g.v = move_toward(g.v, hv * 0.45, 500 * d)
 				g.x += g.v * d
 				g.y += 70 * d
@@ -3629,7 +3659,7 @@ static func _slimes(run: Run, d: float, hv: float) -> void:
 		else:
 			sl.x += hv * 0.5 * d                     # (left behind)
 	if not on:
-		run.slimes = run.slimes.filter(func(sl): return sl.x > run.cam - 300)
+		run.slimes = run.slimes.filter(func(sl): return sl.x > run.cam - UNLOAD)
 
 ## (0.59) The slime got him: it hops on him and swallows him; his one chance on this level offered (main.gd:
 ## the same escape as from the pygmies, « Extirpe-toi ! »), else swallowed for good. True once it is over.
@@ -3776,6 +3806,12 @@ static func add_gold(run: Run, v: int) -> void:
 		run.idol_acc -= extra
 	run.gold += v + extra
 
+## (0.73) Out of the Sphère's mode at once (a mount's back, the heights).
+static func _unroll(run: Run) -> void:
+	if run.ball_on:
+		run.ball_on = false
+		run.events.append("unroll")
+
 ## 0.55, the Corne de brousse equipped (Run illimitée, alone): out of the temple on the rhino's back, for
 ## HORN_M[level] metres (then it goes, as when its time is up).
 static func call_mount(run: Run) -> void:
@@ -3783,6 +3819,7 @@ static func call_mount(run: Run) -> void:
 	mt.kind = "rhino"
 	mt.until = run.dist + HORN_M[mini(run.lvl("horn"), HORN_M.size() - 1)]
 	run.mount = mt
+	_unroll(run)
 	run.p.inv = maxf(run.p.inv, 0.5)
 	burst(run, run.cam + run.sx, run.p.y - 60, Color("#ffd35c"), 16, 260)
 	run.events.append("horn")
@@ -3790,18 +3827,26 @@ static func call_mount(run: Run) -> void:
 ## (0.59) Histoire, level 2: knocked out in the heights there is no way back. He drops off the bottom of the
 ## screen; then, seen from the forest's floor far below, he comes down from very high, head first, sinks into
 ## the ground all of him, and a tomb comes out of it at once. Then the end.
-const SKYFALL_DROP := 1.0            # seconds he falls out of sight
-const SKYFALL_V := 2600.0            # how fast he comes down to the forest's floor (units/s)
-const SKYFALL_SINK := 0.5            # seconds to sink all of him
-const SKYFALL_HOLD := 2.4            # the tomb, before the end
+# (0.73) Histoire, level 2: knocked out in the heights there is no way back, and the fall is seen all the way
+# down (the user's « admirer la chute pendant 3 s »). A blow throws him up (SKYFALL_DROP), then the forest's floor
+# is there at once, but SKYFALL_PX art pixels lower: render.gd draws what lies between (the pinnacles' trunks under
+# the clouds, the canopy: fall-pinnacles, fall-canopy) and the picture comes down to the forest in SKYFALL_TIME,
+# him in the middle of it, tumbling. Then the last of his fall, head first into the floor, and his fall staged as
+# any other (the urns' « Chute »: a tomb, a flower, a cloud).
+const SKYFALL_DROP := 0.35           # seconds of the blow (thrown up, before the long way down)
+const SKYFALL_TIME := 3.0            # the way down
+static var SKYFALL_PX := 1088.0      # how far down the forest is (art pixels; render.gd: its pictures' heights)
+const SKYFALL_V := 1500.0            # the last of his fall, onto the floor (units/s)
+const SKYFALL_HOLD := 2.4            # head first in the ground, before the end
+const SKYFALL_MID := 165.0           # where he is on the screen on the way down (art pixels from the top)
 
 static func _skyfall_start(run: Run) -> void:
 	var p = run.p
 	var lp = Leap.new()
 	lp.v = 0.0
 	run.leap = lp
-	run.skyfall = {"t": 0.0, "ph": "drop", "cut": 0.0, "at": 0.0}
-	p.vy = -260.0
+	run.skyfall = {"t": 0.0, "ph": "drop", "at": 0.0, "dy": 0.0, "y0": p.y}
+	p.vy = -420.0
 	p.ground = false
 	p.plat = null
 	p.rotor = false
@@ -3815,19 +3860,32 @@ static func _skyfall(run: Run, d: float, px: float) -> void:
 	var p = run.p
 	s.t += d
 	match s.ph:
-		"drop":                                      # off the bottom of the screen
-			p.vy += 2200 * d
+		"drop":                                      # the blow: thrown up, tumbling
+			p.vy += 1800 * d
 			p.y += p.vy * d
 			p.roll += d * 9
 			if s.t > SKYFALL_DROP:
 				_skyfall_cut(run, px)
-		"fall":                                      # from very high, head first
+		"down":                                      # the long way down, the picture with him
+			var k = clampf((s.t - s.at) / SKYFALL_TIME, 0, 1)
+			var e = k * k * (3 - 2 * k)
+			s.dy = SKYFALL_PX * (1 - e)
+			var screen_y = lerpf(float(s.y1), SKYFALL_MID, minf(1, k * 4))   # (from where he was to the middle)
+			p.y = (screen_y - s.dy) * PIXEL
+			p.roll += d * (7 + 6 * k)
+			if randf() < 0.5:                        # the wind of his fall
+				part(run, px + rnd(-40, 40), p.y - rnd(0, 80), rnd(-30, 30), -rnd(500, 900), rnd(0.2, 0.4), Color(1, 1, 1, 0.6), rnd(3, 6), 0)
+			if k >= 1:
+				s.ph = "fall"
+				s.dy = 0.0
+				run.events.append("whoosh")
+		"fall":                                      # the last of it, head first
 			p.y += SKYFALL_V * d
 			p.roll = PI
 			var fl = floor_at(run, px)
 			if p.y >= fl:
 				p.y = fl
-				s.ph = "sink"
+				s.ph = "planted"
 				s.at = s.t
 				run.leap.planted = true
 				run.leap.pt = 0.0
@@ -3835,40 +3893,39 @@ static func _skyfall(run: Run, d: float, px: float) -> void:
 				run.events.append("plant")
 				for i in 26:                         # a spray of earth
 					part(run, px + rnd(-24, 24), fl - 2, rnd(-300, 300), rnd(-520, -140), rnd(0.5, 0.9), colour_of(["#8a6a42", "#6a4f30", "#b08a58", "#f4f0e0"]), rnd(6, 13), 1400)
-		"sink":                                      # into the ground, all of him
-			var k = clampf((s.t - s.at) / SKYFALL_SINK, 0, 1)
-			p.y = floor_at(run, px) + k * (HERO_H + 30)
-			if k >= 1:
-				s.ph = "tomb"
-				s.at = s.t
-				run.shake = 0.5
-				run.events.append("tomb")
-				for i in 14:
-					part(run, px + rnd(-30, 30), floor_at(run, px) - 2, rnd(-160, 160), rnd(-260, -60), rnd(0.4, 0.7), colour_of(["#8a6a42", "#b08a58"]), rnd(5, 9), 900)
-		"tomb":
+		"planted":                                   # his legs kicking, his fall staged; then the end
+			run.leap.pt += d
+			if s.t - s.at > 0.8 and not s.get("shot", false):
+				s.shot = true
+				run.events.append("tomb")            # (main.gd: the photo, now)
 			if s.t - s.at > SKYFALL_HOLD and not run.dead:
 				die(run)
 
-## The cut: far below, the forest's floor (the heights' road and mist gone), and he comes down from very high.
+## The cut, right after the blow: the forest's floor (the heights' road and mist gone), SKYFALL_PX lower.
 static func _skyfall_cut(run: Run, px: float) -> void:
 	var s: Dictionary = run.skyfall
-	s.ph = "fall"
-	s.cut = s.t
+	s.ph = "down"
+	s.at = s.t
+	s.y1 = clampf(run.p.y / PIXEL, 30.0, 300.0)       # (where he is on the screen now: from there to the middle)
+	s.dy = SKYFALL_PX
 	run.biome = 0
 	run.prev_biome = 0
 	run.biome_x = -INF
 	run.next_biome_at = INF
 	run.strip_biome = -1
 	run.sky = false
+	run.cliff_x = -INF
 	run.terrain = [Vector2(px - 6000, GROUND), Vector2(px + 9000, GROUND)]
 	run.pits = []
 	run.obs = []
 	run.coins = []
 	run.zones = []
 	run.plats = []
-	run.p.y = GROUND - 1500
+	run.hills = []
+	run.signs = []
+	run.guards = []
+	run.p.y = (float(s.y1) - SKYFALL_PX) * PIXEL
 	run.p.roll = PI
-	run.flash = 1.0
 	run.events.append("whoosh")
 
 static func die(run: Run) -> void:
@@ -4302,7 +4359,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		run.events.append("monster")
 	if run.monster.t > 0 and randf() < 0.6:          # red fizz flying off behind him
 		part(run, run.cam + run.sx - rnd(10, 40), run.p.y - rnd(10, 70), -rnd(160, 420), rnd(-60, 40), rnd(0.2, 0.45), colour_of(["#ff3b3b", "#ff6b4a", "#ffd35c"]), rnd(4, 9), 0)
-	if input.ball and run.lvl("sphere") > 0 and not run.dead and not run.sky:   # (0.65) Normal / Sphère, no wait
+	if input.ball and run.lvl("sphere") > 0 and not run.dead and not run.sky and run.mount == null:   # (0.65) Normal /
+	# Sphère, no wait (0.73: never on a mount's back)
 		run.ball_on = not run.ball_on                # (0.68: never in the heights, where all is flight)
 		run.p.balled = 0
 		run.events.append("roll" if run.ball_on else "unroll")
@@ -4716,8 +4774,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					p.vy += JUMP_GRAVITY * VOL_DROP * heavy * run.grav() * d    # released after flying: down quickly
 				else:
 					p.vy += (JUMP_HELD if (input.hold and p.vy < 0 and not p.vine_leap) else JUMP_GRAVITY * heavy) * run.grav() * d
-				p.flying = p.rotor or p.spin > 0
-				if p.flying and randf() < 0.25:
+				p.flying = p.rotor or p.spin > 0 or (run.sky and not mounted)   # (0.73: in the heights, always under
+				if p.flying and randf() < 0.25:                                 # his rotor: nowhere to stand there)
 					_leaves(run, px, p.y)
 				p.y += p.vy * d
 				if p.vine_leap and p.y <= HANG_Y:    # the vines: caught
@@ -4812,7 +4870,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				run.brake += run.own * BRAKE_SHARE              # 20 % of his speed, now
 				burst(run, it.x, it.y, Color("#7fd8ff"), 16, 260)
 			run.events.append(it.kind)
-		run.bonuses = run.bonuses.filter(func(b_): return not b_.gone and b_.x > run.cam - 200)
+		run.bonuses = run.bonuses.filter(func(b_): return not b_.gone and b_.x > run.cam - UNLOAD)
 
 		# --- mounts: the ones ahead wait to be touched, and may be missed ---
 		if run.mount != null:
@@ -4844,6 +4902,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			var mt = Mount.new()
 			mt.kind = it.kind
 			run.mount = mt
+			_unroll(run)                             # (0.73) on its back, never rolled up
 			it.gone = true
 			p.rotor = false
 			p.flew = false
@@ -5015,13 +5074,13 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				p.inv = 0.5
 			if run.dead:
 				return
-	run.items = run.items.filter(func(it): return not it.gone and it.x > run.cam - 200)
+	run.items = run.items.filter(func(it): return not it.gone and it.x > run.cam - UNLOAD)
 	run.decor = run.decor.filter(func(dc): return dc.x > run.cam - 900)   # (0.65: wide pictures, kept until well off screen)
 	run.hills = run.hills.filter(func(hl): return hl.x + hl.w > run.cam - 900)   # (0.68: was 200: a hill's last picture,
 	# which runs well past its stretch, vanished behind him)
-	run.zones = run.zones.filter(func(z): return z.x + z.w > run.cam - 200 or z == run.p.ball)
-	run.obs = run.obs.filter(func(o): return not o.gone and o.x + o.w > run.cam - 120)
-	run.plats = run.plats.filter(func(pl): return pl.x + pl.w > run.cam - 120)
+	run.zones = run.zones.filter(func(z): return z.x + z.w > run.cam - UNLOAD or z == run.p.ball)
+	run.obs = run.obs.filter(func(o): return not o.gone and o.x + o.w > run.cam - UNLOAD)
+	run.plats = run.plats.filter(func(pl): return pl.x + pl.w > run.cam - UNLOAD)
 
 	while run.terrain.size() > 2 and run.terrain[1].x < run.cam - 1500:   # (0.65: was 300: the scenery behind him lost its floor and vanished)
 		run.terrain.pop_front()
@@ -5120,7 +5179,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				m.seen = run.t
 				run.events.append("monkey")
 				burst(run, m.x, 150, Color("#ffd35c"), 10, 200)
-	run.monkeys = run.monkeys.filter(func(m): return m.x > run.cam - 200)
+	run.monkeys = run.monkeys.filter(func(m): return m.x > run.cam - UNLOAD)
 
 	# --- coins and gems ---
 	var reach: float = MAGNET[run.lvl("magnet")]
@@ -5203,4 +5262,4 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		if dist < reach:
 			c.x += dx / dist * 700 * d + run.speed * d
 			c.y += dy / dist * 700 * d
-	run.coins = run.coins.filter(func(c): return not c.gone and c.x > run.cam - 60)
+	run.coins = run.coins.filter(func(c): return not c.gone and c.x > run.cam - UNLOAD)

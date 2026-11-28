@@ -41,9 +41,22 @@
    "seatY": 21
   },
   "rhino": {
-   "frames": 4,
-   "seatX": 41,
-   "seatY": 20
+   "frames": 9,
+   "run": 8,
+   "graze": 8,
+   "seatX": 42,
+   "seatY": 16,
+   "seatsY": [
+    16,
+    15,
+    13,
+    14,
+    16,
+    16,
+    15,
+    13,
+    18
+   ]
   },
   "gorilla-hang": {
    "frames": 4,

@@ -33,7 +33,9 @@ func _init() -> void:
 	check(not walk.sky_ok and not (Game.SKY in order(walk, 8)), "Sans fin sans le Vol : jamais les pitons")
 	var fly = Game.new_run({"flight": 1}, "endless", 5)
 	check(fly.sky_ok and Game.SKY in order(fly, 8), "Sans fin avec le Vol : les pitons viennent")
-	check(Game.story_kit(1).has("flight"), "la couronne de Vorace donne le Vol")
+	var rk = Game.new_run(Game.story_kit(1), "story", 3)
+	Game.grant(rk, Game.RELIC_POWERS[0])
+	check(rk.lvl("flight") > 0 and not Game.story_kit(1).has("flight"), "la couronne de Vorace donne le Vol (en route, 0.73)")
 
 	# --- in the heights: the Vol on, the take-off, the mist ---
 	var r = Game.new_run({}, "endless", 7)
