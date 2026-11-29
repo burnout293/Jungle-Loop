@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Pitons : des nids de nénuphars (et des gros), toujours deux lignes libres pour passer.
-Nuées : plus d'abri sous le plafond avec le Vol, un « ! » rouge quand ta ligne va être frappée.
-Sur ordinateur : Réglages → Touches, et des touches pour tes compétences (1, 2, 3...).
-Sans fin : assommé dans les pitons, la longue chute jusqu'à la forêt.
+Partie rapide : elle cherche vraiment des joueurs, et les places libres le montrent.
+Affrontement : l'équipement de la course regroupe les pouvoirs de chaque monture.
+Téléphone : le plein écran revient au premier toucher.
+Accueil : l'entrée du temple ne déborde plus sur le sol.
