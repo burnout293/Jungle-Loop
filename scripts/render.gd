@@ -1108,6 +1108,67 @@ func draw_hills(c: CanvasItem) -> void:
 
 const HILL_PIC_MAX := 260.0       # (0.74) the widest mound picture (233 px) and a margin
 
+# (0.76) The forest's great waterfall (tools/make_falls.py, PixelLab): the cliff and its falls in the middle, its
+# vegetation on the left (tall trees against the cliff, smaller and smaller, then nothing) and the same turned
+# round on the right: one great piece of scenery, then nothing. On the home screen it stands behind the temple,
+# its water between the temple and the objectives, in its full colours; as the camera slides to the doorway it
+# takes the hills' veil, and in a run it comes back now and then in the forest, always veiled (it must not
+# catch the eye away from the path).
+const FALLS_FRAMES := 8
+const FALLS_HOME_X := 96.0        # the home's one, its middle (art pixels in the world; the home camera is at -185)
+const FALLS_EVERY := 4200.0       # art pixels between two places where one may stand in a run (about half do)
+const FALLS_OVERLAP := 70.0       # the trees' inner side behind the cliff (PixelLab cut them straight there)
+const FALLS_SINK := 6.0           # its foot this far into the floor
+# Its birds (forest-falls-birds.png, a row of 8 pictures each, only their changed pixels): still most of the
+# time, as the cliff shows them; now and then each plays its second (the parrots ruffle, the toucans turn).
+const FALLS_BIRDS := [[121, 65, 4.6], [178, 75, 5.9], [191, 154, 7.1]]   # its square in the cliff, how often (s)
+const FALLS_BIRD := 48
+
+func draw_falls(c: CanvasItem) -> void:
+	var cliff: Texture2D = Art.tex.get("forest-falls")
+	var wing: Texture2D = Art.tex.get("forest-falls-wing")
+	if cliff == null or wing == null:
+		return
+	var cam = run.cam / PIXEL
+	var cw = cliff.get_width() / float(FALLS_FRAMES)
+	var ww = wing.get_width() / float(FALLS_FRAMES)
+	var span = cw + 2 * (ww - FALLS_OVERLAP)
+	var spots: Array = [[FALLS_HOME_X, true]]
+	for i in range(maxi(1, floori((cam - span) / FALLS_EVERY)), floori((cam + view_w + span) / FALLS_EVERY) + 1):
+		if h01(i, 71) < 0.5:
+			continue
+		spots.append([i * FALLS_EVERY + (h01(i, 29) - 0.5) * FALLS_EVERY * 0.4, false])
+	for sp in spots:
+		var cx: float = sp[0]
+		var x0 = snap(cx - cw / 2.0 - cam)               # the cliff's left side on the screen
+		if x0 - ww > view_w or x0 + cw + ww < -CULL:
+			continue
+		var left_w = (cx - span / 2.0) * PIXEL       # all of it in the forest
+		if Game.biome_at(run, left_w) != 0 or Game.biome_at(run, left_w + span * PIXEL) != 0:
+			continue
+		var foot = _hill_foot(left_w, span * PIXEL) - 5 + FALLS_SINK
+		var bright = clampf(lift / HOME_LIFT, 0.0, 1.0) if sp[1] else 0.0
+		var fc = floori(t * 7.0) % FALLS_FRAMES
+		var fw = floori(t * 3.0) % FALLS_FRAMES
+		for layer in ([["-dim", 1.0], ["", bright]] if bright > 0.0 else [["-dim", 1.0]]):
+			var tc: Texture2D = Art.tex.get("forest-falls" + layer[0])
+			var tw: Texture2D = Art.tex.get("forest-falls-wing" + layer[0])
+			var mod = Color(1, 1, 1, layer[1])
+			var wy = foot - tw.get_height()              # the trees first, the cliff in front of their inner side
+			region(c, tw, ww * fw, 0, ww, tw.get_height(), x0 - ww + FALLS_OVERLAP, wy, ww, tw.get_height(), mod)
+			c.draw_set_transform(Vector2(x0 + cw - FALLS_OVERLAP + ww, wy), 0.0, Vector2(-1, 1))   # the right one, turned
+			region(c, tw, ww * ((fw + 3) % FALLS_FRAMES), 0, ww, tw.get_height(), 0, 0, ww, tw.get_height(), mod)
+			c.draw_set_transform_matrix(Transform2D.IDENTITY)
+			region(c, tc, cw * fc, 0, cw, tc.get_height(), x0, foot - tc.get_height(), cw, tc.get_height(), mod)
+			var tb: Texture2D = Art.tex.get("forest-falls-birds" + layer[0])
+			if tb != null:
+				for bi in mini(FALLS_BIRDS.size(), tb.get_height() / FALLS_BIRD):
+					var b: Array = FALLS_BIRDS[bi]
+					var local = fmod(t + bi * 1.7 + cx * 0.01, float(b[2]))
+					if local < 1.0:                      # its second: pictures 1 to 8, then still again
+						var k = mini(FALLS_FRAMES - 1, floori(local * FALLS_FRAMES))
+						region(c, tb, k * FALLS_BIRD, bi * FALLS_BIRD, FALLS_BIRD, FALLS_BIRD, x0 + b[0], foot - tc.get_height() + b[1], FALLS_BIRD, FALLS_BIRD, mod)
+
 ## Where a mound's picture stands (screen pixels): the lowest floor under its stretch, a little into it.
 func _hill_foot(x: float, w: float) -> float:
 	var low = -INF
@@ -2398,6 +2459,7 @@ func _draw_back(c: CanvasItem) -> void:
 		ghost_mosaic(c, ghost)
 	Ambient.draw_sky(c, t, view_w)
 
+	draw_falls(c)                                    # (0.76) the forest's great waterfall, behind the hills
 	draw_hills(c)                                    # dark hills behind the path
 	_draw_sky_far(c)                                 # (0.70) the heights: pinnacles and pieces of scenery far off
 	if run.eagle != null or eagle_dark > 0.01:       # (0.60) the eagle: its sky, then itself

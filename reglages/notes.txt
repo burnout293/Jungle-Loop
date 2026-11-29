@@ -1,6 +1,9 @@
 # Jungle Loop — les notes courtes du bouton « Changements » (Réglages). Une ligne « = 0.xx » ouvre chaque version,
 # la plus récente en premier ; une à trois lignes très courtes par version. Le journal complet est
 # reglages/changements.txt (publié sur le site : journal.html). Les lignes en # sont ignorées.
+= 0.76
+Affrontement réorganisé ; accueil avec les défis affichés.
+Urnes expliquées ; une grande cascade en forêt.
 = 0.75
 Partie rapide qui cherche vraiment ; plein écran plus fiable.
 Équipement de la course plus clair ; entrée du temple corrigée.

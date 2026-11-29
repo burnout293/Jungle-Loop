@@ -603,9 +603,13 @@ func _tour73() -> void:
 				for k in 30:
 					steps73.append([2.0 + k * 6.0, "shot", "73-v-%02d" % k])
 				steps73.append([184.0, "quit", ""])
+			"75urns":                                # (0.76) back home with urns won: « Urne gagnée ! », each with why
+				steps73 = [[0.5, "setup", ""], [0.6, "urnfake", ""], [0.7, "go", "settings"], [1.2, "go", "menu"],
+					[2.4, "shot", "76-urnes"], [2.5, "quit", ""]]
 			"75kit":                                 # (0.75) the race room: its kit, a mount's powers in one cell
 				steps73 = [[0.5, "setup", ""], [0.6, "mountkit", ""], [0.8, "racelobby", ""], [0.9, "go", "race"],
-					[2.0, "shot", "75-salon"], [2.1, "quit", ""]]
+					[2.0, "shot", "75-salon"], [2.1, "raceopt", ""], [2.8, "shot", "75-options"],
+					[2.9, "raceguest", ""], [3.0, "raceopt", ""], [3.7, "shot", "75-options-invite"], [3.8, "quit", ""]]
 			"74lilies":                              # (0.74) the heights' lily pads on lines: a picture every 1.5 s
 				steps73 = [[0.5, "skyrun", ""], [0.6, "endless", ""]]
 				for k in 24:
@@ -727,7 +731,22 @@ func _tour73() -> void:
 				rc.room = "KQ7M"
 				rc.me = 0
 				rc.seats = {0: {"name": "Pépito", "on": 0, "bet": 0}, 1: {"name": "Léo", "on": 1, "bet": 0}}
+				rc.invited = {"PEPI-INES": "Inès"}
+				rc.history = [{"n": 2, "rows": [{"k": 0, "name": "Pépito", "bet": 300, "on": 0, "dist": 1840, "gold": 120, "got": 600, "win": true}, {"k": 1, "name": "Léo", "bet": 0, "on": 1, "dist": 1210, "gold": 90, "got": 0, "win": false}]},
+					{"n": 1, "rows": [{"k": 0, "name": "Pépito", "bet": 0, "on": 0, "dist": 900, "gold": 40, "got": 0, "win": false}, {"k": 1, "name": "Léo", "bet": 0, "on": 1, "dist": 1500, "gold": 70, "got": 0, "win": true}]}]
+				main.race_seen = true
 				rc.kit = {}
+			"raceopt": main._race_options()
+			"urnfake":
+				main.urns_due = [{"why": "Niveau 4 atteint", "rarity": ""}, {"why": "Vorace vaincue", "rarity": ""},
+					{"why": "Course du jour · palier Or", "rarity": "rare"}]
+			"raceguest":                              # (0.76) the same room seen by Léo, a guest
+				for ch in main.get_children():
+					if ch is CanvasLayer and ch.layer == 40:
+						ch.queue_free()
+				main.w.erase("rc-opt-body")
+				main.race.role = "guest"
+				main.race.me = 1
 			"keyno":
 				main.key_wait = []
 				main.refresh_settings()

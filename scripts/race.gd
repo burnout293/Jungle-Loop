@@ -472,7 +472,7 @@ func link_of(k: int) -> Dictionary:
 ## (0.58) The host sends a guest out of the group (before a race): his link closed, his place freed, and he
 ## is not let back in (by an invitation he may be, again: `banned` forgets him then).
 func kick(k: int) -> void:
-	if role != "host" or running or k <= 0 or not seats.has(k):
+	if role != "host" or k <= 0 or not seats.has(k):
 		return
 	var code = str(seats[k].get("code", ""))
 	for c in links.keys():
@@ -481,6 +481,18 @@ func kick(k: int) -> void:
 			_put(l, {"t": "kicked"}, true)
 			l.peer.close()
 			links.erase(c)
+	if code != "":
+		banned[code] = true
+		invited.erase(code)
+	if running:                                   # (0.76) during a race: out of it, as fallen where he was (his
+		seats[k]["done"] = true                   # bet settled with the others); the place freed after it
+		seats[k]["gone"] = true
+		seats[k]["away"] = true
+		seats[k]["away_t"] = AWAY_KEEP + 1.0
+		_broadcast_lobby()
+		_check_end()
+		changed.emit()
+		return
 	seats.erase(k)
 	trails.erase(k)
 	if code != "":
@@ -653,6 +665,29 @@ func _common() -> void:
 		seats[k]["on"] = k
 		if k != 0 and not seats[k].get("all", false):
 			seats[k]["bet"] = int(seats[0].get("bet", 0))
+
+## (0.76) The ready-made bets, from what one has: 5 %, 20 % and 50 % of it, each brought down to a round sum
+## (1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 times a power of ten: 6971 gives 300, 1200, 3000); never twice the same.
+const STAKE_SHARES := [0.05, 0.2, 0.5]
+const ROUND_STEPS := [1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0]
+
+static func round_sum(v: float) -> int:
+	if v < 1.0:
+		return 0
+	var p = pow(10.0, floorf(log(v) / log(10.0) + 1e-9))
+	var best = p
+	for m in ROUND_STEPS:
+		if m * p <= v + 1e-6:
+			best = m * p
+	return int(best)
+
+static func stakes_for(coins: int) -> Array:
+	var out: Array = []
+	for sh in STAKE_SHARES:
+		var n = round_sum(coins * sh)
+		if n > 0 and not n in out:
+			out.append(n)
+	return out
 
 static func rules_text(r: Dictionary) -> String:
 	return "%s · %s" % ["Pièces" if r.get("score", "dist") == "gold" else "Distance", "Illimité" if r.get("end", "last") == "open" else "Dernier en vie"]

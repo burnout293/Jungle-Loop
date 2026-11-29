@@ -198,7 +198,7 @@ static func claim(save: Dictionary, dist: float, d: Dictionary = {}) -> Array:
 		st["got"][i] = true
 		var r: Dictionary = rewards[i]
 		var said = _give(save, r, day)
-		out.append({"i": i, "text": "%s : %s" % [TIER_NAMES[i], said], "icon": "coin-icon" if r.has("coins") else "ico-urn"})
+		out.append({"i": i, "text": "%s : %s" % [TIER_NAMES[i], said], "icon": "coin-icon" if r.has("coins") else "ico-urn", "urn": str(r.get("urn", ""))})
 		if i == 2:                                   # Or: a day for the week's bonus
 			var golds: Array = st["golds"]
 			if not golds.has(day["day"]):
@@ -208,7 +208,7 @@ static func claim(save: Dictionary, dist: float, d: Dictionary = {}) -> Array:
 			if st["golds"].size() >= int(week["days"]):
 				Treasure.add_urn(save, str(week["urn"]))
 				st["golds"] = []
-				out.append({"i": 4, "text": "L'Or %d jours sur 7 : une urne %s !" % [int(week["days"]), Treasure.NAMES[str(week["urn"])].to_lower()], "icon": "ico-urn"})
+				out.append({"i": 4, "text": "L'Or %d jours sur 7 : une urne %s !" % [int(week["days"]), Treasure.NAMES[str(week["urn"])].to_lower()], "icon": "ico-urn", "urn": str(week["urn"]), "week": true})
 	st["best"] = maxi(int(st["best"]), floori(dist))
 	return out
 

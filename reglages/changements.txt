@@ -1,5 +1,12 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.76
+Affrontement : les mises toutes prêtes suivent ton argent (5 %, 20 % et 50 %, en sommes rondes : 300, 1200, 3000 pour 6971 pièces). En bas, trois boutons : Prêt, LANCER et Options. À droite, une colonne « Règles » montre les règles choisies par l'hôte ; l'équipement de la course a plus de place.
+Affrontement, Options : les règles une par une, chacune expliquée en une ligne (seul l'hôte les change), et les victoires du groupe (le classement, puis course par course).
+Affrontement : l'hôte peut expulser un joueur (une croix sur sa place), même pendant une course (une reconnexion qui ne finit pas ne bloque plus tout le monde), et renvoyer une invitation jamais reçue (« Renvoyer »).
+Accueil : Réglages, Amis, Trésor, Améliorations et Défis à gauche, leur nom à côté. Les Skins sont dans Améliorations (leur onglet). Les défis sont affichés d'office, chacun sur son fond ; « Passer » est écrit en clair, en jaune, et demande confirmation en rappelant combien il t'en reste aujourd'hui.
+Urnes : une fenêtre annonce chaque urne gagnée et d'où elle vient (un niveau atteint, trouvée sur la route, Vorace ou l'Aigle vaincu, un palier de la Course du jour, le bonus de la semaine), à la fin de la course ou au retour à l'accueil.
+Forêt : une grande cascade, de grands arbres de chaque côté qui diminuent jusqu'à rien, l'eau qui coule, des perroquets et des toucans qui bougent de temps en temps. Bien visible sur l'accueil, derrière le temple ; en course, elle revient parfois, assombrie pour ne pas détourner l'œil du chemin.
 = 0.75
 Partie rapide : la recherche s'arrêtait d'elle-même pendant la première demande au serveur ; elle continue maintenant, cherche d'autres joueurs toutes les 5 secondes, et les places libres affichent « RECHERCHE... ».
 Affrontement : dans « Équipement de la course », les pouvoirs d'une monture (Dompté, Aimant) sont réunis dans une seule case, avec la monture dessinée ; avant, trois selles et trois aimants identiques se suivaient.

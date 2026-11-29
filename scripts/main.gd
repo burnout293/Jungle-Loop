@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.75.0"
+const VERSION := "0.76.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -76,7 +76,8 @@ var net: Net                           # the server (net.gd): nothing is sent un
 var adopted_note := ""                # said once on the menu: the web version's game was taken over
 var photo: ImageTexture = null          # the game as it was the moment he fell, for the end screen
 var quick_on := false                  # (0.68) the « Partie rapide » searching (its lobby's free places say so)
-var quick_busy := false                # (0.75) ... still opening its room: not yet in it, it must not stop
+var quick_busy := false
+var quests_home := true                # (0.76) the objectives shown on the home screen (Défis hides them, or back)                # (0.75) ... still opening its room: not yet in it, it must not stop
 const QUICK_EVERY := 5.0               # (0.68) ... looking again this often while alone in my room
 var skin_still_t := 0.0                # (0.70) the moment the Skins preview stands still at
 var esc_hold := 0.0                    # (0.68) freed: the escape's panel stays this long
@@ -85,6 +86,7 @@ var touches := {}                     # fingers down on the game (not on a butto
 var confetti_layer: Control
 var modal: CanvasLayer = null          # the in-game « Oui / Non » question, while one is asked
 var levels_due: Array = []             # levels gained during the run, shown in a panel once it is over
+var urns_due: Array = []               # (0.76) urns won and not yet told: [{why, rarity ("" drawn at the Trésor)}]
 var over_info := {}                    # what the end screen shows, kept to fill it again after a turn
 var web_cbs := []                      # the browser's callbacks, kept alive (web only)
 var rebuild_due := false               # the window changed size: the pixel typeface's sizes are worked out again
@@ -1329,9 +1331,9 @@ func _build_menu() -> void:
 	# upwards (Histoire, Sans fin, and Affrontement when a group is there). What a button opens comes from
 	# its side of the screen (go_from, _slide).
 	var s = _screen("menu", false)
-	var left = _vbox(3)
+	var left = _vbox(2)                              # (0.76) the five on the left, their names beside them
 	left.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_place(left, M - 6, M, 48, 210)
+	_place(left, M - 6, M - 4, 150, 236)
 	var gear = _home_square("gear", "", 0, "RÉGLAGES", func() -> void: go_from("settings", "left"))
 	left.add_child(gear)
 	w["menu-upd"] = _home_dot(gear.get_meta("button"), "!", 25)    # a newer version online (Réglages → Mettre à jour)
@@ -1346,6 +1348,19 @@ func _build_menu() -> void:
 	w["menu-urns"] = _home_dot(urnb.get_meta("button"), "0", 23)          # a gold count when urns wait
 	w["menu-urns-n"] = w["menu-urns"].get_child(0)
 	w["menu-urns"].visible = false
+	var on_up = func() -> void:
+		tab = "up"
+		go_from("shop", "right")
+	var up_sq = _home_square("blank", "coin-icon", 16, "AMÉLIORATIONS", on_up)   # (0.76: Skins is its tab)
+	left.add_child(up_sq)
+	var quests_sq = _home_square("blank", "ico-target", 22, "DÉFIS", func() -> void:
+		quests_home = not w["menu-quests-box"].visible
+		_home_quests(quests_home))
+	left.add_child(quests_sq)
+	w["menu-quests-btn"] = quests_sq.get_meta("button")
+	# (0.70) a gold « ! » when there is something new behind: an item unlocked, a skin won, a new objective
+	w["new-up"] = _home_dot(up_sq.get_meta("button"), "!", 25)
+	w["new-quest"] = _home_dot(w["menu-quests-btn"], "!", 25)
 	s.add_child(left)
 	# the stone plaque of the title, its letters hopping one after the other
 	var plaque = TextureRect.new()
@@ -1382,33 +1397,6 @@ func _build_menu() -> void:
 	w["menu-coins"].size_flags_horizontal = Control.SIZE_SHRINK_END
 	status.add_child(w["menu-coins"])
 	s.add_child(status)
-	var right = _vbox(3)
-	right.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_place(right, 569 - M - 84 + 4, 66, 84, 170)
-	var on_up = func() -> void:
-		tab = "up"
-		go_from("shop", "right")
-	var up_sq = _home_square("blank", "coin-icon", 16, "AMÉLIORATIONS", on_up, true)
-	right.add_child(up_sq)
-	var on_skins = func() -> void:
-		tab = "skin"
-		go_from("shop", "right")
-	var skin_sq = _home_square("blank", "ico-star", 22, "SKINS", on_skins, true)
-	right.add_child(skin_sq)
-	var quests_sq = _home_square("blank", "ico-target", 22, "DÉFIS", func() -> void: _home_quests(not w["menu-quests-box"].visible), true)
-	right.add_child(quests_sq)
-	w["menu-quests-btn"] = quests_sq.get_meta("button")
-	# (0.70) a gold « ! » when there is something new behind: an item unlocked, a skin won, a new objective
-	w["new-up"] = _home_dot(up_sq.get_meta("button"), "!", 25)
-	w["new-skin"] = _home_dot(skin_sq.get_meta("button"), "!", 25)
-	w["new-quest"] = _home_dot(w["menu-quests-btn"], "!", 25)
-	s.add_child(right)
-	# (0.70) the objectives always on the home screen, light, without a panel (Défis opens the full one)
-	var ql = _vbox(3)
-	ql.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(ql, 569 - M - 84 - 196, 78, 192, 80)
-	w["menu-qlite"] = ql
-	s.add_child(ql)
 	var band = _box()                                # for two: with whom, and leaving
 	var band_row = _hbox(4)
 	w["menu-coop-text"] = _plain(_label("", ts("s"), GOLD, 0), "s")
@@ -1427,22 +1415,16 @@ func _build_menu() -> void:
 	w["menu-coop"] = band
 	s.add_child(band)
 	# Défis: the objectives, in a panel that comes in from the right edge
-	var qbox = PanelContainer.new()
-	qbox.add_theme_stylebox_override("panel", _kit_tall("menu-info"))
-	qbox.mouse_filter = Control.MOUSE_FILTER_STOP
+	var qbox = MarginContainer.new()                 # (0.76) shown from the start, no title nor panel: the cards
+	qbox.mouse_filter = Control.MOUSE_FILTER_IGNORE  # alone, each on its own ground
 	qbox.set_meta("still", true)
 	qbox.z_index = 5
-	var qcol = _vbox(4)
-	var qtitle = _label("DÉFIS", ts("m"), GOLD, 1.5)
-	qtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	qcol.add_child(qtitle)
-	w["menu-quests"] = _vbox(4)
-	w["menu-quests"].custom_minimum_size.x = a(250)
-	qcol.add_child(w["menu-quests"])
-	qbox.add_child(qcol)
-	_place(qbox, 569 - M - 84 - 302, 66, 300, 60)
+	w["menu-quests"] = _vbox(9)
+	w["menu-quests"].custom_minimum_size.x = a(236)
+	qbox.add_child(w["menu-quests"])
+	_place(qbox, 569 - M - 240, 74, 240, 60)
 	qbox.set_meta("home_rest", qbox.position)
-	qbox.visible = false
+	qbox.visible = quests_home
 	w["menu-quests-box"] = qbox
 	s.add_child(qbox)
 	# JOUER and its list of modes, which unrolls from behind it (top to bottom: Histoire, Sans fin, Affrontement)
@@ -1551,8 +1533,8 @@ func _home_panel(width: int) -> StyleBox:
 
 ## A square of the home screen with its name under it: `kit` the kit's square (gear, or blank with `ico`).
 ## Its button is the column's meta "button" (for the dots, the bench).
-func _home_square(kit: String, ico: String, ico_w: float, caption: String, fn: Callable, at_right: bool = false) -> VBoxContainer:
-	var col = _vbox(1)
+func _home_square(kit: String, ico: String, ico_w: float, caption: String, fn: Callable, at_right: bool = false) -> BoxContainer:
+	var col = _hbox(5)                               # (0.76: its name beside it, not under)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var b = Button.new()
 	b.focus_mode = Control.FOCUS_NONE
@@ -1571,7 +1553,11 @@ func _home_square(kit: String, ico: String, ico_w: float, caption: String, fn: C
 	b.pressed.connect(on_press)
 	col.add_child(b)
 	var l = _label(caption, roundi(7.5 * fk * U), INK, 1)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if at_right else HORIZONTAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.label_settings.outline_size = roundi(a(3))
+	l.label_settings.outline_color = Color(0.04, 0.03, 0.09, 0.85)
 	col.add_child(l)
 	col.set_meta("button", b)
 	return col
@@ -1603,6 +1589,8 @@ func _home_modes(open: bool) -> void:
 	if open == modes.get_meta("open", false):
 		return
 	modes.set_meta("open", open)
+	if not open and quests_home and state == "menu":   # (0.76) the objectives stay on the home screen
+		_home_quests.call_deferred(true)
 	if open:
 		_home_quests(false)
 		w["menu-info"].visible = false
@@ -1836,8 +1824,7 @@ func _news() -> void:
 		for k in ["up", "skins", "quests"]:
 			_seen(k)
 	var ups = SaveData.UPGRADES.filter(func(u): return u.has("unlock") and SaveData.unlocked(save, u)).map(func(u): return u["id"])
-	w["new-up"].visible = ups.any(func(id): return not id in seen.get("up", []))
-	w["new-skin"].visible = save["skins"]["owned"].any(func(id): return not id in seen.get("skins", []))
+	w["new-up"].visible = ups.any(func(id): return not id in seen.get("up", [])) or save["skins"]["owned"].any(func(id): return not id in seen.get("skins", []))
 	var qs = save["quests"].map(func(q): return Progress.quest_text(q))
 	w["new-quest"].visible = qs.any(func(t): return not t in seen.get("quests", []))
 
@@ -1865,8 +1852,6 @@ func _home_quests(open: bool) -> void:
 		w["menu-info"].visible = false
 		_mark_slots("")
 	_slide(box, open, "right")
-	if w.has("menu-qlite"):                          # (0.70) the light list hides behind the full panel
-		w["menu-qlite"].visible = not open
 
 ## A panel of the home screen (or a window) brought in from `side`, or sent back there and hidden.
 func _slide(p: Control, open: bool, side: String) -> void:
@@ -2043,7 +2028,47 @@ func _quest_cards(holder: VBoxContainer) -> void:
 		ch.queue_free()
 	var reroll = w.has("menu-quests") and holder == w["menu-quests"] and Progress.reroll_free(save)   # (0.55: one a day)
 	for q in save["quests"]:
-		holder.add_child(_quest_card(q, float(q["p"]), reroll))
+		var card = _quest_card(q, float(q["p"]), false)
+		if not reroll:
+			holder.add_child(card)
+			continue
+		var wrap = MarginContainer.new()             # (0.76) « Passer » over its top-left corner
+		wrap.add_theme_constant_override("margin_top", roundi(a(7)))
+		wrap.add_theme_constant_override("margin_left", roundi(a(10)))
+		wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrap.add_child(card)
+		var ov = Control.new()
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var pb = Button.new()                        # a small gold tag, its word written
+		pb.text = "Passer"
+		pb.focus_mode = Control.FOCUS_NONE
+		pb.pressed.connect(func() -> void:
+			Audio.sfx("click")
+			_quest_skip(q))
+		for st_ in ["normal", "hover", "pressed"]:
+			var sbp = _flat(GOLD if st_ != "hover" else Color("#ffe58a"), LINE, 1.0)
+			sbp.set_corner_radius_all(roundi(a(3)))
+			sbp.set_content_margin_all(0)
+			pb.add_theme_stylebox_override(st_, sbp)
+		pb.add_theme_font_override("font", bold)
+		pb.add_theme_font_size_override("font_size", ts("s"))
+		for fc in ["font_color", "font_hover_color", "font_pressed_color"]:
+			pb.add_theme_color_override(fc, LINE)
+		pb.custom_minimum_size = Vector2(a(46), a(14))
+		pb.position = Vector2(-a(10), -a(7))
+		pb.size = pb.custom_minimum_size
+		ov.add_child(pb)
+		wrap.add_child(ov)
+		holder.add_child(wrap)
+
+## (0.76) « Passer » an objective: asked first, with how many are left today (one a day).
+func _quest_skip(q: Dictionary) -> void:
+	var left_ = 1 if Progress.reroll_free(save) else 0
+	_confirm("Passer ce défi ? Un autre le remplace.\n\nIl te reste %d « Passer » aujourd'hui." % left_, func() -> void:
+		if Progress.reroll(save, q):
+			SaveData.store(save)
+			Audio.sfx("quest")
+			refresh_menu(), "Passer", "Annuler")
 
 ## One objective's card, as it stands at `p`: text, rewards, progress (the end moves it on: _card_at).
 func _quest_card(q: Dictionary, p: float, reroll: bool = false) -> PanelContainer:
@@ -2302,7 +2327,10 @@ func _tally_levels() -> void:
 	tally_tw = null
 	if not levels_due.is_empty() and state == "tally":
 		tally_phase = "levels"
-		show_levels(_tally_end)
+		show_levels(func() -> void: show_urns(_tally_end))
+	elif not urns_due.is_empty() and state == "tally":   # (0.76) then the urns won, each with why
+		tally_phase = "levels"
+		show_urns(_tally_end)
 	else:
 		_tally_end()
 
@@ -2372,7 +2400,9 @@ func _tally_next() -> void:
 	show_screen("over")
 	over_play()
 	if not levels_due.is_empty():                    # (Suivant before the levels' panel: it comes now)
-		show_levels.call_deferred()
+		show_levels.call_deferred(func() -> void: show_urns())
+	elif not urns_due.is_empty():
+		show_urns.call_deferred()
 
 ## The end screen comes alive: the photo of the fall drops in; each objective moves from where the run
 ## found it to where it left it; one completed shines (« Réussi ! »), goes, and the one replacing it comes in.
@@ -3077,7 +3107,13 @@ func refresh_menu() -> void:
 	w["menu-urns-n"].text = str(nu) if nu < 100 else "99+"
 	_set_coins(w["menu-coins"], save["coins"])
 	_quest_cards(w["menu-quests"])
-	_quest_lite()
+	var qb: Control = w["menu-quests-box"]           # (0.76) the objectives shown, unless hidden with Défis
+	if quests_home and not w["menu-modes"].get_meta("open", false):
+		if qb.has_meta("tw"):
+			(qb.get_meta("tw") as Tween).kill()
+		qb.position = qb.get_meta("home_rest", qb.position)
+		qb.visible = true
+		_seen("quests")
 	_news()
 	_mode_texts()
 	_fill_group()
@@ -4983,10 +5019,12 @@ func bank() -> void:
 	save["coins"] += run.gold
 	save["loops"] += 1
 	save["urns"] = int(save["urns"]) + run.urns
+	for i in run.urns:                               # (0.76) each with why it came
+		urns_due.append({"why": str(run.urn_why[i]) if i < run.urn_why.size() else "Trouvée pendant la course", "rarity": ""})
 	if not run.debug and Net.enabled() and not run.daily:   # the friends' board (once the server is up)
 		net.send_score(save, run.mode, floori(run.dist))
 	if run.daily:
-		Daily.claim(save, run.dist)                  # (0.57) the day's best (its own record, not Sans fin's)
+		_daily_urns(Daily.claim(save, run.dist))     # (0.57) the day's best (its own record, not Sans fin's)
 	elif run.debug:
 		pass                                         # in debug: no record
 	elif run.mode == "endless":
@@ -5112,7 +5150,9 @@ func go(name: String) -> void:
 	if name == "menu":
 		refresh_menu()
 		if not levels_due.is_empty():                # a run left from the pause: its levels, now
-			show_levels.call_deferred()
+			show_levels.call_deferred(func() -> void: show_urns())
+		elif not urns_due.is_empty():                # (0.76) and the urns won, each with why
+			show_urns.call_deferred()
 		elif _update_ready() and not update_offered:  # 0.49.1: a newer version found while it was elsewhere
 			get_tree().create_timer(0.4).timeout.connect(_offer_update)
 	if name == "shop":
@@ -6272,11 +6312,39 @@ func _build_race() -> void:
 		bt.custom_minimum_size.x = a(110)
 		v.add_child(bt)
 		w["rc-bt-%d" % i] = bt
-		var inv = _button("Inviter", "small gold", _race_pick)
+		var seat_i = i
+		var inv = _button("Inviter", "small gold", func() -> void: _race_seat_invite(seat_i))
 		inv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		inv.visible = false                             # (shown on a free place only: all shown, the row would grow)
 		v.add_child(inv)
 		box.add_child(v)
+		var ov = Control.new()                          # (0.76) over the place: its cross (the host sends out, or
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE   # takes back an invitation)
+		var kx = Button.new()
+		kx.text = "X"
+		kx.focus_mode = Control.FOCUS_NONE
+		kx.pressed.connect(func() -> void:
+			Audio.sfx("click")
+			_race_seat_out(seat_i))
+		for st_ in ["normal", "hover", "pressed", "disabled"]:
+			var sbx = _flat(Color("#a8323a") if st_ != "hover" else Color("#d04450"), LINE, 1.0)
+			sbx.set_corner_radius_all(roundi(a(3)))
+			sbx.set_content_margin_all(0)
+			kx.add_theme_stylebox_override(st_, sbx)
+		kx.add_theme_font_override("font", bold)
+		kx.add_theme_color_override("font_color", Color.WHITE)
+		kx.custom_minimum_size = Vector2(a(16), a(16))
+		kx.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		kx.offset_left = -a(18)
+		kx.offset_right = -a(2)
+		kx.offset_top = a(2)
+		kx.offset_bottom = a(18)
+		kx.add_theme_font_size_override("font_size", ts("s"))
+		kx.tooltip_text = "Expulser"
+		kx.visible = false
+		ov.add_child(kx)
+		box.add_child(ov)
+		w["rc-kick-%d" % i] = kx
 		row.add_child(box)
 		w["rc-box-%d" % i] = box
 		w["rc-av-%d" % i] = av
@@ -6305,7 +6373,7 @@ func _build_race() -> void:
 	w["rc-bet"] = bet
 	var kitp = PanelContainer.new()                     # the race's items and powers (the host's, for all)
 	kitp.add_theme_stylebox_override("panel", styles["box"])
-	_place(kitp, 197.5, 128, 174, 108)
+	_place(kitp, 197.5, 128, 228, 108)                  # (0.76: wider, the rules' buttons in Options)
 	var kv = _vbox(3)
 	kv.add_child(_label("ÉQUIPEMENT DE LA COURSE", ts("s"), RELIC, 0))
 	var grid = HFlowContainer.new()                     # (0.75: a flow: a mount's cell is wider than an item's)
@@ -6313,42 +6381,20 @@ func _build_race() -> void:
 	grid.add_theme_constant_override("v_separation", roundi(a(2)))
 	kv.add_child(grid)
 	w["rc-kit"] = grid
-	w["rc-kit-note"] = _label("", ts("s"), DIM, 0)
-	w["rc-kit-note"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	w["rc-kit-note"].custom_minimum_size.x = a(150)
-	kv.add_child(w["rc-kit-note"])
-	var rr = _hbox(3)                                   # (0.61) the host's rules: the score, the end
-	w["rc-score"] = _button("Distance", "tab", func() -> void:
-		var ts_: Array = Race.TYPES                  # (0.65) Distance, Pièces, Trésor, Mystère
-		race.set_rule("score", ts_[(ts_.find(str(race.rules.get("score", "dist"))) + 1) % ts_.size()]))
-	w["rc-score"].custom_minimum_size = Vector2(a(60), a(20))
-	rr.add_child(w["rc-score"])
-	w["rc-end"] = _button("Dernier en vie", "tab", func() -> void:
-		race.set_rule("end", "last" if race.rules.get("end", "last") == "open" else "open"))
-	w["rc-end"].custom_minimum_size = Vector2(a(90), a(20))
-	rr.add_child(w["rc-end"])
-	kv.add_child(rr)
-	w["rc-stake"] = _button("Mise individuelle", "tab", func() -> void:   # (0.63) individual or common stakes
-		if race.rules.get("score", "") == "treasure":   # (0.65) a treasure: how many races
-			var rr_: Array = Race.ROUNDS
-			race.set_rule("rounds", rr_[(rr_.find(int(race.rules.get("rounds", 5))) + 1) % rr_.size()])
-		else:
-			race.set_rule("stake", "solo" if race.rules.get("stake", "solo") == "common" else "common"))
-	w["rc-stake"].custom_minimum_size = Vector2(a(153), a(20))
-	kv.add_child(w["rc-stake"])
 	kitp.add_child(kv)
 	s.add_child(kitp)
 	w["rc-kitbox"] = kitp
-	var hp = PanelContainer.new()                       # the group's races so far
+	var hp = PanelContainer.new()                       # (0.76) the rules the host chose, to read (Options: to choose)
 	hp.add_theme_stylebox_override("panel", styles["box"])
-	_place(hp, 381, 128, 174, 108)
+	_place(hp, 435, 128, 120, 108)
 	var hv = _vbox(2)
-	hv.add_child(_label("HISTORIQUE", ts("s"), RELIC, 0))
-	w["rc-hist"] = _vbox(1)
-	var hsc = _fixed(w["rc-hist"])
-	hsc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hsc.custom_minimum_size.y = a(84)
-	hv.add_child(hsc)
+	hv.add_child(_label("RÈGLES", ts("s"), RELIC, 0))
+	w["rc-rules"] = _vbox(2)
+	hv.add_child(w["rc-rules"])
+	w["rc-kit-note"] = _label("", roundi(ts("s") * 0.9), DIM, 0)
+	w["rc-kit-note"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	w["rc-kit-note"].custom_minimum_size.x = a(100)
+	hv.add_child(w["rc-kit-note"])
 	hp.add_child(hv)
 	s.add_child(hp)
 	w["rc-histbox"] = hp
@@ -6389,10 +6435,11 @@ func _build_race() -> void:
 	w["rc-go-note"].offset_bottom = -a(2)
 	w["rc-go-note"].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	w["rc-go"].add_child(w["rc-go-note"])
+	w["rc-opt"] = _button("Options", "", _race_options)   # (0.76) the rules (each told) and the wins so far
 	var acts = _hbox(14)                                 # (0.58) « Prêt ! » and « Lancer », under the panels, apart
-	acts.alignment = BoxContainer.ALIGNMENT_CENTER
-	for b in [w["rc-ready"], w["rc-go"]]:
-		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, a(150))
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER       # (0.76) and « Options »
+	for b in [w["rc-ready"], w["rc-go"], w["rc-opt"]]:
+		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, a(130 if b != w["rc-go"] else 150))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		acts.add_child(b)
 	_place(acts, 0, 320 - 8 - 58, 569, 58)
@@ -6402,6 +6449,215 @@ func _build_race() -> void:
 	w["rc-wait"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_place(w["rc-wait"], 14, 240, 541, 12)
 	s.add_child(w["rc-wait"])
+
+## (0.76) An empty space of `h` art pixels in a column (to let a list breathe).
+func _gap(h: float) -> Control:
+	var c = Control.new()
+	c.custom_minimum_size.y = a(h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+## (0.76) The rules, each with what it is now and what that means in one short line: [{key, name, value, desc}]
+## (« Courses » only for a Trésor, « Mise » for the others: a Trésor's bets go to its pot).
+func _race_rule_rows() -> Array:
+	var r = race.rules
+	var rtype = str(r.get("score", "dist"))
+	var rows: Array = []
+	rows.append({"key": "score", "name": "Type", "value": Race.TYPE_NAMES.get(rtype, "Distance"), "desc": {
+		"dist": "Le plus loin gagne.",
+		"gold": "Le plus de pièces ramassées gagne.",
+		"treasure": "Une série de courses : la dernière donne la cagnotte.",
+		"mystery": "Une règle surprise, révélée quand tous ont validé.",
+	}.get(rtype, "")})
+	var open = str(r.get("end", "last")) == "open"
+	rows.append({"key": "end", "name": "Fin", "value": "Illimité" if open else "Dernier en vie", "desc":
+		"Chacun court jusqu'à sa chute." if open else "Fin 5 s après qu'il ne reste qu'un coureur, en tête."})
+	if rtype == "treasure":
+		rows.append({"key": "rounds", "name": "Courses", "value": "%d courses" % int(r.get("rounds", 5)), "desc": "Le nombre de courses de la série."})
+	else:
+		var common = str(r.get("stake", "solo")) == "common"
+		rows.append({"key": "stake", "name": "Mise", "value": "Commune" if common else "Individuelle", "desc":
+			"Tous misent la somme de l'hôte ; le vainqueur prend tout." if common else "Chacun mise sur qui il veut ; gagner rapporte le double."})
+	return rows
+
+## (0.76) A rule's next value (the host, in Options).
+func _race_rule_next(key: String) -> void:
+	match key:
+		"score":
+			var ts_: Array = Race.TYPES
+			race.set_rule("score", ts_[(ts_.find(str(race.rules.get("score", "dist"))) + 1) % ts_.size()])
+		"end":
+			race.set_rule("end", "last" if race.rules.get("end", "last") == "open" else "open")
+		"rounds":
+			var rr_: Array = Race.ROUNDS
+			race.set_rule("rounds", rr_[(rr_.find(int(race.rules.get("rounds", 5))) + 1) % rr_.size()])
+		"stake":
+			race.set_rule("stake", "solo" if race.rules.get("stake", "solo") == "common" else "common")
+	refresh_race()
+
+## (0.76) « Options »: laid out as Réglages is, two stone panels at their own size (never stretched), the
+## title over them and « Fermer » under them. Left the rules (their buttons the host's, greyed for the
+## others), each told in one line; right the wins: who has won how many, then race by race.
+func _race_options() -> void:
+	race_seen = true
+	var layer = CanvasLayer.new()
+	layer.layer = 40
+	add_child(layer)
+	var root = Control.new()
+	root.size = Vector2(W, H)
+	root.theme = ui.theme
+	layer.add_child(root)
+	var shade = ColorRect.new()
+	shade.color = Color(8 / 255.0, 10 / 255.0, 24 / 255.0, 0.94)   # (the room's own title must not show through)
+	shade.size = Vector2(W, H)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(shade)
+	var title = _label("OPTIONS DE LA PARTIE", ts("m"), GOLD, 1.5)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(title, 0, 14, 569, 18)
+	root.add_child(title)
+	var close = func() -> void:
+		w.erase("rc-opt-body")
+		layer.queue_free()
+	var lp = _pane(root, false)                      # pane-left, 262 x 204
+	var rp = _pane(root, true)                       # pane-right, 265 x 204
+	lp.position.y = a(40)
+	rp.position.y = a(40)
+	var lcol = _vbox(0)
+	lp.add_child(lcol)
+	var rcol = _vbox(0)
+	rp.add_child(rcol)
+	w["rc-opt-body"] = root
+	w["rc-opt-l"] = lcol
+	w["rc-opt-r"] = rcol
+	_actions(root, [_button("Fermer", "", close)], 160)
+	_race_options_fill()
+
+func _race_options_fill() -> void:
+	var host = race.role == "host"
+	var lobby = race.state == "lobby" and not race.running
+	var lcol: VBoxContainer = w["rc-opt-l"]
+	var rcol: VBoxContainer = w["rc-opt-r"]
+	for holder in [lcol, rcol]:
+		for ch in holder.get_children():
+			holder.remove_child(ch)
+			ch.queue_free()
+	# the rules
+	var head = _label("RÈGLES", ts("s"), RELIC, 0)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lcol.add_child(head)
+	var who = _label("Touche une règle pour la changer." if host else "Seul l'hôte peut changer les règles.", ts("s"), GOLD if not host else DIM, 0)
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lcol.add_child(who)
+	lcol.add_child(_gap(6))
+	for row_ in _race_rule_rows():
+		var key: String = row_["key"]
+		var h = _hbox(8)
+		var nl = _label(str(row_["name"]).to_upper(), ts("s"), INK, 0)
+		nl.custom_minimum_size.x = a(58)
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(nl)
+		var b = _button(str(row_["value"]), "small", func() -> void: _race_rule_next(key))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = not host or not lobby
+		h.add_child(b)
+		lcol.add_child(h)
+		var d = _label(str(row_["desc"]), ts("s"), DIM, 0)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size.x = a(150)
+		var dm = MarginContainer.new()               # (under the button, not under the name)
+		dm.add_theme_constant_override("margin_left", roundi(a(66)))
+		dm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dm.add_child(d)
+		lcol.add_child(dm)
+		lcol.add_child(_gap(5))
+	# the wins
+	var rhead = _label("VICTOIRES", ts("s"), RELIC, 0)
+	rhead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rcol.add_child(rhead)
+	rcol.add_child(_gap(4))
+	var list = _vbox(3)
+	if race.history.is_empty():
+		var none = _label("Pas encore de course.\nLe classement s'affichera ici.", ts("s"), DIM, 0)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		list.add_child(none)
+	else:
+		var wins := {}
+		var col_of := {}
+		for e in race.history:
+			for r_ in e["rows"]:
+				var k = int(r_["k"])
+				var nm = "Toi" if k == race.me else str(r_["name"])
+				if not wins.has(nm):
+					wins[nm] = 0
+					col_of[nm] = INK if k == race.me else Race.COLOURS[k % Race.COLOURS.size()]
+				if r_["win"]:
+					wins[nm] += 1
+		var names = wins.keys()
+		names.sort_custom(func(x, y): return wins[x] > wins[y])
+		for nm in names:                             # the ranking: big, one line each
+			var h = _hbox(6)
+			var l = _label(str(nm), ts("m"), col_of[nm], 1)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(l)
+			var n = int(wins[nm])
+			h.add_child(_label("%d victoire%s" % [n, "s" if n > 1 else ""], ts("s"), GOLD if n > 0 else DIM, 0))
+			list.add_child(h)
+		list.add_child(_gap(4))
+		var past = _label("COURSE PAR COURSE", ts("s"), RELIC, 0)
+		list.add_child(past)
+		for e in race.history:                       # one line a race: its winner, how far, what my bet gave
+			var won = e["rows"].filter(func(r_): return r_["win"])
+			var wn = " et ".join(won.map(func(r_): return "Toi" if int(r_["k"]) == race.me else str(r_["name"])))
+			var line = "Course %d : %s" % [int(e["n"]), wn]
+			for r_ in e["rows"]:
+				if r_["win"]:
+					line += ", %d m" % int(r_["dist"])
+					break
+			var l2 = _label(line, ts("s"), INK, 0)
+			l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var h2 = _hbox(4)
+			h2.add_child(l2)
+			for r_ in e["rows"]:
+				if int(r_["k"]) == race.me and int(r_["bet"]) > 0:
+					var bt_ = int(r_["bet"])
+					var gain = (int(r_["got"]) - bt_) if int(r_["got"]) > 0 else -bt_
+					h2.add_child(_label(("+%d" % gain) if gain > 0 else str(gain), ts("s"), Color("#9dff7a") if gain > 0 else Color("#ff7a7a"), 0))
+			list.add_child(h2)
+	var sc = _fixed(list)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rcol.add_child(sc)
+
+## (0.76) A place's gold button: « Inviter » (a free place) or « Renvoyer » (an invitation never received).
+func _race_seat_invite(i: int) -> void:
+	var b: Button = w["rc-inv-%d" % i]
+	var code = str(b.get_meta("code", ""))
+	if code == "":
+		_race_pick()
+		return
+	race.invited.erase(code)                         # (sent again: the server is asked anew)
+	await _race_invite(code, str(b.get_meta("name", "")))
+	race_note = "Invitation renvoyée à %s." % str(b.get_meta("name", ""))
+	refresh_race()
+
+## (0.76) A place's cross (the host): send that player out (after a yes), or take back the invitation.
+func _race_seat_out(i: int) -> void:
+	var b: Button = w["rc-inv-%d" % i]
+	var code = str(b.get_meta("code", ""))
+	if code != "" and not race.seats.has(i):
+		race.invited.erase(code)
+		refresh_race()
+		return
+	var seat: Dictionary = race.seats.get(i, {})
+	if seat.is_empty() or race.role != "host" or i == race.me:
+		return
+	_confirm("Expulser %s du groupe ? Il ne pourra revenir que si tu l'invites à nouveau." % str(seat.get("name", "ce joueur")), func() -> void:
+		race.kick(i)
+		refresh_race()
+		if state == "friends":
+			refresh_friends(), "Expulser", "Annuler")
 
 ## 0.55: Pépito in a skin (its id; "" the original), for the group's places and the home screen.
 func _look(skin: String) -> Texture2D:
@@ -6426,6 +6682,7 @@ func refresh_race() -> void:
 	_set_coins(w["rc-coins"], coins)
 	var mine = race.my_seat()
 	var pending = race.invited.values()
+	var pending_codes = race.invited.keys()          # (0.76) the invitation shown on each free place: its code
 	var waiting: Array = []
 	for i in Race.SEATS:
 		var seat: Dictionary = race.seats.get(i, {})
@@ -6456,9 +6713,13 @@ func refresh_race() -> void:
 				bt = ("%d sur %s" % [b, on_name]) if b > 0 else "sans mise"
 				if not ready:
 					waiting.append("toi" if i == race.me else str(seat.get("name", "?")))
-		elif not pending.is_empty() and host:
+		var inv_code = ""
+		if not there and not pending.is_empty() and host:
 			nm = pending.pop_front()
+			inv_code = str(pending_codes.pop_front())
 			sub = "invité..."
+		w["rc-inv-%d" % i].set_meta("code", inv_code)
+		w["rc-inv-%d" % i].set_meta("name", nm)
 		var free = not there and nm == ""
 		w["rc-nm-%d" % i].text = "PLACE LIBRE" if free else nm
 		w["rc-nm-%d" % i].set_meta("search", free and quick_on)   # (0.68) « Recherche… », moving (_process)
@@ -6469,7 +6730,10 @@ func refresh_race() -> void:
 		_set_colour(w["rc-sub-%d" % i], sub_c)
 		w["rc-bt-%d" % i].text = bt
 		w["rc-bt-%d" % i].visible = bt != ""
-		w["rc-inv-%d" % i].visible = free and host and lobby
+		w["rc-inv-%d" % i].visible = (free or inv_code != "") and host and lobby
+		w["rc-inv-%d" % i].text = "Renvoyer" if inv_code != "" else "Inviter"   # (0.76) an invitation never received
+		w["rc-kick-%d" % i].visible = host and ((there and i != race.me) or inv_code != "") and (lobby or live)
+		w["rc-kick-%d" % i].tooltip_text = "Annuler l'invitation" if inv_code != "" else "Expulser"
 		w["rc-box-%d" % i].modulate = Color.WHITE if there or not free else Color(1, 1, 1, 0.7)
 	(w["rc-row"] as Control).size.y = a(76)             # (0.58: never taller than its place, over the panels)
 	var recap = lobby and not race_seen and not race.history.is_empty()   # (0.56) the end screen of the race just run
@@ -6486,7 +6750,7 @@ func refresh_race() -> void:
 				ch.queue_free()
 		var my_bet = int(mine.get("bet", 0))
 		var my_on = int(mine.get("on", race.me))
-		for n in Race.stakes:
+		for n in Race.stakes_for(coins):             # (0.76) from what he has: 5, 20, 50 %, round
 			var nn = int(n)
 			var sb = _button(str(nn), "tab sel" if nn == my_bet else "tab", func() -> void:
 				race_seen = true
@@ -6517,13 +6781,19 @@ func refresh_race() -> void:
 		if not w["rc-amount"].has_focus():
 			w["rc-amount"].text = str(my_bet)
 	var rtype = str(race.rules.get("score", "dist"))
-	w["rc-score"].text = Race.TYPE_NAMES.get(rtype, "Distance")   # (0.61, 0.65) the rules
-	w["rc-end"].text = "Illimité" if race.rules.get("end", "last") == "open" else "Dernier en vie"
-	w["rc-score"].disabled = not host or not lobby
-	w["rc-end"].disabled = not host or not lobby
 	var common = race.rules.get("stake", "solo") == "common"
-	w["rc-stake"].text = ("Trésor : %d courses" % int(race.rules.get("rounds", 5))) if rtype == "treasure" else ("Mise commune" if common else "Mise individuelle")
-	w["rc-stake"].disabled = not host or not lobby
+	var rl: VBoxContainer = w["rc-rules"]             # (0.76) the rules, to read: what each is now
+	for ch in rl.get_children():
+		rl.remove_child(ch)
+		ch.queue_free()
+	for row_ in _race_rule_rows():
+		var rv_ = _vbox(0)
+		rv_.add_child(_label(str(row_["name"]).to_upper(), roundi(ts("s") * 0.85), DIM, 0))
+		rv_.add_child(_label(str(row_["value"]), ts("s"), INK, 0))
+		rl.add_child(rv_)
+	if w.has("rc-opt-body") and is_instance_valid(w["rc-opt-body"]):
+		_race_options_fill()
+	w["rc-opt"].visible = race.seats.has(race.me) and not recap and (lobby or live)
 	var locked = common and not host                   # (0.63) common: the host's bet for all, or « Tout »
 	w["rc-amount"].editable = not locked
 	var grid: HFlowContainer = w["rc-kit"]              # the race's items and powers
@@ -6568,31 +6838,6 @@ func refresh_race() -> void:
 		mystery_shown = rpick                         # (0.65) everyone validated: the rule, revealed
 		var rr = Daily.of_day(rpick)["rule"]
 		_confirm("Règle révélée : %s\n\n%s" % [rr["name"], rr["desc"]], func() -> void: pass, "OK", "Fermer")
-	var hist: VBoxContainer = w["rc-hist"]               # the group's races, the latest first
-	for ch in hist.get_children():
-		hist.remove_child(ch)
-		ch.queue_free()
-	if race.history.is_empty():
-		hist.add_child(_wrap("Pas encore de course.", DIM))
-	for e in race.history:                               # (0.58) a small table per race: who, how far, what the bet gave
-		hist.add_child(_label("COURSE %d" % int(e["n"]), ts("s"), GOLD, 0))
-		var tab = GridContainer.new()
-		tab.columns = 3
-		tab.add_theme_constant_override("h_separation", roundi(a(8)))
-		tab.add_theme_constant_override("v_separation", roundi(a(1)))
-		for r_ in e["rows"]:
-			var k = int(r_["k"])
-			var who = ("Toi" if k == race.me else str(r_["name"]).left(7)) + (" ★" if r_["win"] else "")
-			var wl = _label(who, ts("s"), Race.COLOURS[k % Race.COLOURS.size()] if k != race.me else INK, 0)
-			wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tab.add_child(wl)
-			tab.add_child(_label("%d m" % int(r_["dist"]), ts("s"), DIM, 0))
-			var b = int(r_["bet"])
-			var gain = (int(r_["got"]) - b) if int(r_["got"]) > 0 else -b
-			var gl = _label(("+%d" % gain if gain > 0 else "%d" % gain) if b > 0 else "—", ts("s"), (Color("#9dff7a") if gain > 0 else Color("#ff7a7a")) if b > 0 else DIM, 0)
-			gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			tab.add_child(gl)
-		hist.add_child(tab)
 	var text = ""
 	if st == "failed":
 		text = race.info
@@ -7314,6 +7559,8 @@ func progress(stats: Dictionary) -> void:
 		xp += q["xp"]
 	var levels: Array = Progress.add_xp(save, xp) if xp > 0 else []
 	levels_due.append_array(levels)
+	for l in levels:                                 # (0.76) a level's urn
+		urns_due.append({"why": "Niveau %d atteint" % l, "rarity": ""})
 	if done.size() > 0:
 		Audio.sfx("quest")
 	if done.size() > 0 or levels.size() > 0:
@@ -7395,6 +7642,83 @@ func show_levels(after: Callable = Callable()) -> void:
 	modal = layer
 	Audio.sfx("level")
 	confetti(30)
+
+## (0.76) The Course du jour's urns (a tier, the week's bonus), with why they came.
+func _daily_urns(got_: Array) -> void:
+	for g in got_:
+		if str(g.get("urn", "")) != "":
+			urns_due.append({"why": ("Course du jour · bonus de la semaine" if g.get("week", false) else "Course du jour · palier %s" % Daily.TIER_NAMES[int(g["i"])]), "rarity": str(g["urn"])})
+
+## (0.76) « Urne gagnée ! », as the levels' panel: each urn won since the last time, with how it came (a level,
+## the road, a boss, the Course du jour) and its rarity when it is known (the others are drawn at the Trésor);
+## where to open them. Shown after the levels' panel, at the end of a run or back on the home screen.
+func show_urns(after: Callable = Callable()) -> void:
+	if urns_due.is_empty() or modal != null:
+		if after.is_valid():
+			after.call()
+		return
+	var got_: Array = urns_due.duplicate()
+	urns_due.clear()
+	var layer = CanvasLayer.new()
+	layer.layer = 40
+	add_child(layer)
+	var root = Control.new()
+	root.size = Vector2(W, H)
+	root.theme = ui.theme
+	layer.add_child(root)
+	var shade = ColorRect.new()
+	shade.color = Color(8 / 255.0, 10 / 255.0, 24 / 255.0, 0.7)
+	shade.size = Vector2(W, H)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(shade)
+	var p = PanelContainer.new()
+	p.add_theme_stylebox_override("panel", _kit_tall("menu-info"))
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	var col = _vbox(5)
+	var title = _label("Une urne gagnée !" if got_.size() == 1 else "%d urnes gagnées !" % got_.size(), ts("l"), GOLD, 1)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	var shown = got_.slice(0, 5)
+	var lines = _vbox(4)                             # the lines in a column (their urns one under the other), centred
+	lines.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for u in shown:                                  # one line each: the urn, why, its rarity when known
+		var row = _hbox(6)
+		var ic = _icon_rect(icon("ico-urn"), 18)
+		row.add_child(ic)
+		var wl = _label(str(u["why"]), ts("m"), INK, 0)
+		wl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(wl)
+		var rar = str(u.get("rarity", ""))
+		if rar != "":
+			var tag = _label(Treasure.NAMES.get(rar, "").to_upper(), ts("s"), Color(Treasure.COLOURS.get(rar, "#ffffff")), 1)
+			tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(tag)
+		lines.add_child(row)
+	col.add_child(lines)
+	if got_.size() > shown.size():
+		var more = _label("et %d autre%s" % [got_.size() - shown.size(), "s" if got_.size() - shown.size() > 1 else ""], ts("s"), DIM, 0)
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(more)
+	var where = _label("À ouvrir dans le Trésor, sur l'accueil.", ts("s"), DIM, 0)
+	where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(where)
+	var close = func() -> void:
+		layer.queue_free()
+		modal = null
+		if state == "menu":
+			refresh_menu()
+		if after.is_valid():
+			after.call()
+	var row_b = _hbox(10)
+	row_b.alignment = BoxContainer.ALIGNMENT_CENTER
+	row_b.add_child(_button("Super !", "small gold", close))
+	col.add_child(row_b)
+	p.add_child(col)
+	_place(p, 569 / 2.0 - 150, 50, 300, 110)
+	root.add_child(p)
+	modal = layer
+	Audio.sfx("quest")
+	confetti(20)
 
 ## A short notice at the top of the screen: objective done, level gained.
 ## Caught: the Couteau suisse's offer (0.55: equipped only), then the escape, over the game (Game keeps the state).
@@ -7592,9 +7916,6 @@ func _input(event: InputEvent) -> void:
 			_menu_tip("")
 		if w["menu-modes"].get_meta("open", false) and not on_mode and not w["menu-play"].get_global_rect().has_point(event.position):
 			_home_modes(false)
-		var qb: Control = w["menu-quests-box"]
-		if qb.visible and not qb.get_global_rect().has_point(event.position) and not w["menu-quests-btn"].get_global_rect().has_point(event.position):
-			_home_quests(false)
 	if down and state == "menu" and w.has("menu-info") and w["menu-info"].visible:
 		var on_slot = false
 		for sl in w["menu-loadout"].get_children():
@@ -7721,8 +8042,8 @@ func _go_back() -> void:
 		modal.queue_free()
 		modal = null
 		return
-	if state == "menu" and w.has("menu-modes") and (w["menu-modes"].get_meta("open", false) or w["menu-quests-box"].visible):
-		_home_close()                                # (0.50) the list of modes or the objectives first
+	if state == "menu" and w.has("menu-modes") and w["menu-modes"].get_meta("open", false):
+		_home_modes(false)                           # (0.50) the list of modes first (0.76: the objectives stay)
 		return
 	if invite_box != null:
 		invite_box.queue_free()
@@ -7766,7 +8087,9 @@ func _step(h: float) -> void:
 	var t0 = Time.get_ticks_usec()
 	Game.update(run, h, input)
 	if run.daily and not run.dead:                   # (0.57) a tier of the day passed: its reward, at once
-		for g in Daily.claim(save, run.dist):
+		var got_ = Daily.claim(save, run.dist)
+		_daily_urns(got_)
+		for g in got_:
 			toast(str(g["icon"]), str(g["text"]), 0, 0)
 			Audio.sfx("record" if int(g["i"]) >= 3 else "quest")
 			SaveData.store(save)
@@ -7811,7 +8134,7 @@ func _step(h: float) -> void:
 					_fill_hud()
 			"hurt", "rewind", "hit": stats["hurt"] = true
 			"urn":                                  # 0.47: an urn (on the road; 0.55: Vorace's too)
-				toast("ico-urn", "Une urne !", 0, 0)
+				toast("ico-urn", "Une urne ! %s" % (str(run.urn_why[-1]) if not run.urn_why.is_empty() else ""), 0, 0)
 			"cut":                                  # (0.68) a rope cut: its dot pops
 				if w.has("esc-bar") and run.caught != null:
 					var ee: Dictionary = run.caught.esc

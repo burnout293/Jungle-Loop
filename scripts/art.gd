@@ -32,7 +32,7 @@ const NAMES := ["sky-lily", "sky-lily-am", "sky-lily-big", "sky-toucan", "scene-
 	"hero-body", "hero-ball", "hero-rotor", "hero-fist", "hero-shoe", "mount-gorilla", "mount-gorilla-hang", "mount-rhino", "mount-dragonfly",
 	"mosquito", "fly", "spiky", "coin", "gem", "gem-y", "gem-r", "gem-b", "heart", "monkey", "coin-icon",
 	"guard-spear", "guard-club", "pick-feather", "pick-urn", "pick-shield", "pick-knife", "isle-forest-1", "isle-forest-2", "fall-tomb", "fall-flower", "fall-cloud", "slime", "slime-full", "sky-pillar-0", "sky-pillar-1",
-	"eagle-fly", "eagle-rush", "eagle-wings", "eagle-roar", "eagle-roast", "hail", "storm-cloud"]
+	"eagle-fly", "eagle-rush", "eagle-wings", "eagle-roar", "eagle-roast", "hail", "storm-cloud", "forest-falls", "forest-falls-wing", "forest-falls-birds"]
 
 # Frames of each danger's sheet.
 const HAZ_FRAMES := {"spiky": 1, "thornball": 1, "beartrap": 2, "spikebot": 1, "fly": 4, "vulture": 2, "arrow": 1, "missile": 1, "spider-low": 2, "spider-mid": 2,
@@ -122,6 +122,9 @@ static func load_all() -> void:
 			if img.has(n):
 				pics.append(make(tinted(img[n], rgba(14, 8, 26, 0.38))))
 		hill_sets.append(pics)
+	for n in ["forest-falls", "forest-falls-wing", "forest-falls-birds"]:   # (0.76) the forest's great waterfall, veiled in a run
+		if img.has(n):
+			tex[n + "-dim"] = make(tinted(img[n], rgba(16, 14, 34, 0.56)))   # (big: darker than a hill, not to draw the eye)
 	radial = make(disc_image(64))
 	scene = []
 	for b in BIOMES:

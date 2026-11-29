@@ -105,6 +105,23 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.76.0
+
+Ses retours sur la 0.75 : `bench.gd --tour75=kit` (le salon, Options vu par l'hôte puis par un invité),
+`--tour75=urns`, `--tour52` (l'accueil et la cascade), `--start=478 --mode=endless --biome=0` (une cascade en course).
+
+- **Mises** (`Race.stakes_for`, `round_sum`) : 5, 20 et 50 % de ce qu'on a, ramenés à une somme ronde.
+- **Salon** (`_build_race`, `refresh_race`) : Prêt, LANCER, Options ; colonne « Règles » (`_race_rule_rows`) ;
+  croix d'expulsion et « Renvoyer » par place (`_race_seat_out`, `_race_seat_invite`) ; `Race.kick` aussi en course
+  (la place compte comme tombée).
+- **Options** (`_race_options`, `_race_options_fill`) : `pane-left` et `pane-right` à leur taille, comme Réglages.
+- **Accueil** (`_build_menu`, `_home_square` en ligne, `quests_home`) : les défis affichés d'office ; « Passer »
+  (`_quest_skip`, confirmation).
+- **Urnes** (`urns_due`, `show_urns`, `Run.urn_why`, `Daily.claim` qui donne `urn`) : après le panneau de niveau.
+- **Cascade** (`draw_falls`, `tools/make_falls.py`, `assets/src/falls`) : PixelLab (falaise, côté, 3 oiseaux animés),
+  l'eau animée par le script ; nette sur l'accueil, voilée en course (`-dim`), une place sur deux tous les 4200 pixels.
+- **Interface** : `reglages/plan-interface.md` (méthode B, bois par défaut, pierre en skin), rien d'intégré encore.
+
 ## 0.75.0
 
 Ses retours sur la 0.74 : `bench.gd --tour75=kit`, `--tour52` (le temple).

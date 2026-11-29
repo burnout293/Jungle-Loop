@@ -651,6 +651,7 @@ static func eagle(run: Run, d: float) -> void:
 				run.eagle = null
 				run.eagle_done = true
 				run.urns += 1                        # (an urn for it, as for Vorace)
+				run.urn_why.append("L'Aigle vaincu")
 				run.events.append("urn")
 				run.next_biome_at = run.dist         # on to the dungeon
 				p.ground = false
@@ -1110,6 +1111,7 @@ class Run:
 	var ball_on := false           # (0.65) the Sphère's mode: rolled up for good, until pressed again
 	var urn_n := 0                 # (0.65) urns laid so far (one every URN_EVERY m)
 	var urns := 0                  # picked up this run
+	var urn_why: Array = []        # (0.76) ... and why each came (the panel « Urne gagnée ! » says it)
 	var lanterns := 0              # the forest's lanterns lit as he ran past (0.47: the escape's zone grows)
 	var idol := 0.0                # the Idole dorée equipped: the share it adds (and what it has added so far)
 	var idol_acc := 0.0
@@ -3282,6 +3284,7 @@ static func _boss_step(run: Run, d: float) -> void:
 			run.coins[run.coins.size() - 1].gem = g
 		run.events.append("bossdown")
 		run.urns += 1                                # (0.55) an urn for her (the urns are won, never bought)
+		run.urn_why.append("Vorace vaincue")
 		run.events.append("urn")
 		if run.mode == "story" and run.chap < 1:     # 0.49: her piece of the relic (0.53: the crown, the Vol), at once
 			run.won = 0
@@ -4972,6 +4975,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			it.gone = true
 			if it.kind == "urn":
 				run.urns += 1
+				run.urn_why.append("Trouvée sur la route")
 				burst(run, it.x, it.y, Color("#ffd35c"), 22, 300)
 			else:
 				run.brake += run.own * BRAKE_SHARE              # 20 % of his speed, now
