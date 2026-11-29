@@ -3,12 +3,12 @@
 [En cours]
 Jouer à plusieurs dans les versions installées (Windows, Linux, Android).
 [Prévu]
-Une interface toute en bois, d'un seul tenant (la pierre en skin à acheter).
 Les pygmées en deltaplane (gardés de côté), en danger ou en décor.
 Le boss de la cité et celui du donjon (Histoire).
 [Idées]
 Des boss tous les 1000 m dans la finale du Trésor (Affrontement).
 [Fait récemment]
+P.I.F., l'acolyte de Pépito ; un prologue au premier lancement ; toute l'interface en bois (la pierre en skin).
 Affrontement réorganisé (Options, Expulser, Renvoyer) ; urnes expliquées ; grande cascade en forêt.
 Partie rapide qui cherche vraiment ; plein écran plus fiable sur téléphone.
 Pitons : nids de nénuphars avec toujours deux lignes libres ; nuées sans abri sous le plafond.

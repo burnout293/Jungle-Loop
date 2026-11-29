@@ -1585,11 +1585,45 @@ func _draw_hero_layer(c: CanvasItem) -> void:
 		bubble(c, run.bubble_pos)
 		return
 	_hero_fx(c, run.p)                               # (0.58) the urns' effects: trail, jump's burst
+	_draw_pif(c)                                     # (0.77) P.I.F., behind his shoulder
 	draw_hero(c, seat)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 	_fall_fx(c)                                      # (0.58) ... and his fall staged
 	if not run.emote_me.is_empty():                  # (0.58) for two: what I just said, over me
 		_say_bubble(c, run.emote_me, n(run.sx), n(run.p.y) - 58)
+
+## (0.77) P.I.F., his companion (reglages/dialogues.txt): a little high-tech glider that only floats near iron, so
+## always by the iron plate in his backpack: behind his shoulder, a little late on him (eased), bobbing, a few
+## blue sparks under its coil. assets/img/pif.png: square pictures side by side (one, or a hover loop).
+const PIF_AT := Vector2(-24, -54)     # where it floats, from his feet (art pixels, before SIZE)
+var pif_pos := Vector2(NAN, NAN)
+var pif_t := 0.0
+
+func _draw_pif(c: CanvasItem) -> void:
+	var tex: Texture2D = Art.tex.get("pif")
+	if tex == null or run == null:
+		return
+	var dt = clampf(t - pif_t, 0.0, 0.1)
+	pif_t = t
+	var hx = n(run.sx)
+	if run.p.ball != null and run.p.ball.tube != 0:
+		hx += n(run.p.bdx)
+	var hy = n(run.p.y) - (18.0 if seat != null else 0.0)
+	var target = Vector2(hx, hy) + PIF_AT * SIZE
+	if is_nan(pif_pos.x) or pif_pos.distance_to(target) > 160:
+		pif_pos = target
+	pif_pos = pif_pos.lerp(target, 1.0 - exp(-dt * 9.0))
+	var fh = float(tex.get_height())
+	var frames = maxi(1, roundi(tex.get_width() / fh))
+	var f = int(t * 8) % frames
+	var cx = snap(pif_pos.x)
+	var cy = snap(pif_pos.y + sin(t * 3.1) * 1.6)
+	big(c, cx, cy)
+	put_region(c, "pif", f * fh, 0, fh, fh, cx - fh / 2, cy - fh / 2, fh, fh)
+	unbig(c)
+	for i in 3:                                      # the coil's sparks, falling a little and gone
+		var k = fmod(t * 2.3 + i * 0.37, 1.0)
+		rect(c, snap(cx - 4 + i * 4 + sin(t * 17 + i) * 1.5), snap(cy + 12 * SIZE + k * 5), 1, 1, Color(0.55, 0.85, 1, 0.9 * (1 - k)))
 
 # The partner is Pépito too, his colours turned round the wheel: green leaves go orange, the teal scarf gold.
 const MATE_SHADER := """

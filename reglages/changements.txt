@@ -1,5 +1,10 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.77
+P.I.F. : l'acolyte de Pépito, un petit planeur high-tech et une IA sarcastique et pessimiste. Il ne lévite que près du fer : il flotte toujours derrière l'épaule de Pépito, qui porte une plaque de fer dans son sac à dos. Il a honte de son vrai nom et détourne ses initiales à chaque fois qu'on le lui demande (dans les dialogues de l'Histoire, son nom en violet).
+Premier lancement : un prologue sur fond noir. Pépito et P.I.F. chuchotent en volant la relique... jusqu'au gong sacré. Puis fondu directement sur l'Histoire : le dialogue du temple, l'explosion, la fuite. L'accueil vient après. « Passer » saute le prologue.
+Interface : un seul kit, en bois. Les cadres (fenêtres, panneaux) se construisent à n'importe quelle taille sans rien étirer, avec leur gemme sur la mousse ; les défis, les places, les lignes de la boutique, les cases des Skins sont des cartes ; les champs de saisie et les montants, des encarts creusés ; les onglets et les touches sont en relief, liseré or quand ils sont choisis ; « Passer », « Rare », les pastilles sont des étiquettes.
+Skin « Pierre du temple » : il change maintenant toute l'interface, en vieille pierre moussue (cadres, cartes, encarts, onglets), plus seulement les boutons.
 = 0.76
 Affrontement : les mises toutes prêtes suivent ton argent (5 %, 20 % et 50 %, en sommes rondes : 300, 1200, 3000 pour 6971 pièces). En bas, trois boutons : Prêt, LANCER et Options. À droite, une colonne « Règles » montre les règles choisies par l'hôte ; l'équipement de la course a plus de place.
 Affrontement, Options : les règles une par une, chacune expliquée en une ligne (seul l'hôte les change), et les victoires du groupe (le classement, puis course par course).

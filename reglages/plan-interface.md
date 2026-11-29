@@ -114,7 +114,11 @@ actuelles en attendant ; quand on y reviendra, il faudra décider s'ils changent
    - **Fait le 29/11/2026 en bois** (20 générations) : le cadre (PixelLab, 4 propositions, la plus régulière
      gardée) et la carte (25 propositions) ; l'encart, l'onglet, les étiquettes et les états en sont tirés par
      `tools/make_ui_kit.py`, sans nouvelle génération ; la gemme vient des boutons. Écran d'essai :
-     `bench.gd --tour77=kit` (`_kit_demo`), module `scripts/ui_kit.gd`. Reste à valider avant l'étape 4.
+     `bench.gd --tour77=kit` (`_kit_demo`), module `scripts/ui_kit.gd`.
+   - **Pierre faite le 29/11/2026** (20 générations) : cadre en vieille pierre moussue et carte, mêmes pièces dérivées.
+   - **Étapes 4 et 5 faites le 29/11/2026 (0.77)**, autrement que prévu : pas de thème Godot à part, les fonctions
+     communes (`_kit_panel`, `_kit_tall`, `styles["box"]`, `_shop_skin`) donnent les pièces du kit, et les rectangles
+     plats restants ont été remplacés un par un. Tous les écrans revus (`--tour73=ui`, `--tour77=stone`).
 3. **Découpe** : les pièces validées sont découpées et retouchées pour que les bords se répètent sans couture.
    Ça ne coûte aucune génération.
 4. **Thème Godot** : un fichier `scripts/ui_theme.gd` construit le thème. Un écran d'essai montre toutes les

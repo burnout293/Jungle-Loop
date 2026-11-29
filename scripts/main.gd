@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.76.0"
+const VERSION := "0.77.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -17,6 +17,7 @@ const BOX_HI := Color("#3b4670")
 const GOLD := Color("#ffd35c")
 const RELIC := Color("#5cf2e0")
 const LEAF := Color("#6cc22e")
+const PIF_C := Color("#c3a6ff")                 # (0.77) P.I.F.'s name in a talk
 
 const DEATHS := ["Ficelé comme un rôti…", "Direction : la broche.", "Retour au temple !", "Presque. Enfin… non.",
 	"La jungle : 1 — Toi : 0", "Ça piquait, hein ?", "Encore ! Encore !", "Les pygmées te ramènent."]
@@ -229,6 +230,7 @@ func _ready() -> void:
 		var bench = load("res://scripts/bench.gd").new()
 		bench.main = self
 		add_child(bench)
+	get_tree().node_added.connect(_on_node_added)    # (0.77) the frames' gems
 	_load.call_deferred()
 
 func _load() -> void:
@@ -255,7 +257,10 @@ func _load() -> void:
 	if adopted_note != "":
 		_menu_note.call_deferred(adopted_note)
 	print("Jungle Loop %s : prêt en %d ms (dont images %d ms)" % [VERSION, Time.get_ticks_msec() - t0, t_art])
-	go("menu")
+	if _prologue_due():                              # (0.77) the very first launch: the prologue, then Histoire
+		_prologue()
+	else:
+		go("menu")
 	_js("window.jlReady && window.jlReady()")    # 0.50: the page's loading chase runs off (html/shell.src.html)
 	_refresh_board()
 	_check_friend_link.call_deferred()
@@ -464,6 +469,7 @@ const KIT_CAP := {30: 27, 38: 33, 50: 43, 58: 43}                  # buttons: th
 const WOOD_CAP := {30: 30, 38: 34, 50: 40, 58: 40}                 # 0.50: the wood ones (tools/make_wood_ui.py)
 const KIT_FRAME := [16, 15, 21, 13]                          # panels: the stone frame left, right, top, bottom
 const KIT_BAR := {8: [12, 13, 2, 6, 8, 9], 12: [15, 17, 4, 8, 12, 10]}   # ends l/r, trough rows, fill insets l/r
+const BOX_PAD := [-1, -1, -1, -1]                            # (0.77) a card's room inside, past its 6-pixel rim
 
 func _kit(name: String) -> Texture2D:
 	var dir = "wood/" if _wood_ui() and (name.begins_with("btn-") or name.begins_with("sq-")) else ""
@@ -502,13 +508,27 @@ func _kit_box(name: String, slice: Array, pad: Array, mod: Color = Color.WHITE) 
 	sb.modulate_color = mod
 	return sb
 
-## A panel of a fixed size (pane-left 262 x 204...): the room inside is what the frame leaves.
-func _kit_panel(name: String, more: float = 0.0) -> StyleBoxTexture:
-	return _kit_box(name, [0, 0, 0, 0], [KIT_FRAME[0] + 2 + more, KIT_FRAME[1] + 2 + more, KIT_FRAME[2] + 1 + more, KIT_FRAME[3] + 1])
+## A panel of a fixed size (pane-left 262 x 204...): the room inside is what the frame leaves. (0.77: the kit's
+## frame, cut in 9, at any size; the old pictures' names kept for where they were used, the room inside the same.)
+func _kit_panel(_name: String, more: float = 0.0) -> StyleBoxTexture:
+	return UiKit.frame(U, [0 + more, -1 + more, -5 + more, -4])
 
 ## A panel of a fixed width whose height follows its text (intro-pane 361, menu-info 300).
-func _kit_tall(name: String) -> StyleBoxTexture:
-	return _kit_box(name, [0, 0, 51, 55], [KIT_FRAME[0] + 6, KIT_FRAME[1] + 6, KIT_FRAME[2] + 4, KIT_FRAME[3] + 4])
+func _kit_tall(_name: String) -> StyleBoxTexture:
+	return UiKit.frame(U, [4, 3, -2, -1])
+
+## (0.77) Every panel shown whose box is the kit's frame gets its gem on its moss (once), wherever it is built.
+func _on_node_added(n: Node) -> void:
+	if n is PanelContainer:
+		_gem_on.call_deferred(n)
+
+func _gem_on(n: PanelContainer) -> void:
+	if not is_instance_valid(n) or n.has_meta("gem_on"):
+		return
+	var sb = n.get_theme_stylebox("panel")
+	if sb != null and sb.has_meta("gem"):
+		n.set_meta("gem_on", true)
+		UiKit.gem(n, U)
 
 ## A square button of the kit at its exact size (36 or 28): `icon_name` gem, gear, play, close, check, blank.
 func _kit_square(b: Button, icon_name: String, size: int) -> void:
@@ -523,14 +543,10 @@ func _kit_square(b: Button, icon_name: String, size: int) -> void:
 ## The shop's buttons (assets/img/ui-v2/shop, made at their boxes' exact sizes: Retour 54 x 36, the
 ## families' tabs 54 x 64, the items' rows 236 x 30), one picture per state, shown whole. The one chosen
 ## (a tab, a row) keeps its "selected" picture whatever the pointer does. `pad`: the room inside the stone.
-const SHOP_PAD := {"back": [8, 7, 8, 9], "tab": [8, 7, 8, 9], "item": [0, 0, 0, 0]}
+const SHOP_PAD := {"back": [-1, -1, 0, -1], "tab": [-1, -1, 0, -2], "item": [-2, -2, -3, -4]}   # (0.77: past the tab's rim)
 
 func _shop_skin(b: Button, kind: String, sel: bool) -> void:
-	var press = "pressed" if kind == "back" else "selected"
-	var pics = {"normal": press if sel else "normal", "hover": press if sel else "hover", "pressed": press, "disabled": "normal"}
-	for st in pics:
-		b.add_theme_stylebox_override(st, _kit_box("shop/%s-%s" % [kind, pics[st]], [0, 0, 0, 0], SHOP_PAD[kind]))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	UiKit.button_looks(b, "tab", U, sel, SHOP_PAD[kind])   # (0.77) the kit's tab: raised, gold-rimmed when chosen
 	b.add_theme_font_override("font", bold)
 	var colour = GOLD if sel else (INK if kind == "back" else DIM)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
@@ -567,6 +583,7 @@ func _styles() -> void:
 	# "gold" / "on": the kit has no gold or green). The text lies between the ends, as on the web.
 	# "play": Jouer, a gold frame and taller; "go" / "stop": a green or red-orange plate (Reprendre,
 	# Abandonner); "dark": a slate one in the shade (Histoire). Made by tools/make_ui_colours.py.
+	UiKit.use("wood" if _wood_ui() else "stone")    # (0.77) the interface kit: wood, or the stone skin
 	for spec in [["", 38, ""], ["big", 50, ""], ["small", 30, ""], ["gold", 38, ""], ["small gold", 30, ""],
 			["play", 58, "-gold"], ["go", 50, "-green"], ["stop", 38, "-red"], ["dark", 50, ""]]:
 		var h: int = spec[1]
@@ -586,12 +603,13 @@ func _styles() -> void:
 			"h": h,
 			"cap": cap,
 		}
-	styles["box"] = _flat(BOX)
-	styles["box-sel"] = _flat(Color("#2c3558"), GOLD)
-	styles["box-down"] = _down(_flat(BOX.darkened(0.1)))
-	styles["box-sel-down"] = _down(_flat(Color("#2c3558").darkened(0.1), GOLD))
-	styles["pane"] = _flat(Color(24 / 255.0, 30 / 255.0, 54 / 255.0, 0.96))
-	styles["pane"].set_content_margin_all(a(9))
+	# (0.77) the kit's surfaces (scripts/ui_kit.gd): a card (a box, a row, a seat), the chosen one gold-rimmed;
+	# the room inside as the old flat boxes left it (4 art pixels), over the card's own rim
+	styles["box"] = UiKit.box("card", U, BOX_PAD)
+	styles["box-sel"] = UiKit.box("card-sel", U, BOX_PAD)
+	styles["box-down"] = _down(UiKit.box("card", U, BOX_PAD))
+	styles["box-sel-down"] = _down(UiKit.box("card-sel", U, BOX_PAD))
+	styles["pane"] = UiKit.frame(U, [-6, -6, -14, -7])
 
 # ---------- widgets ----------
 
@@ -1520,6 +1538,8 @@ func _build_menu() -> void:
 ## (0.68) The home screen's corner panels: their own plaque at its exact size (tools/make_home_panels.py), the
 ## content inside its frame; without the picture, the plain box.
 func _home_panel(width: int) -> StyleBox:
+	if not _wood_ui():                               # (0.77) the stone skin: a card of its stone (the plaque is wood)
+		return UiKit.box("card", U, [2, 2, -3, -3])
 	var tex = icon("ui-v2/wood/panel-%d" % width)
 	if tex == null:
 		return styles["box"]
@@ -1565,13 +1585,7 @@ func _home_square(kit: String, ico: String, ico_w: float, caption: String, fn: C
 ## A gold dot over a home square's corner: "!" or a count.
 func _home_dot(b: Button, text: String, x: float) -> PanelContainer:
 	var dot = PanelContainer.new()
-	var sb = _flat(GOLD, LINE, 1.0)
-	sb.set_corner_radius_all(roundi(a(8)))
-	sb.content_margin_left = a(3)
-	sb.content_margin_right = a(3)
-	sb.content_margin_top = 0
-	sb.content_margin_bottom = 0
-	dot.add_theme_stylebox_override("panel", sb)
+	dot.add_theme_stylebox_override("panel", UiKit.box("tag-gold", U, [-2, -2, -5, -5]))   # (0.77) the kit's gold tag
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l = _label(text, ts("s") if text != "!" else ts("m"), LINE, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1955,12 +1969,7 @@ func _skill_slot(n: int) -> void:
 ## (0.74) A key's name in a HUD button's corner (a computer: « Compétence n »).
 func _key_hint(b: Button) -> Label:
 	var l = _label("", ts("s"), GOLD, 1)
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.08, 0.85)
-	sb.set_corner_radius_all(roundi(a(2)))
-	sb.content_margin_left = a(2)
-	sb.content_margin_right = a(2)
-	l.add_theme_stylebox_override("normal", sb)
+	l.add_theme_stylebox_override("normal", UiKit.box("inset", U, [-4, -4, -6, -6]))   # (0.77) the kit's inset
 	l.position = Vector2(a(2), a(2))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.visible = false
@@ -2045,11 +2054,8 @@ func _quest_cards(holder: VBoxContainer) -> void:
 		pb.pressed.connect(func() -> void:
 			Audio.sfx("click")
 			_quest_skip(q))
-		for st_ in ["normal", "hover", "pressed"]:
-			var sbp = _flat(GOLD if st_ != "hover" else Color("#ffe58a"), LINE, 1.0)
-			sbp.set_corner_radius_all(roundi(a(3)))
-			sbp.set_content_margin_all(0)
-			pb.add_theme_stylebox_override(st_, sbp)
+		for st_ in ["normal", "hover", "pressed"]:     # (0.77) the kit's gold tag
+			pb.add_theme_stylebox_override(st_, UiKit.lit("tag-gold", U, [-1, -1, -5, -5], Color(1.18, 1.18, 1.18) if st_ == "hover" else Color.WHITE))
 		pb.add_theme_font_override("font", bold)
 		pb.add_theme_font_size_override("font_size", ts("s"))
 		for fc in ["font_color", "font_hover_color", "font_pressed_color"]:
@@ -2486,6 +2492,178 @@ func _card_swap(holder: VBoxContainer, card: PanelContainer, nq) -> void:
 	tw.tween_property(fresh_card, "modulate:a", 1.0, 0.35)
 	Audio.sfx("click")
 
+## (0.77) Who speaks, in his colour: Pépito green, P.I.F. lavender, the guards turquoise.
+func _who_colour(who_: String) -> Color:
+	var up_ = who_.to_upper()
+	if up_.begins_with("PÉPITO"):
+		return LEAF
+	if up_.begins_with("P.I.F"):
+		return PIF_C
+	return RELIC
+
+# ---------- (0.77) the prologue: the very first launch, on black (reglages/dialogues.txt « prologue ») ----------
+# Pépito and P.I.F. whisper as they steal the relic, the sacred gong goes off, the guards shout; then the
+# black fades onto Histoire, the temple's talk, the blast: the home screen is seen only after that first run.
+
+var prolog: CanvasLayer = null
+var prolog_i := -1
+var prolog_loud := false             # after the noise: nobody whispers any more
+var prolog_tw: Tween = null
+
+func _prologue_due() -> bool:
+	if save["seenIntro"] or int(save["loops"]) > 0 or Game.PROLOGUE.is_empty():
+		return false
+	return not testing or "--prologue" in OS.get_cmdline_user_args()
+
+func _prologue() -> void:
+	state = "prologue"
+	show_screen("none")
+	Audio.music("")
+	prolog = CanvasLayer.new()
+	prolog.layer = 45
+	add_child(prolog)
+	var root = Control.new()
+	root.size = Vector2(W, H)
+	root.theme = ui.theme
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_prologue_next())
+	prolog.add_child(root)
+	var bg = ColorRect.new()
+	bg.color = Color.BLACK
+	bg.size = Vector2(W, H)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bg)
+	var eye = TextureRect.new()                      # P.I.F.'s screen-eye, a faint cyan glow in the dark while he speaks
+	var grad = GradientTexture2D.new()
+	grad.fill = GradientTexture2D.FILL_RADIAL
+	grad.fill_from = Vector2(0.5, 0.5)
+	grad.fill_to = Vector2(1.0, 0.5)
+	grad.width = 128
+	grad.height = 128
+	var gr = Gradient.new()
+	gr.set_color(0, Color(0.36, 0.95, 1.0, 0.55))
+	gr.set_color(1, Color(0.36, 0.95, 1.0, 0.0))
+	grad.gradient = gr
+	eye.texture = grad
+	eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	eye.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_place(eye, 569 / 2.0 + 70, 70, 34, 34)
+	eye.modulate.a = 0
+	root.add_child(eye)
+	w["pro-eye"] = eye
+	var col = _vbox(6)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_place(col, 60, 110, 449, 110)
+	var who = _label("", ts("s"), RELIC, 0)
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(who)
+	w["pro-who"] = who
+	var said = _plain(_label("", ts("l"), INK, 0), "l")
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.custom_minimum_size.x = a(449)
+	col.add_child(said)
+	w["pro-said"] = said
+	root.add_child(col)
+	var boom = _label("", ts("huge"), GOLD, 3)      # the noise, big and shaking
+	boom.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boom.label_settings.outline_size = roundi(a(3))
+	boom.label_settings.outline_color = Color("#5a2a08")
+	_place(boom, 0, 120, 569, 70)
+	boom.pivot_offset = Vector2(W / 2, a(35))
+	boom.visible = false
+	root.add_child(boom)
+	w["pro-boom"] = boom
+	var more = _label("Touche pour continuer", ts("s"), DIM, 0)
+	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(more, 0, 320 - 34, 569, 14)
+	more.modulate.a = 0
+	root.add_child(more)
+	w["pro-more"] = more
+	var skip = _button("Passer", "small", _prologue_end)
+	_place(skip, 569 - M - 84, M, 84, 30)
+	root.add_child(skip)
+	prolog_i = -1
+	prolog_loud = false
+	_prologue_next()
+
+## A touch, a click, the jump key: the line typed out at once, or the next one; after the last, the game.
+func _prologue_next() -> void:
+	if prolog == null:
+		return
+	var said: Label = w["pro-said"]
+	if prolog_tw != null and prolog_tw.is_running():
+		prolog_tw.kill()
+		said.visible_ratio = 1.0
+		w["pro-more"].modulate.a = 1.0
+		return
+	prolog_i += 1
+	if prolog_i >= Game.PROLOGUE.size():
+		_prologue_end()
+		return
+	var line: String = Game.PROLOGUE[prolog_i]
+	var who_ = line.get_slice("|", 0).strip_edges()
+	var text = line.substr(line.find("|") + 1)
+	var boom: Label = w["pro-boom"]
+	w["pro-more"].modulate.a = 0
+	if who_.to_upper() == "BRUIT":                   # the gong: big, the screen shaking, everybody loud after it
+		prolog_loud = true
+		w["pro-who"].text = ""
+		said.text = ""
+		boom.text = text
+		boom.visible = true
+		boom.scale = Vector2(1.6, 1.6)
+		boom.modulate.a = 1.0
+		Audio.sfx("gong")
+		var root: Control = boom.get_parent()
+		prolog_tw = create_tween()
+		prolog_tw.tween_property(boom, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		for k in 8:
+			prolog_tw.tween_property(root, "position", Vector2(a(4) * (1 if k % 2 == 0 else -1) * (1.0 - k / 8.0), 0), 0.05)
+		prolog_tw.tween_property(root, "position", Vector2.ZERO, 0.05)
+		prolog_tw.tween_callback(func() -> void: w["pro-more"].modulate.a = 1.0)
+		return
+	boom.visible = false
+	var loud = prolog_loud and text == text.to_upper() and text.length() > 3
+	w["pro-who"].text = who_.to_upper() + ("" if prolog_loud else "  ·  CHUCHOTE")
+	w["pro-who"].label_settings.font_color = _who_colour(who_)
+	said.text = text
+	said.label_settings.font_color = INK if prolog_loud else INK.darkened(0.22)
+	said.label_settings.font_size = tp("xl") if loud else tp("l")
+	said.visible_ratio = 0.0
+	var eye: TextureRect = w["pro-eye"]
+	var pif_talks = who_.to_upper().begins_with("P.I.F")
+	create_tween().tween_property(eye, "modulate:a", 1.0 if pif_talks else 0.25 * float(eye.modulate.a > 0.1), 0.3)
+	if pif_talks:
+		Audio.sfx("lasertick", 1.6)                   # his little electronic blip as he speaks (no voice)
+	prolog_tw = create_tween()
+	prolog_tw.tween_property(said, "visible_ratio", 1.0, maxf(0.3, text.length() / (30.0 if not prolog_loud else 45.0)))
+	prolog_tw.tween_callback(func() -> void: w["pro-more"].modulate.a = 1.0)
+
+## The black fades onto Histoire: the first run starts at once (the temple's talk, the blast), no home screen.
+func _prologue_end() -> void:
+	if prolog == null:
+		return
+	if prolog_tw != null:
+		prolog_tw.kill()
+	var layer = prolog
+	prolog = null
+	var root: Control = layer.get_child(0)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE  # the fade lets the touches through to the game
+	for ch in root.find_children("*", "Control", true, false):
+		(ch as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	save["seenIntro"] = true                         # (the old « La relique » window is not shown after it)
+	save["mode"] = "story"
+	SaveData.store(save)
+	state = "menu"
+	go("play")
+	var tw = create_tween()
+	tw.tween_interval(0.15)
+	tw.tween_property(root, "modulate:a", 0.0, 1.2)
+	tw.tween_callback(layer.queue_free)
+
 func _build_intro() -> void:
 	var s = _screen("intro", true)
 	var p = PanelContainer.new()
@@ -2547,12 +2725,7 @@ func _build_shop() -> void:
 	w["shop-scroll"] = scroll
 	for bg_spec in [["skin-cats-bg", 63, 27, 90, 288], ["skin-grid-bg", 151, 27, 154, 288]]:   # (0.73) their backgrounds
 		var bgp = Panel.new()
-		var bsb = StyleBoxFlat.new()
-		bsb.bg_color = Color(14 / 255.0, 20 / 255.0, 22 / 255.0, 0.9)
-		bsb.border_color = Color("#2b3b2f")
-		bsb.set_border_width_all(roundi(a(1.5)))
-		bsb.set_corner_radius_all(roundi(a(5)))
-		bgp.add_theme_stylebox_override("panel", bsb)
+		bgp.add_theme_stylebox_override("panel", UiKit.box("inset", U))   # (0.77) the kit's inset
 		bgp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_place(bgp, bg_spec[1], bg_spec[2], bg_spec[3], bg_spec[4])
 		bgp.visible = false
@@ -2590,11 +2763,7 @@ func _build_shop() -> void:
 	pc.add_child(head)
 	# the animated preview: a tiny real run, drawn by a second renderer into its own picture
 	var frame = PanelContainer.new()
-	var fs = StyleBoxFlat.new()
-	fs.bg_color = Color("#0a0f14")
-	fs.border_color = LINE
-	fs.set_border_width_all(roundi(a(1.5)))
-	frame.add_theme_stylebox_override("panel", fs)
+	frame.add_theme_stylebox_override("panel", UiKit.box("inset", U, [-4, -4, -4, -4]))   # (0.77) the kit's inset
 	var view = TextureRect.new()
 	view.texture = demo_vp.get_texture()
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -2836,12 +3005,7 @@ func _paint_side_tabs(specs: Array, prefix: String, sel: String) -> void:
 ## its level (before: a saddle and a magnet per mount, three times the same two icons).
 func _kit_mount(mk: String, ups: Array) -> Control:
 	var cell = PanelContainer.new()
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.06)
-	sb.set_corner_radius_all(roundi(a(2)))
-	sb.content_margin_left = a(1)
-	sb.content_margin_right = a(1)
-	cell.add_theme_stylebox_override("panel", sb)
+	cell.add_theme_stylebox_override("panel", UiKit.box("inset", U, [-5, -5, -6, -6]))   # (0.77) the kit's inset
 	var row = _hbox(1)
 	var tips: Array = []
 	var im = _thumb_src("mount-" + mk, int(Art.meta["mounts"][mk]["frames"]), []) if Art.meta.has("mounts") and Art.meta["mounts"].has(mk) else null
@@ -2864,16 +3028,7 @@ func _kit_mount(mk: String, ups: Array) -> Control:
 
 ## (0.74) A key drawn as a keycap: dark, a light rim and a thicker bottom edge; gold while it waits for a key.
 func _keycap(b: Button, waiting: bool) -> void:
-	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var sb = StyleBoxFlat.new()
-		sb.bg_color = Color("#3a2f12") if waiting else (Color("#2a3a33") if st == "hover" else Color("#1d2824"))
-		sb.border_color = GOLD if waiting else Color("#8fa898")
-		sb.set_border_width_all(roundi(a(1)))
-		sb.border_width_bottom = roundi(a(2.5))
-		sb.set_corner_radius_all(roundi(a(3)))
-		sb.content_margin_left = a(2)
-		sb.content_margin_right = a(2)
-		b.add_theme_stylebox_override(st, sb)
+	UiKit.button_looks(b, "tab", U, waiting, [-4, -4, -4, -6])   # (0.77) the kit's tab, gold-rimmed while it waits
 	b.add_theme_color_override("font_color", GOLD if waiting else INK)
 	b.add_theme_color_override("font_hover_color", GOLD if waiting else Color.WHITE)
 	var fs = ts("s")
@@ -4084,15 +4239,7 @@ func _skin_cat_button(text: String, sel: bool, head: bool, fresh: bool, fn: Call
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(a(84), a(20 if head else 22))
 	if head:                                         # (0.73) a family: a framed title, gold when open
-		for st in ["normal", "hover", "pressed", "disabled"]:
-			var e = StyleBoxFlat.new()
-			e.bg_color = Color("#2a2418") if sel else (Color("#1f2a26") if st == "hover" else Color("#18211e"))
-			e.border_color = GOLD.darkened(0.25) if sel else Color("#3b5345")
-			e.set_border_width_all(roundi(a(1.5)))
-			e.set_corner_radius_all(roundi(a(3)))
-			e.content_margin_left = a(6)
-			b.add_theme_stylebox_override(st, e)
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		UiKit.button_looks(b, "card", U, sel, [0, -2, -5, -5])   # (0.77) the kit's card, the open one gold-rimmed
 		b.add_theme_font_override("font", bold)
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 			b.add_theme_color_override(k, GOLD if sel else DIM)
@@ -4126,23 +4273,12 @@ func _skin_tile(pic: Texture2D, name: String, edge: String, sel: bool, on: bool,
 	var col = Color(edge) if edge != "" else Color("#5b6b5e")
 	if on:
 		col = RELIC
+	var piece = "card-sel" if sel else ("inset-on" if on else ("card" if have else "inset"))   # (0.77) the kit's
+	var tint = Color.WHITE.lerp(col, 0.3) if edge != "" and not on and not sel else Color.WHITE  # pieces; rarity a tint
 	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb = StyleBoxFlat.new()
-		var bg = Color("#1b2622") if have else Color("#11161a")
-		if on:
-			bg = Color("#16343a")
-		if sel:
-			bg = bg.lightened(0.12)
-		elif st == "hover":
-			bg = bg.lightened(0.06)
-		sb.bg_color = bg
-		sb.border_color = col if not have or on or not sel else col
-		sb.set_border_width_all(roundi(a(2.5 if (sel or on) else 1.5)))
-		sb.set_corner_radius_all(roundi(a(3)))
-		if sel:                                      # picked: a gold ring round it, its own edge kept inside
-			sb.shadow_color = GOLD
-			sb.shadow_size = roundi(a(2))
-		b.add_theme_stylebox_override(st, sb)
+		var m = tint * (Color(1.12, 1.12, 1.12) if st == "hover" and not sel else Color.WHITE)
+		m.a = 1.0
+		b.add_theme_stylebox_override(st, UiKit.lit(piece, U, [-6, -6, -6, -6], m))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var r = TextureRect.new()
 	r.texture = pic
@@ -4483,7 +4619,7 @@ func _treasure_fill() -> void:
 		ub.pivot_offset = ub.size / 2
 		var pick = rk == urn_pick
 		w["tr-n-" + rk].text = ("× %d" % n) if n > 0 else "—"
-		ub.add_theme_stylebox_override("normal", _flat(Color(1, 0.83, 0.36, 0.18), GOLD, 2.0) if pick else StyleBoxEmpty.new())
+		ub.add_theme_stylebox_override("normal", UiKit.box("card-sel", U, [-6, -6, -6, -6]) if pick else StyleBoxEmpty.new())   # (0.77)
 		ub.add_theme_stylebox_override("hover", ub.get_theme_stylebox("normal"))
 		ub.add_theme_stylebox_override("pressed", ub.get_theme_stylebox("normal"))
 	w["tr-count"].text = ("Urne %s choisie" % Treasure.NAMES[urn_pick].to_lower()) if urn_pick != "" else "Aucune urne : gagne des niveaux !"
@@ -4960,15 +5096,7 @@ func _row(tex: Texture2D, name: String, right: Control, sel: bool, gate: int, fn
 ## The blue ribbon across a locked row, tilted, at its right end: « NIV. 3 ».
 func _ribbon(text: String) -> Control:
 	var p = PanelContainer.new()
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color("#2f6fe0")
-	sb.border_color = LINE
-	sb.set_border_width_all(roundi(a(1.5)))
-	sb.content_margin_left = a(8)
-	sb.content_margin_right = a(8)
-	sb.content_margin_top = a(1)
-	sb.content_margin_bottom = a(1)
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", UiKit.box("tag-blue", U, [3, 3, -4, -4]))   # (0.77) the kit's blue tag
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l = _label(text, ts("s"), Color.WHITE, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -5288,9 +5416,9 @@ func _field(hint_: String, length: int, ask: String, done: Callable) -> LineEdit
 	f.add_theme_font_size_override("font_size", tp("m"))
 	f.add_theme_color_override("font_color", INK)
 	f.add_theme_color_override("font_placeholder_color", Color(1, 1, 1, 0.35))
-	var sb = _flat(Color("#141a30"), LINE)
+	var sb = UiKit.box("inset", U, [-2, -2, -3, -3])       # (0.77) the kit's inset, turquoise while typing
 	f.add_theme_stylebox_override("normal", sb)
-	f.add_theme_stylebox_override("focus", _flat(Color("#141a30"), GOLD))
+	f.add_theme_stylebox_override("focus", UiKit.box("inset-on", U, [-2, -2, -3, -3]))
 	f.add_theme_stylebox_override("read_only", sb)
 	f.add_theme_color_override("font_uneditable_color", INK)
 	var on_enter = func(_t: String) -> void:
@@ -6326,11 +6454,8 @@ func _build_race() -> void:
 		kx.pressed.connect(func() -> void:
 			Audio.sfx("click")
 			_race_seat_out(seat_i))
-		for st_ in ["normal", "hover", "pressed", "disabled"]:
-			var sbx = _flat(Color("#a8323a") if st_ != "hover" else Color("#d04450"), LINE, 1.0)
-			sbx.set_corner_radius_all(roundi(a(3)))
-			sbx.set_content_margin_all(0)
-			kx.add_theme_stylebox_override(st_, sbx)
+		for st_ in ["normal", "hover", "pressed", "disabled"]:   # (0.77) the kit's red tag
+			kx.add_theme_stylebox_override(st_, UiKit.lit("tag-red", U, [-5, -5, -5, -5], Color(1.2, 1.2, 1.2) if st_ == "hover" else Color.WHITE))
 		kx.add_theme_font_override("font", bold)
 		kx.add_theme_color_override("font_color", Color.WHITE)
 		kx.custom_minimum_size = Vector2(a(16), a(16))
@@ -7984,7 +8109,7 @@ func hud() -> void:
 				w["say-text"].text = run.saying
 				var who_ = run.who.to_upper() if run.who != "" else "LES GARDES"
 				w["say-who"].text = who_
-				w["say-who"].label_settings.font_color = LEAF if who_.begins_with("PÉPITO") else RELIC
+				w["say-who"].label_settings.font_color = _who_colour(who_)
 			w["say-text"].visible_characters = int(run.say_age * Game.SAY_RATE)
 			var said = run.say_age * Game.SAY_RATE >= run.saying.length()
 			w["say-more"].modulate.a = (0.6 + 0.4 * sin(time * 5)) if Game.say_by_touch(run) and said else 0.0
@@ -8117,6 +8242,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if k.echo:
 			return
+		if state == "prologue":                      # (0.77) any key: the next line; Échap: straight to the game
+			if Keys.code_of(k) == KEY_ESCAPE:
+				_prologue_end()
+			else:
+				_prologue_next()
+			get_viewport().set_input_as_handled()
+			return
 		if jump_key:
 			if state == "play":
 				press()
@@ -8218,6 +8350,8 @@ func _go_back() -> void:
 			_race_quit()
 		"loading", "intro":
 			pass
+		"prologue":
+			_prologue_end()
 		_:
 			go("menu")
 

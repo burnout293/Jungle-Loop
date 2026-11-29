@@ -606,6 +606,28 @@ func _tour73() -> void:
 				for k in 30:
 					steps73.append([2.0 + k * 6.0, "shot", "73-v-%02d" % k])
 				steps73.append([184.0, "quit", ""])
+			"77prologue":                            # (0.77) the first launch: the prologue on black, then Histoire
+				steps73 = [[0.5, "prologue", ""]]
+				var at = 0.6
+				for k in Game.PROLOGUE.size():
+					steps73.append([at + 3.0, "shot", "77-pro-%02d" % k])
+					steps73.append([at + 3.1, "pronext", ""])
+					at += 3.2
+				steps73.append([at + 0.3, "shot", "77-pro-fade"])
+				steps73.append([at + 0.4, "mortal", ""])
+				steps73.append([at + 1.8, "shot", "77-pro-temple-00"])
+				for k in 10:                         # (a touch first ends the line being typed, then the next one)
+					steps73.append([at + 2.0 + k * 1.4, "talknext", ""])
+					steps73.append([at + 2.1 + k * 1.4, "talknext", ""])
+					steps73.append([at + 3.2 + k * 1.4, "shot", "77-pro-temple-%02d" % (k + 1)])
+				at += 3.4 + 10 * 1.4
+				for k in 8:
+					steps73.append([at + k * 0.6, "shot", "77-pro-run-%02d" % k])
+				steps73.append([at + 5.0, "quit", ""])
+			"77stone":                               # (0.77) the stone skin worn: the whole kit in old mossy stone
+				steps73 = [[0.5, "setup", ""], [0.6, "stone", ""], [1.6, "shot", "77-stone-accueil"], [1.7, "go", "settings"],
+					[2.6, "shot", "77-stone-reglages"], [2.7, "shop", "up"], [3.6, "shot", "77-stone-equip"], [3.7, "go", "menu"],
+					[4.2, "kitdemo", ""], [5.2, "shot", "77-stone-kit"], [5.3, "quit", ""]]
 			"77kit":                                 # (0.77) the interface kit: a fake screen of its pieces
 				steps73 = [[0.5, "setup", ""], [0.8, "kitdemo", ""], [2.0, "shot", "77-kit"], [2.1, "quit", ""]]
 			"75urns":                                # (0.76) back home with urns won: « Urne gagnée ! », each with why
@@ -742,6 +764,15 @@ func _tour73() -> void:
 				main.race_seen = true
 				rc.kit = {}
 			"raceopt": main._race_options()
+			"prologue":                               # (0.77) the first launch's prologue, as if never played
+				main.save["seenIntro"] = false
+				main.save["loops"] = 0
+				main._prologue()
+			"pronext": main._prologue_next()
+			"talknext": main.press()
+			"stone":                                  # (0.77) the skin « Pierre du temple » worn: everything built again
+				main.save["skins"]["worn"]["buttons"] = "buttons-stone"
+				main._rebuild()
 			"kitdemo":
 				main.show_screen("none")
 				main._kit_demo()

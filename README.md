@@ -105,6 +105,24 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.77.0
+
+Ses demandes du 29/11 : brancher le kit, le kit en vieille pierre moussue, P.I.F., le prologue.
+`bench.gd --tour73=ui` (tous les écrans), `--tour77=stone` (le skin de pierre porté), `--tour77=prologue` (le prologue,
+le dialogue du temple, la course), `--tour77=kit` (l'écran d'essai du kit).
+
+- **Kit branché** (`scripts/ui_kit.gd`) : `_kit_panel` et `_kit_tall` donnent le cadre découpé (`UiKit.frame`) ; sa
+  gemme est posée par `_on_node_added` / `_gem_on` sur tout `PanelContainer` dont le style porte la méta `gem` ;
+  `styles["box"]` est la carte (`BOX_PAD`) ; `_shop_skin` l'onglet ; les anciens rectangles plats (champs, étiquettes,
+  touches, cases des Skins, cellules de monture...) passent aux pièces du kit. Restent à part : les coins de
+  l'accueil (`_home_panel`, déjà en bois), la photo de fin.
+- **Pierre** (`UiKit.use`, `tools/make_ui_kit.py` : `derive(mat)`, `_fill_hole`, `_stone_gem`) : PixelLab (cadre,
+  carte), `assets/src/ui-kit/stone` ; porté avec le skin « Pierre du temple » (`_wood_ui`).
+- **P.I.F.** (`render._draw_pif`, `PIF_AT`, `assets/img/pif.png`) : dessiné derrière l'épaule de Pépito, en retard
+  sur lui, qui flotte ; les 9 propositions dans `assets/src/pif` (C1 posé à titre provisoire).
+- **Prologue** (`_prologue_due`, `_prologue`, `_prologue_next`, `_prologue_end`, `Game.PROLOGUE`, son « gong ») :
+  au tout premier lancement (`seenIntro` faux, aucune course), lu dans `dialogues.txt` (« prologue »).
+
 ## 0.76.0
 
 Ses retours sur la 0.75 : `bench.gd --tour75=kit` (le salon, Options vu par l'hôte puis par un invité),

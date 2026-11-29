@@ -1509,6 +1509,9 @@ static var TALKS: Array = []
 
 static var TURN_CUE := false        # a line says « DEMI-TOUR »: the guards turn back there (else at the first line on the way)
 
+## (0.77) The prologue (« prologue » in dialogues.txt): the very first launch, on black, « who|text » each.
+static var PROLOGUE: Array = []
+
 ## Reads reglages/dialogues.txt: « départ | who | a line » or « 1000 | who | a line » (who may be left out),
 ## one line said per row, in order; rows with the same place make one talk. A line is kept as « who|text ».
 ## 0.49: the place may be followed by the attempt (« départ 3 ») and a piece of the relic held (« départ jade 2 »):
@@ -1516,6 +1519,7 @@ static var TURN_CUE := false        # a line says « DEMI-TOUR »: the guards tu
 static func set_talks(text: String) -> void:
 	TALKS = []
 	TURN_CUE = false
+	PROLOGUE = []
 	for raw in text.split("\n"):
 		var line: String = raw.split("#")[0].strip_edges()
 		var cols = line.split("|")
@@ -1533,6 +1537,9 @@ static func set_talks(text: String) -> void:
 		if words.is_empty():
 			continue
 		var place: String = words[0]
+		if place == "prologue":                      # (0.77) the first launch, on black: its own list
+			PROLOGUE.append(said)
+			continue
 		var at = -1.0 if place in ["depart", "départ", "temple"] else (float(place) if place.is_valid_float() else NAN)
 		if place == "falaise":                       # (0.54) before the cliff, after Vorace
 			at = CLIFF_TALK

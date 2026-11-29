@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Accueil : tes boutons à gauche, tes défis affichés, « Passer » en clair.
-Affrontement : mises selon ton argent, Options, Expulser et Renvoyer.
-Urnes : une fenêtre te dit d'où vient chaque urne gagnée.
-Forêt : une grande cascade, avec ses perroquets et ses toucans.
+P.I.F. arrive : l'acolyte de Pépito, une IA volante très pessimiste.
+Premier lancement : un prologue dans le noir, puis droit dans l'Histoire.
+Interface : cadres, cartes, onglets et champs en bois, partout pareils.
+Skin « Pierre du temple » : toute l'interface en vieille pierre moussue.

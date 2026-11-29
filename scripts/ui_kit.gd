@@ -19,6 +19,10 @@ static func _meta() -> Dictionary:
 		meta[mat] = d if d is Dictionary else {}
 	return meta[mat]
 
+## The material worn: "wood" (the default) or "stone" (the skin « Pierre du temple »); wood if it has no kit.
+static func use(m: String) -> void:
+	mat = m if FileAccess.file_exists(DIR + m + "/kit.json") else "wood"
+
 static func has(piece: String) -> bool:
 	return _meta().has(piece)
 
@@ -55,6 +59,19 @@ static func box(piece: String, k: float, pad: Array = [3, 3, 2, 2]) -> StyleBoxT
 	sb.content_margin_right = (m[1] + pad[1]) * k
 	sb.content_margin_top = (m[2] + pad[2]) * k
 	sb.content_margin_bottom = (m[3] + pad[3]) * k
+	return sb
+
+## A frame (a window, a panel): its gem is posed on its moss by whoever shows it (main.gd: every PanelContainer
+## whose panel says "gem"). `pad` [l, r, t, b]: the room inside, past its margins (art pixels, may be negative).
+static func frame(k: float, pad: Array = [0, 0, -4, -3]) -> StyleBoxTexture:
+	var sb = box("frame", k, pad)
+	sb.set_meta("gem", true)
+	return sb
+
+## A piece's box with its states drawn lighter (hover) or darker: the tags have no picture for them.
+static func lit(piece: String, k: float, pad: Array, mod: Color) -> StyleBoxTexture:
+	var sb = box(piece, k, pad)
+	sb.modulate_color = mod
 	return sb
 
 ## A tab or a card as a button's four looks: normal, hover, pressed (pushed down a pixel), disabled (greyed);

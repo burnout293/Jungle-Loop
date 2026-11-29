@@ -29,7 +29,15 @@ PIECES = {
         'tag-gold': ((5, 5, 5, 5), (6, 4)), 'tag-blue': ((5, 5, 5, 5), (6, 4)), 'tag-red': ((5, 5, 5, 5), (6, 4)),
     },
 }
+# (0.77) la vieille pierre moussue (le skin « Pierre du temple ») : les mêmes pièces, son cadre a ses propres marges
+PIECES['stone'] = dict(PIECES['wood'])
+PIECES['stone']['frame'] = ((16, 16, 28, 16), (8, 8))
+# l'éclairage tiré de la carte de chaque matière : carte (juste un peu plus claire que le fond d'un cadre), encart,
+# onglet, onglet survolé, onglet choisi
+CARD_K = {'wood': (0.6, 0.4, 0.68, 0.8, 0.86), 'stone': (0.56, 0.375, 0.63, 0.745, 0.8)}
+STONE_FILL = (39, 45, 64)          # le fond des cadres en pierre (celui des anciens panneaux en pierre)
 GOLD = (255, 211, 92)
+TAG_L = 1.6                        # les étiquettes : la luminosité de la carte reportée sur leur teinte
 TEAL = (126, 232, 255)
 
 
@@ -46,7 +54,7 @@ def _scale(im, k, hue=None):
                 continue
             if hue is not None:
                 l = (0.3 * r + 0.59 * g + 0.11 * b) / 255.0
-                r, g, b = (hue[0] * l * 1.6, hue[1] * l * 1.6, hue[2] * l * 1.6)
+                r, g, b = (hue[0] * l * TAG_L, hue[1] * l * TAG_L, hue[2] * l * TAG_L)
             px[x, y] = (min(255, int(r * k)), min(255, int(g * k)), min(255, int(b * k)), a)
     return out
 
@@ -79,31 +87,73 @@ def _thick(im, rows, k):
     return out
 
 
-def derive_wood():
-    """La carte (PixelLab, assets/src/ui-kit/wood/card-src.png) donne la carte, l'encart, l'onglet et les
-    étiquettes ; le bouton en bois donne la gemme posée sur les cadres."""
-    d = SRC / 'wood'
+def _fill_hole(im, col):
+    """Le creux transparent au milieu d'un cadre (PixelLab le laisse vide) rempli de la couleur col."""
+    from collections import deque
+    out = im.copy()
+    px = out.load()
+    w, h = out.size
+    start = (w // 2, h // 2)
+    if px[start][3] >= 128:
+        return out
+    seen = {start}
+    q = deque([start])
+    while q:
+        x, y = q.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (x + dx, y + dy)
+            if 0 <= n[0] < w and 0 <= n[1] < h and n not in seen and px[n][3] < 128:
+                seen.add(n)
+                q.append(n)
+    for n in seen:
+        px[n] = col + (255,)
+    return out
+
+
+def _stone_gem(gem):
+    """La gemme du bois, son socle de bois repeint en pierre (la turquoise gardée)."""
+    out = gem.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a == 0 or (b > r + 40 and g > r + 30):
+                continue
+            l = (0.3 * r + 0.59 * g + 0.11 * b) / 255.0
+            px[x, y] = (int(min(255, 120 * l * 1.9)), int(min(255, 134 * l * 1.9)), int(min(255, 150 * l * 1.9)), a)
+    return out
+
+
+def derive(mat):
+    """La carte (PixelLab, assets/src/ui-kit/<matière>/card-src.png) donne la carte, l'encart, l'onglet et les
+    étiquettes ; le bouton en bois donne la gemme posée sur les cadres (son socle repeint pour la pierre) ; le
+    cadre en pierre (frame-src.png) a son creux rempli."""
+    d = SRC / mat
     src = d / 'card-src.png'
     if not src.exists():
         return
+    if (d / 'frame-src.png').exists():
+        _fill_hole(Image.open(d / 'frame-src.png').convert('RGBA'), STONE_FILL).save(d / 'frame.png')
     base = Image.open(src).convert('RGBA')
     base = base.crop(base.getbbox())
-    card = _scale(base, 0.6)                                  # juste un peu plus claire que le fond d'un cadre
+    k, k_in, k_tab, k_hov, k_sel = CARD_K[mat]
+    card = _scale(base, k)                                    # juste un peu plus claire que le fond d'un cadre
     card.save(d / 'card.png')
     _rim(card, GOLD).save(d / 'card-sel.png')
-    inset = _scale(base, 0.4).transpose(Image.FLIP_TOP_BOTTOM)   # plus sombre, l'éclairage en bas : creusé
+    inset = _scale(base, k_in).transpose(Image.FLIP_TOP_BOTTOM)   # plus sombre, l'éclairage en bas : creusé
     inset.save(d / 'inset.png')
     _rim(inset, TEAL).save(d / 'inset-on.png')
-    tab = _thick(_scale(base, 0.68), 2, 0.5)                  # une épaisseur en bas : en relief
+    tab = _thick(_scale(base, k_tab), 2, 0.5)              # une épaisseur en bas : en relief
     tab.save(d / 'tab.png')
-    _thick(_scale(base, 0.8), 2, 0.5).save(d / 'tab-hover.png')
-    _rim(_thick(_scale(base, 0.86), 2, 0.5), GOLD).save(d / 'tab-sel.png')
+    _thick(_scale(base, k_hov), 2, 0.5).save(d / 'tab-hover.png')
+    _rim(_thick(_scale(base, k_sel), 2, 0.5), GOLD).save(d / 'tab-sel.png')
     for name, hue in (('gold', (255, 200, 60)), ('blue', (60, 130, 200)), ('red', (190, 60, 60))):   # (or : franc, pas brun)
         _scale(base, 1.15 if name == 'gold' else 1.0, hue).save(d / ('tag-%s.png' % name))
     btn = ROOT / 'assets' / 'img' / 'ui-v2' / 'wood' / 'btn-normal-50.png'
     if btn.exists():
-        (OUT / 'wood').mkdir(parents=True, exist_ok=True)
-        Image.open(btn).convert('RGBA').crop((12, 21, 21, 31)).save(OUT / 'wood' / 'gem.png')
+        (OUT / mat).mkdir(parents=True, exist_ok=True)
+        gem = Image.open(btn).convert('RGBA').crop((12, 21, 21, 31))
+        (gem if mat == 'wood' else _stone_gem(gem)).save(OUT / mat / 'gem.png')
 
 
 def _line(px, w, h, axis, i):
@@ -165,6 +215,6 @@ def build(mat):
 
 
 if __name__ == '__main__':
-    derive_wood()
     for mat in PIECES:
+        derive(mat)
         build(mat)

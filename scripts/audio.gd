@@ -270,6 +270,8 @@ func _recipes() -> Dictionary:
 		"fling": [T(1500, 0.55, "sine", 0.16, 0.0, 420), T(1520, 0.55, "sine", 0.06, 0.0, 430)],
 		"plant": [T(95, 0.38, "sine", 0.6, 0.0, 36), N(0.3, 0.55, 520), N(0.14, 0.4, 2600, 0.02), T(180, 0.5, "triangle", 0.26, 0.14, 640), T(640, 0.32, "triangle", 0.16, 0.46, 230), T(900, 0.08, "square", 0.07, 0.78, 1300), T(1300, 0.08, "square", 0.07, 0.88, 900)],
 		"pounce": [N(0.3, 0.5, 600), T(85, 0.35, "sine", 0.6, 0, 38), T(400, 0.18, "triangle", 0.12, 0.02, 160)],   # the guards leap on him
+		# (0.77) the prologue: the sacred gong knocked in the dark (a low hum, its beating overtones, a metal hit)
+		"gong": [N(0.08, 0.5, 2400), T(98, 3.2, "sine", 0.5, 0.0, 94), T(196, 2.6, "sine", 0.22, 0.0, 190), T(263, 2.2, "triangle", 0.1, 0.0, 255), T(311, 1.8, "sine", 0.09, 0.0, 300), T(523, 1.0, "sine", 0.05, 0.0, 515)],
 		# (0.59) Histoire, level 2: the long fall (wind rushing past), then the tomb out of the ground
 		"whoosh": [N(0.9, 0.35, 900), T(1400, 0.9, "sine", 0.1, 0.0, 300)],
 		"tomb": [T(70, 0.45, "sine", 0.55, 0.0, 40), N(0.25, 0.45, 420), T(392, 0.5, "triangle", 0.12, 0.2, 392), T(330, 0.7, "triangle", 0.12, 0.5, 330)],
