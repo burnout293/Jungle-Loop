@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.74.0"
+const VERSION := "0.75.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -76,6 +76,7 @@ var net: Net                           # the server (net.gd): nothing is sent un
 var adopted_note := ""                # said once on the menu: the web version's game was taken over
 var photo: ImageTexture = null          # the game as it was the moment he fell, for the end screen
 var quick_on := false                  # (0.68) the « Partie rapide » searching (its lobby's free places say so)
+var quick_busy := false                # (0.75) ... still opening its room: not yet in it, it must not stop
 const QUICK_EVERY := 5.0               # (0.68) ... looking again this often while alone in my room
 var skin_still_t := 0.0                # (0.70) the moment the Skins preview stands still at
 var esc_hold := 0.0                    # (0.68) freed: the escape's panel stays this long
@@ -240,6 +241,7 @@ func _load() -> void:
 	render.shift = save["alertShift"]
 	Keys.load_from(save["keys"])                     # (0.74) the keyboard's keys
 	Keys.ask_layout()
+	_full_hook()                                     # (0.75) a phone: full screen at the end of a touch
 	Game.set_shapes(FileAccess.get_file_as_string("res://reglages/patterns.txt"))
 	for n in ["ui-btn-slate-38", "ui-btn-slate-30", "ui-btn-green-50", "ui-btn-gold-38", "ui-btn-gold-30", "ui-gear", "ui-title", "coin-icon", "heart"]:
 		icons[n] = _tex(n)
@@ -2800,6 +2802,36 @@ func _paint_side_tabs(specs: Array, prefix: String, sel: String) -> void:
 			fs -= 0.25 * U
 		b.add_theme_font_size_override("font_size", roundi(fs))
 
+## (0.75) The race's kit: a mount's powers in one cell, the mount (its first picture) and each power small with
+## its level (before: a saddle and a magnet per mount, three times the same two icons).
+func _kit_mount(mk: String, ups: Array) -> Control:
+	var cell = PanelContainer.new()
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.06)
+	sb.set_corner_radius_all(roundi(a(2)))
+	sb.content_margin_left = a(1)
+	sb.content_margin_right = a(1)
+	cell.add_theme_stylebox_override("panel", sb)
+	var row = _hbox(1)
+	var tips: Array = []
+	var im = _thumb_src("mount-" + mk, int(Art.meta["mounts"][mk]["frames"]), []) if Art.meta.has("mounts") and Art.meta["mounts"].has(mk) else null
+	if im != null:
+		var used = im.get_used_rect()
+		if used.size.x > 0:
+			im = im.get_region(used)
+		row.add_child(_icon_rect(ImageTexture.create_from_image(im), 15))
+	for e in ups:
+		var ic = _icon_rect(icon("ico-" + e[0]["icon"]), 9)
+		var lvl = _label(str(e[1]), roundi(ts("s") * 0.8), GOLD, 0)
+		lvl.position = Vector2(a(5), a(3))
+		ic.add_child(lvl)
+		row.add_child(ic)
+		tips.append("%s (niv. %d)" % [e[0]["name"], e[1]])
+	cell.add_child(row)
+	cell.tooltip_text = "
+".join(tips)
+	return cell
+
 ## (0.74) A key drawn as a keycap: dark, a light rim and a thicker bottom edge; gold while it waits for a key.
 func _keycap(b: Button, waiting: bool) -> void:
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -3322,8 +3354,32 @@ func _is_full() -> bool:
 	var m = DisplayServer.window_get_mode()
 	return m == DisplayServer.WINDOW_MODE_FULLSCREEN or m == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 
+## (0.75) A phone's browser gives full screen only during a gesture's own event, and a touch's start is not one
+## (only its end: touchend, a pointer's up, a click). Godot reads the touch at its start and a frame later, so it
+## was refused (« parfois faut cliquer sur le jeu ») until a touch's end happened to be recent enough, or the
+## notification shade, dropped and put back, gave it again. The browser's own listener asks at each touch's end,
+## held sideways, while it is wanted and not there: also after the browser left it on its own.
+func _full_hook() -> void:
+	if not OS.has_feature("web"):
+		return
+	_js("""(function(){if(window._jlFullHook)return;window._jlFullHook=1;
+var f=function(e){try{if(!window._jlFull||document.fullscreenElement)return;
+if(e&&e.type==='pointerup'&&e.pointerType==='mouse')return;
+if(innerWidth<=innerHeight||!document.fullscreenEnabled)return;
+var el=document.documentElement;if(!el.requestFullscreen)return;
+el.requestFullscreen({navigationUI:'hide'}).then(function(){try{screen.orientation.lock('landscape').catch(function(){})}catch(x){}}).catch(function(){})}catch(x){}};
+document.addEventListener('touchend',f,{capture:true,passive:true});
+document.addEventListener('pointerup',f,{capture:true,passive:true});})()""")
+	_full_want()
+
+## (0.75) Whether the browser's listener asks for full screen: the setting, on a touch screen.
+func _full_want() -> void:
+	if OS.has_feature("web"):
+		_js("window._jlFull=%s" % ("true" if save["full"] and _touch() else "false"))
+
 func _apply_fullscreen() -> void:
 	if OS.has_feature("web"):
+		_full_want()
 		if not _can_full():
 			return
 		if save["full"]:
@@ -3362,6 +3418,7 @@ func _import(code: String, n: int = 0) -> void:
 
 func _after_load() -> void:
 	Audio.set_volumes(save["musicVol"], save["sfxVol"])
+	_full_want()
 	Keys.load_from(save["keys"])
 	Skins.apply(save["skins"]["worn"])
 	Art.set_danger_rim(save["dangerRim"])
@@ -6251,8 +6308,7 @@ func _build_race() -> void:
 	_place(kitp, 197.5, 128, 174, 108)
 	var kv = _vbox(3)
 	kv.add_child(_label("ÉQUIPEMENT DE LA COURSE", ts("s"), RELIC, 0))
-	var grid = GridContainer.new()
-	grid.columns = 8                                    # (0.64: smaller, more to a row: the rules stay inside)
+	var grid = HFlowContainer.new()                     # (0.75: a flow: a mount's cell is wider than an item's)
 	grid.add_theme_constant_override("h_separation", roundi(a(3)))
 	grid.add_theme_constant_override("v_separation", roundi(a(2)))
 	kv.add_child(grid)
@@ -6402,7 +6458,7 @@ func refresh_race() -> void:
 					waiting.append("toi" if i == race.me else str(seat.get("name", "?")))
 		elif not pending.is_empty() and host:
 			nm = pending.pop_front()
-			sub = "invité…"
+			sub = "invité..."
 		var free = not there and nm == ""
 		w["rc-nm-%d" % i].text = "PLACE LIBRE" if free else nm
 		w["rc-nm-%d" % i].set_meta("search", free and quick_on)   # (0.68) « Recherche… », moving (_process)
@@ -6470,7 +6526,7 @@ func refresh_race() -> void:
 	w["rc-stake"].disabled = not host or not lobby
 	var locked = common and not host                   # (0.63) common: the host's bet for all, or « Tout »
 	w["rc-amount"].editable = not locked
-	var grid: GridContainer = w["rc-kit"]               # the race's items and powers
+	var grid: HFlowContainer = w["rc-kit"]              # the race's items and powers
 	for ch in grid.get_children():
 		grid.remove_child(ch)
 		ch.queue_free()
@@ -6481,9 +6537,15 @@ func refresh_race() -> void:
 		kit = {}
 	elif rpick != "" and not hidden:
 		kit = Daily.of_day(rpick)["kit"]
+	var mounts := {}                                    # (0.75) a mount's powers: one cell, its picture and them
 	for u in SaveData.UPGRADES:
 		var lv = int(kit.get(u["id"], 0))
 		if lv <= 0:
+			continue
+		if u.get("family", "") == "mount":
+			if not mounts.has(u["mount"]):
+				mounts[u["mount"]] = []
+			mounts[u["mount"]].append([u, lv])
 			continue
 		var cell = _icon_rect(icon("ico-" + u["icon"]), 15)
 		cell.tooltip_text = "%s (niv. %d)" % [u["name"], lv]
@@ -6491,6 +6553,8 @@ func refresh_race() -> void:
 		lvl.position = Vector2(a(10), a(7))
 		cell.add_child(lvl)
 		grid.add_child(cell)
+	for mk in mounts:
+		grid.add_child(_kit_mount(mk, mounts[mk]))
 	var note = "Aucun." if grid.get_child_count() == 0 else ""   # (0.63: room for the rules)
 	if rtype == "mystery":
 		note = "Règle : ??? (révélée quand tous ont validé)" if hidden else "Règle : %s — %s" % [Daily.of_day(rpick)["rule"]["name"], Daily.of_day(rpick)["rule"]["desc"]]
@@ -6716,16 +6780,22 @@ func _race_quick() -> void:
 		return
 	race.save = save
 	quick_on = true
-	race_note = "Recherche d'adversaires…"
+	quick_busy = true                            # (0.75: before, _process stopped it during this first wait)
+	race_note = "Recherche d'adversaires..."
 	race_seen = true
 	var r = await net.quick_match(save)
+	if not quick_on:
+		quick_busy = false
+		return
 	if str(r.get("room", "")) != "":
 		race_note = ""
 		go("race")
 		race.join(str(r["room"]))
+		quick_busy = false
 		return
 	await _race_host(true)
-	race_note = "Recherche d'adversaires…"
+	quick_busy = false
+	race_note = "Recherche d'adversaires..."
 	refresh_race()
 	var opened_at = -INF
 	while quick_on and race.role == "host" and race.in_lobby() and race.count() < 4 and race.room != "":
@@ -7820,7 +7890,7 @@ func _process(delta: float) -> void:
 			if lq != null and is_instance_valid(lq) and lq.get_meta("search", false):
 				lq.text = "RECHERCHE" + ".".repeat(1 + floori(tq * 3.0) % 3)
 				lq.modulate.a = 0.55 + 0.45 * absf(sin(tq * 2.6 + i * 0.7))
-	elif quick_on and not race.in_lobby() and race.role == "" and state != "race":
+	elif quick_on and not quick_busy and not race.in_lobby() and race.role == "" and state != "race":
 		quick_on = false
 	if rebuild_due and state != "play" and state != "loading" and state != "pause":
 		rebuild_t -= delta

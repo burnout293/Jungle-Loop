@@ -3,12 +3,12 @@
 [En cours]
 Jouer à plusieurs dans les versions installées (Windows, Linux, Android).
 [Prévu]
-Sortie sur Steam et sur le Play Store.
 Les pygmées en deltaplane (gardés de côté), en danger ou en décor.
 Le boss de la cité et celui du donjon (Histoire).
 [Idées]
 Des boss tous les 1000 m dans la finale du Trésor (Affrontement).
 [Fait récemment]
+Partie rapide qui cherche vraiment ; plein écran plus fiable sur téléphone.
 Pitons : nids de nénuphars avec toujours deux lignes libres ; nuées sans abri sous le plafond.
 Touches réglables sur ordinateur.
 Pitons : dangers jusqu'à l'Aigle, chute jusqu'à la forêt ; Histoire au départ imposé ; « Passer ».

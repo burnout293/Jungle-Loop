@@ -1,6 +1,9 @@
 # Jungle Loop — les notes courtes du bouton « Changements » (Réglages). Une ligne « = 0.xx » ouvre chaque version,
 # la plus récente en premier ; une à trois lignes très courtes par version. Le journal complet est
 # reglages/changements.txt (publié sur le site : journal.html). Les lignes en # sont ignorées.
+= 0.75
+Partie rapide qui cherche vraiment ; plein écran plus fiable.
+Équipement de la course plus clair ; entrée du temple corrigée.
 = 0.74
 Nénuphars en nids, deux lignes toujours libres ; nuées sans abri.
 Touches réglables sur ordinateur ; chute des pitons en Sans fin.

@@ -48,6 +48,9 @@ func _ready() -> void:
 			"tour74":                               # 0.74's: lilies, swarm, keys, fall, hills (run as the 0.73 ones)
 				opts["tour73"] = "74" + kv[1]
 				what73 = "74" + kv[1]
+			"tour75":                               # 0.75's: kit (the race's kit, the mounts grouped)
+				opts["tour73"] = "75" + kv[1]
+				what73 = "75" + kv[1]
 			"tour72": opts["tour72"] = true        # 0.72: Skins laid out as A, the city's crates, toucans, rocket, the heights' end
 			"tour70": opts["tour70"] = true        # 0.70: the home's objectives and dots, the pause, the notes, the rhino, Skins
 			"tour69": opts["tour69"] = true        # 0.69: the dungeon in two, its pipes in an X
@@ -600,6 +603,9 @@ func _tour73() -> void:
 				for k in 30:
 					steps73.append([2.0 + k * 6.0, "shot", "73-v-%02d" % k])
 				steps73.append([184.0, "quit", ""])
+			"75kit":                                 # (0.75) the race room: its kit, a mount's powers in one cell
+				steps73 = [[0.5, "setup", ""], [0.6, "mountkit", ""], [0.8, "racelobby", ""], [0.9, "go", "race"],
+					[2.0, "shot", "75-salon"], [2.1, "quit", ""]]
 			"74lilies":                              # (0.74) the heights' lily pads on lines: a picture every 1.5 s
 				steps73 = [[0.5, "skyrun", ""], [0.6, "endless", ""]]
 				for k in 24:
@@ -704,6 +710,24 @@ func _tour73() -> void:
 				main.run.biome_x = -INF
 				main.run.next_biome_at = INF
 			"keyask": main._key_ask(arg, 1)
+			"mountkit":                              # (0.75) a kit with the three mounts' powers, as in his picture
+				for id in ["heart", "drink", "knife", "flight", "shoes", "spring"]:
+					if SaveData.UPGRADES.any(func(u): return u["id"] == id):
+						main.save["upgrades"][id] = 1
+				for id in ["gorillaTamed", "gorillaMagnet", "rhinoTamed", "rhinoMagnet", "dragonflyTamed", "dragonflyMagnet"]:
+					main.save["upgrades"][id] = 2
+				main.save["equipped"] = []
+				for u in SaveData.UPGRADES:
+					if not u.get("power", false) and int(main.save["upgrades"].get(u["id"], 0)) > 0 and main.save["equipped"].size() < 3:
+						main.save["equipped"].append(u["id"])
+			"racelobby":
+				var rc: Race = main.race
+				rc.role = "host"
+				rc.state = "lobby"
+				rc.room = "KQ7M"
+				rc.me = 0
+				rc.seats = {0: {"name": "Pépito", "on": 0, "bet": 0}, 1: {"name": "Léo", "on": 1, "bet": 0}}
+				rc.kit = {}
 			"keyno":
 				main.key_wait = []
 				main.refresh_settings()

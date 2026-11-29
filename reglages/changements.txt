@@ -1,5 +1,10 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.75
+Partie rapide : la recherche s'arrêtait d'elle-même pendant la première demande au serveur ; elle continue maintenant, cherche d'autres joueurs toutes les 5 secondes, et les places libres affichent « RECHERCHE... ».
+Affrontement : dans « Équipement de la course », les pouvoirs d'une monture (Dompté, Aimant) sont réunis dans une seule case, avec la monture dessinée ; avant, trois selles et trois aimants identiques se suivaient.
+Téléphone : le plein écran est demandé à la fin de chaque toucher (le seul moment où le navigateur l'accepte), et revient tout seul si le téléphone l'a quitté.
+Accueil : le bas de l'entrée du temple ne couvre plus l'herbe.
 = 0.74
 Pitons : les nénuphars sont posés sur six lignes, du plafond à la brume ; à chaque endroit, deux lignes l'une sur l'autre restent libres (le couloir, que les pièces suivent), et il ne monte ou ne descend que d'une ligne à la fois. Parfois un nid : des nénuphars partout ailleurs, en amas, avec de gros nénuphars larges (nouveaux, animés). Les rouges bougent pour de vrai : ils montent et descendent sans arrêt sur deux lignes, jamais dans le couloir.
 Nuées (tous les niveaux) : avec le Vol, une sixième ligne juste sous le plafond ; collé en haut, ta ligne est frappée elle aussi. Un « ! » rouge clignote sur Pépito quand une ligne visée le traverse, et sa bande rouge brille deux fois plus.

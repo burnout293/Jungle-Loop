@@ -18,6 +18,8 @@ const HOME_LIFT := 30.0                # (0.68) on the whole temple (the home sc
 const TEMPLE_X := -185.0               # temple's left edge, at camera 0 (its doorway's middle at x 48, as before)
 const DOOR_X := 35.0                   # and its doorway (0.52: the corridor's open end is x 220 to 250 of its pictures)
 const TEMPLE_FLOOR := 218.0            # the row of the temple's pictures that stands on the floor line
+const PORCH_CUT := 4.0                 # (0.75) the porch (in front of the floor) drawn down to this many rows over that
+                                       # line: below, it covered the grass's top (« l'entrée passe par-dessus le sol »)
 # The temple is three pictures of the same size lying on each other (tools/split_temple.py; 0.52: seen from
 # the side): "temple" behind the floor (the pyramid, the inside of the corridor's open end), "temple-mid" on it
 # (the boulders blocking that end, gone once blown out), "temple-front" in front of Pépito (the corridor's near
@@ -2471,7 +2473,7 @@ func _draw_back(c: CanvasItem) -> void:
 		if run.exploded:                             # blown out: the boulders are gone, a few lie outside
 			draw_blast(c, templeX)
 		elif boulders != null:
-			blit(c, boulders, templeX, GN - TEMPLE_FLOOR)
+			region(c, boulders, 0, 0, boulders.get_width(), TEMPLE_FLOOR - PORCH_CUT, templeX, GN - TEMPLE_FLOOR, boulders.get_width(), TEMPLE_FLOOR - PORCH_CUT)
 
 	if not run.cues.is_empty():                      # (0.59) the heights: where the way through the next figure is
 		_draw_cues(c)
@@ -3069,7 +3071,7 @@ func _draw_front(c: CanvasItem) -> void:
 			strip(c, mist, cam * 1.2, GN - 6, Rect2(x0, -400, x1 - x0, 1200))
 	var pillars: Texture2D = Art.tex.get("temple-front")    # (0.50) the temple's jaguar pillars, in front of him
 	if pillars != null and snap(TEMPLE_X - cam) > -pillars.get_width():
-		blit(c, pillars, snap(TEMPLE_X - cam), GN - TEMPLE_FLOOR)
+		region(c, pillars, 0, 0, pillars.get_width(), TEMPLE_FLOOR - PORCH_CUT, snap(TEMPLE_X - cam), GN - TEMPLE_FLOOR, pillars.get_width(), TEMPLE_FLOOR - PORCH_CUT)
 	draw_home_scene(c)                               # (0.66) the pygmies by the temple (0.68: in front of its pillars,
 	# which hid them)
 	if run.p.ball != null and run.p.ball.kind == "log" and not run.dead:

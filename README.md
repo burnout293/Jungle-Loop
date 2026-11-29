@@ -105,6 +105,20 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.75.0
+
+Ses retours sur la 0.74 : `bench.gd --tour75=kit`, `--tour52` (le temple).
+
+- **Équipement de la course** (`refresh_race`, `_kit_mount`) : un `HFlowContainer` ; les pouvoirs `family: mount`
+  réunis par monture (sa première image, puis chaque pouvoir en petit avec son niveau).
+- **Partie rapide** (`_race_quick`) : `quick_busy` pendant la première demande ; `_process` ne coupe plus
+  `quick_on` tant qu'elle n'a pas sa salle (avant : la recherche s'arrêtait là, jamais de « RECHERCHE... »).
+- **Plein écran** (`_full_hook`, `_full_want`) : un écouteur du navigateur (`touchend`, `pointerup` hors souris)
+  demande le plein écran tenu de côté quand `window._jlFull` ; un début de toucher n'est pas un geste pour le
+  navigateur, et Godot lit le toucher à son début.
+- **Temple** (`PORCH_CUT`) : `temple-mid` et `temple-front` coupés 4 rangées au-dessus de la ligne du sol.
+- La publication reste sur GitHub Pages (plus de sortie sur les magasins prévue).
+
 ## 0.74.0
 
 Ses retours sur la 0.73 : `bench.gd --tour74=<lilies|swarm|keys|fall|hills>`, `tests/lily_074.gd`, `tests/lock_074.gd`.
