@@ -34,11 +34,13 @@ Quatre familles de surfaces se mélangent :
    qui fait l'épaisseur, et il s'enfonce quand on appuie) ; le panneau est **plat**, simplement encadré. Le
    joueur sait d'un coup d'œil ce qui se touche, sans que l'écran change de matière.
 2. **Trois niveaux de surface**, pas plus :
-   - **Cadre** : la fenêtre ou le grand panneau, en pierre, avec lianes et gemme. Un par zone de l'écran.
-   - **Carte** : une tablette de pierre plus claire, sans ornement, posée dans un cadre ou sur le décor
-     (un défi, un joueur, une ligne de boutique, une urne).
-   - **Encart** : une pierre creusée, sombre, pour une valeur ou une saisie (montant, pseudo, code ami,
-     pièces, niveau).
+   - **Cadre** : la fenêtre ou le grand panneau, avec ses poteaux d'écorce, sa mousse et sa gemme. Un par zone
+     de l'écran.
+   - **Carte** : une tablette plus claire, sans ornement, posée dans un cadre ou sur le décor (un défi, un
+     joueur, une ligne de boutique, une urne).
+   - **Encart** : un creux sombre, pour une valeur ou une saisie (montant, pseudo, code ami, pièces, niveau).
+
+   (Les mêmes trois surfaces existent dans les deux matières : en bois, par défaut ; en pierre, le skin.)
 3. **Une seule action principale par écran** : le bouton doré (Jouer, Lancer, Reprendre, Super !). Les autres
    sont en bois simple, et ce qui est dangereux est en rouge (Abandonner, Expulser).
 4. **Les couleurs ont un sens, partout pareil** :
@@ -77,14 +79,14 @@ disparaissent, et un écran nouveau est cohérent sans effort.
 
 | Pièce | Taille source (pixels d'art) | États |
 |---|---|---|
-| Cadre (pierre, découpe en 9) | 48 × 48, coins 16 | — |
+| Cadre (découpe en 9) | 48 × 48, coins 16 | — |
 | Décors du cadre : gemme, 3 lianes de coin, mousse | petits, posés | — |
-| Carte (pierre claire, découpe en 9) | 24 × 24, coins 6 | normal, choisie (liseré or) |
-| Encart (pierre creusée, découpe en 9) | 24 × 16, coins 5 | normal, actif (on écrit) |
-| Bouton bois (découpe en 3) | existant : 30, 38, 50 | normal, survol, appuyé, inactif |
+| Carte (claire, découpe en 9) | 24 × 24, coins 6 | normal, choisie (liseré or) |
+| Encart (creusé, découpe en 9) | 24 × 16, coins 5 | normal, actif (on écrit) |
+| Bouton (découpe en 3) | existant en bois : 30, 38, 50 | normal, survol, appuyé, inactif |
 | Bouton doré (principal) | existant : 58 | les 4 |
 | Bouton rouge (danger) | existant : 38 | les 4 |
-| Onglet bois (découpe en 9) | 32 × 20 | normal, choisi, survol |
+| Onglet (découpe en 9) | 32 × 20 | normal, choisi, survol |
 | Bouton carré à icône | existant : 28, 36 | les 4 |
 | Interrupteur Oui / Non | 40 × 18 | oui, non |
 | Étiquette (Passer, Rare, Nouveau, !) | 16 × 12, découpe en 9 | or, bleu, rouge |
@@ -104,10 +106,15 @@ actuelles en attendant ; quand on y reviendra, il faudra décider s'ils changent
 ## 5. Les étapes
 
 1. **Tes décisions** (section 6).
-2. **Planche du kit** : une seule image qui montre toutes les pièces assemblées en un faux écran (un cadre, des
-   cartes, un encart, les boutons, un onglet, une étiquette). Faite avec PixelLab, en prenant le cadre de pierre
-   actuel comme référence de style. Je te la montre ; **rien n'est intégré** avant ton accord.
+2. **Planche du kit** : les pièces en bois, générées avec PixelLab en prenant le panneau en bois de l'accueil et
+   les boutons en bois comme références, puis assemblées dans un écran d'essai du jeu (un cadre, des cartes,
+   un encart, les boutons, un onglet, une étiquette, à plusieurs tailles). Je te le montre ; **rien n'est
+   intégré aux vrais écrans** avant ton accord.
    - Coût estimé : 30 à 60 générations, dont des essais.
+   - **Fait le 29/11/2026 en bois** (20 générations) : le cadre (PixelLab, 4 propositions, la plus régulière
+     gardée) et la carte (25 propositions) ; l'encart, l'onglet, les étiquettes et les états en sont tirés par
+     `tools/make_ui_kit.py`, sans nouvelle génération ; la gemme vient des boutons. Écran d'essai :
+     `bench.gd --tour77=kit` (`_kit_demo`), module `scripts/ui_kit.gd`. Reste à valider avant l'étape 4.
 3. **Découpe** : les pièces validées sont découpées et retouchées pour que les bords se répètent sans couture.
    Ça ne coûte aucune génération.
 4. **Thème Godot** : un fichier `scripts/ui_theme.gd` construit le thème. Un écran d'essai montre toutes les

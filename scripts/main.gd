@@ -6450,6 +6450,160 @@ func _build_race() -> void:
 	_place(w["rc-wait"], 14, 240, 541, 12)
 	s.add_child(w["rc-wait"])
 
+## (0.77) The interface kit tried out (reglages/plan-interface.md, step 2): a fake screen made of the kit's
+## pieces only (frames, cards, insets, tabs, tags) and the wood buttons, over the home scenery. Nothing of the
+## real screens uses the kit yet (bench.gd --tour77=kit).
+func _kit_demo() -> void:
+	var layer = CanvasLayer.new()
+	layer.layer = 39
+	add_child(layer)
+	var root = Control.new()
+	root.size = Vector2(W, H)
+	root.theme = ui.theme
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+	var k = U
+	var frame = func(x: float, y: float, fw: float, fh: float, title: String) -> VBoxContainer:
+		var p = PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UiKit.box("frame", k, [4, 4, 1, 3]))
+		_place(p, x, y, fw, fh)
+		var col = _vbox(5)
+		var t = _label(title, ts("s"), RELIC, 1)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(t)
+		p.add_child(col)
+		root.add_child(p)
+		UiKit.gem(p, k)
+		return col
+	var card = func(sel: bool) -> PanelContainer:
+		var c = PanelContainer.new()
+		c.add_theme_stylebox_override("panel", UiKit.box("card-sel" if sel else "card", k, [3, 3, 1, 1]))
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return c
+	var tag = func(text: String, col_: String) -> PanelContainer:
+		var g = PanelContainer.new()
+		g.add_theme_stylebox_override("panel", UiKit.box("tag-" + col_, k, [-1, -1, -3, -3]))
+		var l = _label(text, roundi(ts("s") * 0.9), Color.WHITE if col_ != "gold" else LINE, 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		g.add_child(l)
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return g
+	# the objectives: cards, one chosen, a tag over a corner
+	var q = frame.call(14, 30, 318, 228, "DÉFIS DU JOUR")
+	for spec in [["Cours 3000 m en tout", "1240 / 3000", "+60", false, "PASSER", "gold"], ["Frôle 10 champignons bleus", "4 / 10", "+40", true, "", ""], ["Trouve 4 gemmes", "0 / 4", "+50", false, "RARE", "blue"]]:
+		var c = card.call(spec[3])
+		var row = _hbox(6)
+		var left = _vbox(1)
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left.add_child(_label(str(spec[0]), ts("s"), INK, 0))
+		var bar = _bar(150, 8, RELIC)
+		set_bar(bar, 0.41 if spec[3] else 0.2)
+		left.add_child(bar)
+		row.add_child(left)
+		var rw = _vbox(0)
+		var rl = _label(str(spec[2]), ts("m"), GOLD, 1)
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		rw.add_child(rl)
+		rw.add_child(_label(str(spec[1]), ts("s"), DIM, 0))
+		row.add_child(rw)
+		c.add_child(row)
+		if spec[4] != "":
+			var wrap = MarginContainer.new()
+			wrap.add_theme_constant_override("margin_top", roundi(a(7)))
+			wrap.add_theme_constant_override("margin_left", roundi(a(8)))
+			wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			wrap.add_child(c)
+			var ov = Control.new()
+			ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var tg = tag.call(str(spec[4]), str(spec[5]))
+			tg.position = Vector2(-a(8), -a(7))
+			ov.add_child(tg)
+			wrap.add_child(ov)
+			q.add_child(wrap)
+		else:
+			q.add_child(c)
+	var stake = _hbox(4)                             # a bet: its amount in an inset, the ready-made sums as tabs
+	stake.add_child(_label("TA MISE", ts("s"), DIM, 0))
+	var sin = PanelContainer.new()
+	sin.add_theme_stylebox_override("panel", UiKit.box("inset", k, [3, 3, 0, 0]))
+	sin.custom_minimum_size.x = a(62)
+	var sh_ = _hbox(3)
+	sh_.add_child(_label("1500", ts("s"), GOLD, 0))
+	sh_.add_child(_icon_rect(icon("coin-icon"), 9))
+	sin.add_child(sh_)
+	stake.add_child(sin)
+	for spec in [["300", false], ["1200", false], ["3000", true], ["Tout", false]]:
+		var sb_ = Button.new()
+		sb_.text = str(spec[0])
+		sb_.focus_mode = Control.FOCUS_NONE
+		UiKit.button_looks(sb_, "tab", k, spec[1])
+		sb_.add_theme_font_override("font", bold)
+		sb_.add_theme_font_size_override("font_size", ts("s"))
+		sb_.add_theme_color_override("font_color", GOLD if spec[1] else INK)
+		stake.add_child(sb_)
+	q.add_child(stake)
+	# the rules: tabs (one chosen), a field being typed in, tags
+	var r = frame.call(342, 30, 213, 124, "RÈGLES")
+	var tabs = _hbox(4)
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	for spec in [["Distance", true], ["Pièces", false], ["Trésor", false]]:
+		var b = Button.new()
+		b.text = str(spec[0])
+		b.focus_mode = Control.FOCUS_NONE
+		UiKit.button_looks(b, "tab", k, spec[1])
+		b.add_theme_font_override("font", bold)
+		b.add_theme_font_size_override("font_size", ts("s"))
+		b.add_theme_color_override("font_color", GOLD if spec[1] else INK)
+		tabs.add_child(b)
+	r.add_child(tabs)
+	var fl = _hbox(5)
+	fl.add_child(_label("TON PSEUDO", ts("s"), DIM, 0))
+	var field = PanelContainer.new()
+	field.add_theme_stylebox_override("panel", UiKit.box("inset-on", k, [3, 3, 0, 0]))
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_child(_label("Pépito_", ts("s"), INK, 0))
+	fl.add_child(field)
+	r.add_child(fl)
+	var tags = _hbox(4)
+	tags.alignment = BoxContainer.ALIGNMENT_CENTER
+	for spec in [["NOUVEAU", "gold"], ["RARE", "blue"], ["!", "red"]]:
+		tags.add_child(tag.call(str(spec[0]), str(spec[1])))
+	r.add_child(tags)
+	# the group: players as cards, a bet in an inset
+	var g = frame.call(342, 160, 213, 98, "TON GROUPE")
+	var seats = _hbox(4)
+	for spec in [["Pépito", "PRÊT", true], ["Léo", "PAS PRÊT", false]]:
+		var c = card.call(false)
+		if not spec[2]:                              # the host's cross over a guest's corner: a red tag
+			var ov2 = Control.new()
+			ov2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var x_ = tag.call("X", "red")
+			x_.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			x_.offset_left = -a(12)
+			x_.offset_top = -a(9)
+			ov2.add_child(x_)
+			c.add_child(ov2)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v = _vbox(0)
+		var n = _label(str(spec[0]), ts("s"), Race.COLOURS[0] if spec[2] else Race.COLOURS[1], 0)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(n)
+		var st_ = _label(str(spec[1]), ts("s"), Color("#9dff7a") if spec[2] else DIM, 0)
+		st_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(st_)
+		c.add_child(v)
+		seats.add_child(c)
+	g.add_child(seats)
+	# the buttons (the wood ones, kept): one main action in gold, the others plain
+	var acts = _hbox(10)
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	for spec in [["Prêt !", "go"], ["Lancer", "play"], ["Options", ""]]:
+		var b = _button(str(spec[0]), str(spec[1]), func() -> void: pass)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		acts.add_child(b)
+	_place(acts, 0, 320 - 8 - 46, 569, 46)
+	root.add_child(acts)
+
 ## (0.76) An empty space of `h` art pixels in a column (to let a list breathe).
 func _gap(h: float) -> Control:
 	var c = Control.new()

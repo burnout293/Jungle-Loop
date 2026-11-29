@@ -48,6 +48,9 @@ func _ready() -> void:
 			"tour74":                               # 0.74's: lilies, swarm, keys, fall, hills (run as the 0.73 ones)
 				opts["tour73"] = "74" + kv[1]
 				what73 = "74" + kv[1]
+			"tour77":                               # 0.77's: kit (the interface kit tried out)
+				opts["tour73"] = "77" + kv[1]
+				what73 = "77" + kv[1]
 			"tour75":                               # 0.75's: kit (the race's kit, the mounts grouped)
 				opts["tour73"] = "75" + kv[1]
 				what73 = "75" + kv[1]
@@ -603,6 +606,8 @@ func _tour73() -> void:
 				for k in 30:
 					steps73.append([2.0 + k * 6.0, "shot", "73-v-%02d" % k])
 				steps73.append([184.0, "quit", ""])
+			"77kit":                                 # (0.77) the interface kit: a fake screen of its pieces
+				steps73 = [[0.5, "setup", ""], [0.8, "kitdemo", ""], [2.0, "shot", "77-kit"], [2.1, "quit", ""]]
 			"75urns":                                # (0.76) back home with urns won: « Urne gagnée ! », each with why
 				steps73 = [[0.5, "setup", ""], [0.6, "urnfake", ""], [0.7, "go", "settings"], [1.2, "go", "menu"],
 					[2.4, "shot", "76-urnes"], [2.5, "quit", ""]]
@@ -737,6 +742,9 @@ func _tour73() -> void:
 				main.race_seen = true
 				rc.kit = {}
 			"raceopt": main._race_options()
+			"kitdemo":
+				main.show_screen("none")
+				main._kit_demo()
 			"urnfake":
 				main.urns_due = [{"why": "Niveau 4 atteint", "rarity": ""}, {"why": "Vorace vaincue", "rarity": ""},
 					{"why": "Course du jour · palier Or", "rarity": "rare"}]
