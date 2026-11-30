@@ -116,6 +116,8 @@ var hero_clip: Clip
 var bare := false
 var bare_tint := Color.WHITE
 var bare_pygmies := false
+var bare_mount := ""                   # (0.79) Skins: a mount alone, at rest
+var pif_only := false                  # (0.79) Skins: P.I.F. alone, its moves one after the other
 var zoom := 1.0
 var front: Layer
 var over: Layer
@@ -457,11 +459,25 @@ func _draw_bare(c: CanvasItem) -> void:
 	rect(c, 0, fy, view_w, 1, Color("#2b3b2f"))
 	if not run.signs.is_empty():
 		_draw_signs(c)
-	if bare_pygmies:
-		for i in 2:
-			var x = hx - 34 + 68 * i
-			shadow(c, x, fy - 1, 16)
-			guard_at(c, i, x, fy, false, floori(t * 13 + i * 3), absf(sin(t * 13 * PI / 4 + i)) * 2)
+	if bare_pygmies:                                 # (0.79) at their campfire, as on the home screen
+		var fire: Texture2D = Art.tex.get("campfire")
+		if fire != null:
+			glow(c, hx, fy - 14, 34 + sin(t * 9) * 3, Color(1, 0.6, 0.2, 0.35))
+			blit(c, fire, snap(hx - fire.get_width() / 2.0), fy - fire.get_height() + 2)
+		if not _pyg(c, "eat", hx - 36, fy, false):
+			guard_at(c, 0, hx - 34, fy, false, 0, absf(sin(t * 2.0)) * 1.5)
+		if not _pyg(c, "laugh", hx + 38, fy, true, 3.0):
+			guard_at(c, 1, hx + 36, fy, true, 0, absf(sin(t * 2.0 + 1.3)) * 1.5)
+		return
+	if bare_mount != "":                             # (0.79) the mount alone, at rest: breathing (the dragonfly hovers)
+		var fly = bare_mount == "dragonfly"
+		var M: Dictionary = Art.meta["mounts"].get(bare_mount, {})
+		var frames = int(M.get("frames", 4))
+		shadow(c, hx, fy - 1, 40)
+		draw_mount(c, bare_mount, floori(t * 12) % frames if fly else 0, hx - 8, fy - (22.0 + 3 * sin(t * 2.2) if fly else 0.0), (sin(t * 2.4) * 0.8) if not fly else 0.0)
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
+	if pif_only:
 		return
 	if not run.dead and run.p.ball == null:
 		var p = run.p
@@ -1573,7 +1589,10 @@ func stride(th: float) -> Dictionary:
 	return {"x": -1 - 8 * cos(th), "y": -4.5 - 6 * up, "r": 0.5 * sin(2 * th) if up > 0 else 0.0}
 
 func _draw_hero_layer(c: CanvasItem) -> void:
-	if run == null or not Art.ready or (run.dead and not show_dead and not planted()) or run.spectating or (bare and bare_pygmies):
+	if run == null or not Art.ready or (run.dead and not show_dead and not planted()) or run.spectating or (bare and (bare_pygmies or bare_mount != "")):
+		return
+	if bare and pif_only:                            # (0.79) Skins: P.I.F. alone, in the middle
+		_draw_pif(c)
 		return
 	if run.caught != null:                           # Histoire: caught by the guards
 		draw_capture(c)
@@ -1687,14 +1706,16 @@ func _draw_pif(c: CanvasItem) -> void:
 	if run.p.ball != null and run.p.ball.tube != 0:
 		hx += n(run.p.bdx)
 	var hy = n(run.p.y) - (18.0 if seat != null else 0.0)
-	var target = Vector2(hx, hy) + PIF_AT * SIZE
+	var target = Vector2(hx, hy) + (Vector2(0, -40) if pif_only else PIF_AT * SIZE)
 	if is_nan(pif_pos.x) or pif_pos.distance_to(target) > 160:
 		pif_pos = target
 	pif_pos = pif_pos.lerp(target, 1.0 - exp(-dt * 9.0))
 	var P: Dictionary = Art.meta.get("pif", {})
 	var fh = float(P.get("frame", tex.get_height()))
 	var f = 0                                        # (0.78) still, or a move of the sheet (fonce, sursaute, retourne)
-	if pif_anim == "" and t > pif_look:              # now and then he looks behind them, and comes back
+	if pif_only and pif_anim == "":                  # (0.79) Skins: each move for 2 s, one after the other, again and again
+		pif_play(["fonce", "sursaute", "retourne"][int(t / 2.0) % 3])
+	elif pif_anim == "" and t > pif_look:            # now and then he looks behind them, and comes back
 		pif_play("retourne")
 	if pif_anim != "" and P.has("anims"):
 		var span: Array = P["anims"].get(pif_anim, [0, 0])
@@ -1950,7 +1971,7 @@ var fall_t0 := -1.0
 ## His trail as he runs on the ground, the burst of his jump as he leaves it; then all the bits, fading.
 func _hero_fx(c: CanvasItem, p) -> void:
 	var tr = Skins.fx("trail")
-	var jp = Skins.fx("jump")
+	var jp = tr                                      # (0.79) his jump's burst: the trail's own (« Saut et traînée sont identiques »)
 	var wx = run.cam + run.sx
 	var free = run.leap == null and run.mount == null and not p.flying and p.ball == null
 	if not tr.is_empty() and p.ground and free and run.speed > 50 and t >= fx_next:

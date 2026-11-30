@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.78.0"
+const VERSION := "0.79.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -465,8 +465,8 @@ func _flat(bg: Color, border: Color = LINE, bw: float = 1.5) -> StyleBoxFlat:
 # stretched out of shape or cut. Buttons and bars keep their ends whole and stretch only a middle made of
 # identical columns; fixed panels are their box's exact size; the panels that follow their text repeat
 # identical rows. Each picture is enlarged to the frame's art pixel (U), as the web version shows it.
-const KIT_CAP := {30: 27, 38: 33, 50: 43, 58: 43}                  # buttons: the width of their ends
-const WOOD_CAP := {30: 30, 38: 34, 50: 40, 58: 40}                 # 0.50: the wood ones (tools/make_wood_ui.py)
+const KIT_CAP := {27: 27, 30: 27, 38: 33, 50: 43, 58: 43}                  # buttons: the width of their ends
+const WOOD_CAP := {27: 30, 30: 30, 38: 34, 50: 40, 58: 40}                 # 0.50: the wood ones (tools/make_wood_ui.py)
 const KIT_FRAME := [16, 15, 21, 13]                          # panels: the stone frame left, right, top, bottom
 const KIT_BAR := {8: [12, 13, 2, 6, 8, 9], 12: [15, 17, 4, 8, 12, 10]}   # ends l/r, trough rows, fill insets l/r
 const BOX_PAD := [-1, -1, -1, -1]                            # (0.77) a card's room inside, past its 6-pixel rim
@@ -584,7 +584,7 @@ func _styles() -> void:
 	# "play": Jouer, a gold frame and taller; "go" / "stop": a green or red-orange plate (Reprendre,
 	# Abandonner); "dark": a slate one in the shade (Histoire). Made by tools/make_ui_colours.py.
 	UiKit.use("wood" if _wood_ui() else "stone")    # (0.77) the interface kit: wood, or the stone skin
-	for spec in [["", 38, ""], ["big", 50, ""], ["small", 30, ""], ["gold", 38, ""], ["small gold", 30, ""],
+	for spec in [["", 38, ""], ["big", 50, ""], ["small", 27, ""], ["gold", 38, ""], ["small gold", 27, ""],
 			["play", 58, "-gold"], ["go", 50, "-green"], ["stop", 38, "-red"], ["dark", 50, ""]]:
 		var h: int = spec[1]
 		var cap: int = _cap(h)
@@ -670,7 +670,7 @@ func _style_button(b: Button, cls: String) -> void:
 			key = special
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, styles[key][st])
-	b.custom_minimum_size = Vector2(a(30 + 2 * styles[key]["cap"]), a(styles[key]["h"]))
+	b.custom_minimum_size = Vector2(a((44 if size == "small" else 30) + 2 * styles[key]["cap"]), a(styles[key]["h"]))   # (0.79: the small ones wider)
 	var colour = Color("#fff3d6")
 	if gold:
 		colour = GOLD if "gold" in parts else Color.WHITE
@@ -685,7 +685,7 @@ func _style_button(b: Button, cls: String) -> void:
 	b.add_theme_color_override("font_disabled_color", colour.darkened(0.4))
 	b.add_theme_color_override("font_outline_color", Color(10 / 255.0, 14 / 255.0, 34 / 255.0, 0.85))
 	b.add_theme_constant_override("outline_size", roundi(a(1.5)))
-	b.add_theme_font_size_override("font_size", ts("xl") if key == "play" else (ts("l") if size == "big" or key == "go" or key == "dark" else (ts("s") if size == "small" else ts("m"))))
+	b.add_theme_font_size_override("font_size", ts("xl") if key == "play" else (ts("l") if size == "big" or key == "go" or key == "dark" else ts("m")))   # (0.79: the small ones' text as big, it was hard to read)
 
 func _icon_rect(tex: Texture2D, h: float) -> TextureRect:
 	var r = TextureRect.new()
@@ -1572,7 +1572,7 @@ func _home_square(kit: String, ico: String, ico_w: float, caption: String, fn: C
 		fn.call()
 	b.pressed.connect(on_press)
 	col.add_child(b)
-	var l = _label(caption, roundi(7.5 * fk * U), INK, 1)
+	var l = _label(caption, roundi(9 * fk * U), INK, 1)   # (0.79: a bit bigger, 7.5 before)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2796,6 +2796,8 @@ func _build_shop() -> void:
 ## Sauvegarde; 0.52: the volumes at the top of Jeu, no Son any more), the one open in a stone pane in the middle. Sauvegarde holds the three parties (SaveData
 ## slots): each one's level and coins, « Jouer » to switch to it, its code out and in, erasing it. Opened
 ## from the pause, Sauvegarde only says it waits for the end of the run.
+const SET_X := 92.0                             # (0.79) the pane in the middle of the room right of the tabs, its width
+const SET_W := 420.0                             # fixed (it grew to its widest tab and stayed so: cut on a phone)
 const SET_TABS := [["game", "target", "Jeu"], ["show", "gems", "Affichage"], ["save", "shield", "Sauvegarde"]]
 const KEYS_TAB := ["keys", "jump", "Touches"]    # (0.74) the keyboard's keys, on a computer
 var set_tabs: Array = SET_TABS
@@ -2812,12 +2814,12 @@ func _build_settings() -> void:
 	_side_tabs(s, set_tabs, "settab-", on_set_tab)
 	w["set-title"] = _label("", ts("s"), RELIC, 1.5)
 	w["set-title"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(w["set-title"], 133, 11, 361, 14)
+	_place(w["set-title"], SET_X, 11, SET_W, 14)
 	s.add_child(w["set-title"])
 	var pane = PanelContainer.new()
 	pane.add_theme_stylebox_override("panel", _kit_tall("intro-pane"))   # 361 wide, its middle rows repeated
 	pane.mouse_filter = Control.MOUSE_FILTER_STOP
-	_place(pane, 133, 30, 361, 282)
+	_place(pane, SET_X, 30, SET_W, 282)
 	s.add_child(pane)
 	w["set-pane"] = pane
 	var all = _vbox(0)
@@ -2892,9 +2894,9 @@ func _build_settings() -> void:
 		head.add_child(play)
 		card.add_child(head)
 		var acts = _hbox(4)
-		var specs = [["Exporter", func() -> void: _slot_export(n)], ["Importer", func() -> void: _slot_import(n)], ["Réinitialiser", func() -> void: _slot_reset(n)]]
+		var specs = [["Exporter", func() -> void: _slot_export(n)], ["Importer", func() -> void: _slot_import(n)], ["Effacer", func() -> void: _slot_reset(n)]]   # (0.79: « Réinitialiser » too long, the text bigger)
 		for spec in specs:
-			var b = _button(spec[0], "small danger" if spec[0] == "Réinitialiser" else "small", spec[1])
+			var b = _button(spec[0], "small danger" if spec[0] == "Effacer" else "small", spec[1])
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			acts.add_child(b)
 		card.add_child(acts)
@@ -3365,6 +3367,8 @@ func refresh_settings() -> void:
 		if spec[0] == set_tab:
 			w["set-title"].text = spec[2].to_upper()
 	w["panel-save-later"].visible = set_tab == "save" and in_run   # opened from the pause: the save waits
+	w["tg-full"].get_parent().get_parent().visible = _can_full()
+	_place(w["set-pane"], SET_X, 30, SET_W, 282)     # (back to its width: a wider tab left it wider)
 	for spec in Keys.ACTIONS:                        # (0.74) Touches: keycaps, the one waiting in gold
 		for slot in Keys.SLOTS:
 			var kb: Button = w["key-%s-%d" % [spec[0], slot]]
@@ -3549,7 +3553,8 @@ func _is_full() -> bool:
 ## (only its end: touchend, a pointer's up, a click). Godot reads the touch at its start and a frame later, so it
 ## was refused (« parfois faut cliquer sur le jeu ») until a touch's end happened to be recent enough, or the
 ## notification shade, dropped and put back, gave it again. The browser's own listener asks at each touch's end,
-## held sideways, while it is wanted and not there: also after the browser left it on its own.
+## held sideways, while it is wanted and not there. (0.79) Not after it was left (swiped away twice: it came back
+## at once, « je dois spammer »): only once more when Réglages → Affichage → Plein écran is pressed.
 func _full_hook() -> void:
 	if not OS.has_feature("web"):
 		return
@@ -3560,7 +3565,8 @@ if(innerWidth<=innerHeight||!document.fullscreenEnabled)return;
 var el=document.documentElement;if(!el.requestFullscreen)return;
 el.requestFullscreen({navigationUI:'hide'}).then(function(){try{screen.orientation.lock('landscape').catch(function(){})}catch(x){}}).catch(function(){})}catch(x){}};
 document.addEventListener('touchend',f,{capture:true,passive:true});
-document.addEventListener('pointerup',f,{capture:true,passive:true});})()""")
+document.addEventListener('pointerup',f,{capture:true,passive:true});
+document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement)window._jlFull=false;});})()""")
 	_full_want()
 
 ## (0.75) Whether the browser's listener asks for full screen: the setting, on a touch screen.
@@ -3907,7 +3913,7 @@ func _js_yes(code: String) -> bool:
 ## instead); installed as an app it already fills the screen. Elsewhere, the window.
 func _can_full() -> bool:
 	if OS.has_feature("web"):
-		return _js_yes("document.fullscreenEnabled && document.documentElement.requestFullscreen && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches")
+		return _js_yes("document.fullscreenEnabled && document.documentElement.requestFullscreen && (document.fullscreenElement || !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)")   # (0.79: in full screen, that media query says yes too: the switch was hidden)
 	return not OS.has_feature("mobile")
 
 ## Hiding the tab pauses the run and silences the game; closing it keeps the coins picked up so far.
@@ -3951,10 +3957,19 @@ func refresh_shop(just_bought: String = "") -> void:
 	demo_render.bare = skin_on                       # (0.73) its preview: him alone, no scenery, no words
 	demo_render.bare_tint = Color.WHITE
 	demo_render.bare_pygmies = false
+	demo_render.bare_mount = ""
+	demo_render.pif_only = false
+	_place(w["skin-cats-bg"], 63, 27, 106, 288)      # (0.79) Skins: the tree wider, the grid wider, the preview smaller
+	_place(w["skin-cats-scroll"], 66, 30, 100, 282)
+	_place(w["skin-grid-bg"], 167, 27, 141, 288)
+	_place(w["card-panel"], 360 if skin_on else 308, 30, 201 if skin_on else 253, 282)
+	for c_ in [w["card-panel"], w["skin-cats-scroll"], w["skin-cats-bg"], w["skin-grid-bg"]]:
+		if c_.has_meta("rest"):                      # (where show_screen brings it back as the screen flies in)
+			c_.set_meta("rest", c_.position)
 	w["demo-desc"].visible = not skin_on
 	w["card-status"].visible = not skin_on
 	var sc: Control = w["shop-scroll"]
-	_place(sc, 154 if skin_on else 66, 30, 148 if skin_on else 236, 282)
+	_place(sc, 170 if skin_on else 66, 30, 135 if skin_on else 236, 282)
 	if sc.has_meta("rest"):                          # (where show_screen brings it back as the screen flies in)
 		sc.set_meta("rest", sc.position)
 	for k in TABS:
@@ -4073,9 +4088,10 @@ func refresh_shop(just_bought: String = "") -> void:
 	_fit_actions(acts, st, u)
 
 ## (0.58) What each kind of skin is, for its card.
-const SKIN_TEXT := {"pepito": "Ses feuilles, dans d'autres couleurs.",
-	"rotor": "Les feuilles de son hélice, quand il vole.", "trail": "Ce qu'il laisse derrière lui quand il court.",
-	"jump": "Un éclat sous ses pieds quand il saute.", "fall": "Quand il tombe pour de bon : la tête plantée, et ça à côté.",
+const SKIN_TEXT := {"pepito": "Ses feuilles, dans d'autres couleurs : sa chevelure et son hélice du Vol.",
+	"body": "Pépito tout entier, d'une autre allure.", "pif-body": "La coque de P.I.F.", "pif-arms": "Ses hélices, ou autre chose.",
+	"pif-colour": "P.I.F. dans d'autres couleurs.", "music": "D'autres musiques pour la course et l'accueil.",
+	"trail": "Ce qu'il laisse derrière lui quand il court, et sous ses pieds quand il saute.", "fall": "Quand il tombe pour de bon : la tête plantée, et ça à côté.",
 	"sign": "Ton panneau de record, tel que tes amis le voient sur leur route.", "ghost": "Ta couleur dans l'Affrontement, sur l'écran des autres.",
 	"emote": "Des mots à dire à deux : le bouton « ! » pendant la course.",
 	"buttons": "Les boutons de pierre d'avant, gravés et couverts de lianes."}
@@ -4086,10 +4102,16 @@ const SKIN_TEXT := {"pepito": "Ses feuilles, dans d'autres couleurs.",
 ## « ! »); on the right the card: a still picture of him with it, what it is, « Porter » or its price. A skin
 ## picked is shown at once (the preview, and the game behind); owned, it is worn with « Porter »; not owned, it
 ## comes out of the urns or is bought with coins. The emotes are all owned at once (none worn).
-const SKIN_GROUPS := [["PÉPITO", ["pepito"]], ["EFFETS", ["rotor", "trail", "jump", "fall"]],
-	["SOCIAL", ["sign", "ghost", "emote"]], ["MONTURES", ["gorilla", "rhino", "dragonfly"]], ["AUTRES", ["pygmies", "buttons"]]]
-const SKIN_SHORT := {"pepito": "Cheveux", "rotor": "Hélice",
-	"trail": "Traînée", "jump": "Saut", "fall": "Chute", "sign": "Panneau", "ghost": "Fantôme", "emote": "Émotes",
+## (0.79, his tree) Families, their groups ("" : the categories straight under the family), the categories.
+const SKIN_TREE := [
+	["PERSONNAGES", [["Pépito", ["body", "pepito", "trail", "fall"]], ["P.I.F.", ["pif-body", "pif-arms", "pif-colour"]],
+		["", ["pygmies"]], ["Montures", ["gorilla", "dragonfly", "rhino"]]]],
+	["INTERFACE", [["", ["buttons", "ghost", "emote"]]]],
+	["DÉCOR", [["", ["sign"]]]],
+	["MUSIQUES", [["", ["music"]]]]]
+const SKIN_SHORT := {"body": "Corps", "pepito": "Cheveux", "trail": "Traînée", "fall": "Fin",
+	"pif-body": "Corps", "pif-arms": "Appendices", "pif-colour": "Couleurs", "music": "Musiques",
+	"sign": "Panneaux", "ghost": "Fantôme", "emote": "Émotes",
 	"gorilla": "Gorille", "rhino": "Rhino", "dragonfly": "Libellule", "pygmies": "Pygmées", "buttons": "Boutons"}
 var skin_fresh: Array = []             # (0.72) skins won since the tab was last seen: a « ! » on them until picked
 var skin_thumbs := {}                  # "<target>|<id>" -> its picture in the grid
@@ -4112,21 +4134,35 @@ func _skins_tab(list: VBoxContainer) -> void:
 	var cats: VBoxContainer = w["skin-cats"]
 	for ch in cats.get_children():
 		ch.queue_free()
-	for g in SKIN_GROUPS:
-		var open: bool = target in g[1]
-		var first: String = g[1][0]
+	for fam_ in SKIN_TREE:
+		var all_t: Array = []
+		for sub in fam_[1]:
+			all_t.append_array(sub[1])
+		var open: bool = target in all_t
+		var first: String = all_t[0]
 		var on_group = func() -> void:
 			if not open:
 				_skin_pick_target(first)
-		var head = _skin_cat_button(("- " if open else "+ ") + str(g[0]), open, true, g[1].any(func(t): return _skin_fresh_in(t)), on_group)
+		var head = _skin_cat_button(("- " if open else "+ ") + str(fam_[0]), open, true, all_t.any(func(t): return _skin_fresh_in(t)), on_group)
 		cats.add_child(head)
 		if not open:
 			continue
-		for t in g[1]:
-			var tt: String = t
-			var on_cat = func() -> void:
-				_skin_pick_target(tt)
-			cats.add_child(_skin_cat_button(SKIN_SHORT.get(t, t), t == target, false, _skin_fresh_in(t), on_cat))
+		for sub in fam_[1]:
+			var sub_t: Array = sub[1]
+			var in_sub: bool = target in sub_t
+			if str(sub[0]) != "":                    # a group: its name, its categories once open
+				var sub_first: String = sub_t[0]
+				var on_sub = func() -> void:
+					if not in_sub:
+						_skin_pick_target(sub_first)
+				cats.add_child(_skin_cat_button(("- " if in_sub else "+ ") + str(sub[0]), in_sub and sub_t.size() == 1, false, sub_t.any(func(t): return _skin_fresh_in(t)), on_sub))
+				if not in_sub:
+					continue
+			for t in sub_t:
+				var tt: String = t
+				var on_cat = func() -> void:
+					_skin_pick_target(tt)
+				cats.add_child(_skin_cat_button(("   " if str(sub[0]) != "" else "") + SKIN_SHORT.get(t, t), t == target, false, _skin_fresh_in(t), on_cat))
 	# the category's skins, in a grid
 	var grid = GridContainer.new()
 	grid.columns = 3
@@ -4200,10 +4236,14 @@ func _skins_tab(list: VBoxContainer) -> void:
 			var b = _coin_button(str(cost), func() -> void: _buy_skin(picked_skin))
 			b.disabled = int(save["coins"]) < cost
 			acts.add_child(b)
-	var scene = "skin"                               # (0.73) him alone and alive: runs, jumps, flies, lands, rolls up
+	var scene = "skin"                               # (0.79) him alone: runs, rolls up, jumps, flies, knocked out
 	match target:
-		"fall": scene = "skin-fall"
-		"gorilla", "rhino", "dragonfly": scene = "skin-ride-" + target
+		"gorilla", "rhino", "dragonfly":
+			scene = "skin-rest"                      # (0.79) the mount alone, at rest
+			demo_render.bare_mount = target
+		"pif-body", "pif-arms", "pif-colour":
+			scene = "skin-pif"
+			demo_render.pif_only = true
 		"sign": scene = "skin-sign"
 		"emote": scene = "skin-emote"
 		"pygmies": scene = "skin-pygmies"
@@ -4362,8 +4402,11 @@ func _skin_thumb(target: String, id: String) -> Texture2D:
 	match target:
 		"pepito":
 			im = _thumb_pepito(rules, [])
-		"rotor":
-			im = _thumb_src("hero-rotor", 1, rules)
+		"body":
+			im = _thumb_pepito([], [])
+		"pif-body", "pif-arms", "pif-colour":
+			if Art.img.has("pif"):
+				im = Art.img["pif"].get_region(Rect2i(0, 0, 48, 48))
 		"gorilla", "rhino", "dragonfly":
 			im = _thumb_src("mount-" + target, int(Art.meta["mounts"][target]["frames"]), rules)
 		"pygmies":
@@ -4956,14 +4999,15 @@ func _card_size() -> void:
 		return
 	var panel: Control = w["card-panel"]
 	var view: Control = w["demo-view"]
-	var full = Vector2(a(210), a(210 * Demo.H / Demo.W))
+	var vw = 158.0 if tab == "skin" else 210.0       # (0.79) Skins: a smaller preview, more room for the lists
+	var full = Vector2(a(vw), a(vw * Demo.H / Demo.W))
 	view.custom_minimum_size = full
 	var inside: Control = panel.get_child(0)
 	var frame_h = panel.get_combined_minimum_size().y - inside.get_combined_minimum_size().y
 	var over = inside.get_combined_minimum_size().y - (a(282) - frame_h)
 	if over > 0:
 		view.custom_minimum_size.y = maxf(full.y - over - a(1), full.y * 0.5)
-	panel.size = Vector2(a(253), a(282))
+	panel.size = Vector2(a(201 if tab == "skin" else 253), a(282))
 
 ## The card's buttons must fit inside it (210 art pixels): with two of them, the next level's button says
 ## less and less (« Niv. 2 · 6000 », « Niv.2 6000 », « 6000 »), and « Désactiver » becomes « Couper ».

@@ -14,10 +14,9 @@ extends RefCounted
 ## the capture) shows them without knowing.
 
 const TARGETS := {
-	"pepito": {"name": "Cheveux", "tex": ["hero-body", "hero-ball"], "family": "look", "none": "Ses feuilles de toujours."},
-	"rotor": {"name": "Hélice du Vol", "tex": ["hero-rotor"], "family": "fx", "none": "Les feuilles qui le portent."},
-	"trail": {"name": "Traînée de course", "tex": [], "family": "fx", "none": "Rien derrière lui."},
-	"jump": {"name": "Éclat du saut", "tex": [], "family": "fx", "none": "Un saut tout simple."},
+	"body": {"name": "Corps", "tex": [], "family": "look", "none": "Son corps de toujours."},   # (0.79) skins complets, plus tard
+	"pepito": {"name": "Cheveux", "tex": ["hero-body", "hero-ball", "hero-rotor"], "family": "look", "none": "Ses feuilles de toujours."},
+	"trail": {"name": "Traînée", "tex": [], "family": "fx", "none": "Rien derrière lui."},
 	"fall": {"name": "Chute", "tex": [], "family": "fx", "none": "La tête plantée, sans plus."},
 	"sign": {"name": "Panneau de record", "tex": [], "family": "social", "none": "Le panneau de bois."},
 	"ghost": {"name": "Fantôme (Affrontement)", "tex": [], "family": "social", "none": "La couleur de sa place."},
@@ -25,14 +24,18 @@ const TARGETS := {
 	"gorilla": {"name": "Gorille", "tex": ["mount-gorilla", "mount-gorilla-hang"]},
 	"rhino": {"name": "Rhino", "tex": ["mount-rhino"]},
 	"dragonfly": {"name": "Libellule", "tex": ["mount-dragonfly"]},
-	"pygmies": {"name": "Pygmées", "tex": ["guard-spear", "guard-club"]},
+	"pygmies": {"name": "Pygmées", "tex": ["guard-spear", "guard-club", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee"]},
+	"pif-body": {"name": "Corps de P.I.F.", "tex": [], "family": "look", "none": "Sa coque de toujours."},     # (0.79) à venir
+	"pif-arms": {"name": "Appendices de P.I.F.", "tex": [], "family": "look", "none": "Ses quatre hélices."},
+	"pif-colour": {"name": "Couleurs de P.I.F.", "tex": [], "family": "look", "none": "Ses couleurs de toujours."},
+	"music": {"name": "Musique", "tex": [], "none": "Les musiques de toujours."},
 	"buttons": {"name": "Boutons", "tex": []},      # 0.50: the interface's buttons (main.gd _wood_ui), no texture of Art
 }
-const ORDER := ["pepito", "rotor", "trail", "jump", "fall", "sign", "ghost", "emote", "gorilla", "rhino", "dragonfly", "pygmies", "buttons"]
+const ORDER := ["body", "pepito", "pif-body", "pif-arms", "pif-colour", "music", "trail", "fall", "sign", "ghost", "emote", "gorilla", "rhino", "dragonfly", "pygmies", "buttons"]
 const FAMILIES := [["look", "APPARENCE DE PÉPITO"], ["fx", "EFFETS"], ["social", "SOCIAL"], ["", "MONTURES ET RESTE"]]
-const HAIR_RECT := [0, 0, 40, 21]      # (0.78) his leaves in hero-body (x0, y0, x1, y1, included): the « Cheveux »
-                                        # skins leave the moss of his trunk (the Sphère, 22 x 22, is all inside)
-const BLADE_RECT := [0, 0, 52, 14]      # ... and the rotor's leaves in hero-rotor (0.73: all of them, the stems too)
+const HAIR_RECT := [0, 0, 52, 21]      # (0.78) his leaves in hero-body (x0, y0, x1, y1, included): the « Cheveux »
+                                        # skins leave the moss of his trunk (the Sphère, 22 x 22, is all inside; 0.79:
+                                        # and the Vol's blades, hero-rotor, the « Hélice » skins gone: the same leaves)
 const RARITIES := {"standard": {"name": "Commun", "colour": "#c9d6c3"}, "rare": {"name": "Rare", "colour": "#5cb8ff"}, "legendary": {"name": "Légendaire", "colour": "#ffd35c"}}
 
 # rule: h = the hue range (degrees), s_min = how colourful a pixel must be, to = the new hue (absent: kept),
@@ -61,18 +64,10 @@ const CATALOG := [
 	# ---- 0.58, the urns' cosmetics ----
 	{"id": "pepito-night", "target": "pepito", "rarity": "rare", "name": "Nuit étoilée", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 235, "s": 0.85, "v": 0.85}]},
 	{"id": "pepito-sakura", "target": "pepito", "rarity": "legendary", "name": "Cerisier", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 330, "s": 0.55, "v": 1.18}]},
-	{"id": "rotor-autumn", "target": "rotor", "rarity": "standard", "name": "Automne", "rules": [{"h": [50, 140], "rect": BLADE_RECT, "to": 26, "s": 1.05, "v": 1.0}]},
-	{"id": "rotor-ice", "target": "rotor", "rarity": "standard", "name": "Glace", "rules": [{"h": [50, 140], "rect": BLADE_RECT, "to": 190, "s": 0.55, "v": 1.15}]},
-	{"id": "rotor-fire", "target": "rotor", "rarity": "rare", "name": "Feu", "rules": [{"h": [50, 140], "rect": BLADE_RECT, "to": 6, "s": 1.2, "v": 1.05}]},
-	{"id": "rotor-gold", "target": "rotor", "rarity": "legendary", "name": "Or", "rules": [{"h": [50, 140], "rect": BLADE_RECT, "to": 46, "s": 1.1, "v": 1.25}]},
 	{"id": "trail-leaves", "target": "trail", "rarity": "standard", "name": "Feuilles", "fx": {"cols": ["#8ee111", "#4ea715", "#baf823"], "shape": "leaf"}},
 	{"id": "trail-sparks", "target": "trail", "rarity": "standard", "name": "Étincelles", "fx": {"cols": ["#ffd35c", "#fff3a0", "#ffb020"], "shape": "dot"}},
 	{"id": "trail-embers", "target": "trail", "rarity": "rare", "name": "Braises", "fx": {"cols": ["#ff5a1e", "#ffb020", "#c01e1e"], "shape": "dot", "rise": true}},
 	{"id": "trail-rainbow", "target": "trail", "rarity": "legendary", "name": "Arc-en-ciel", "fx": {"cols": ["#ff4a4a", "#ffb020", "#ffe14a", "#5ce05c", "#4ab0ff", "#a06aff"], "shape": "star"}},
-	{"id": "jump-dust", "target": "jump", "rarity": "standard", "name": "Poussière", "fx": {"cols": ["#e8d4a8", "#c9b080"], "shape": "puff"}},
-	{"id": "jump-bubbles", "target": "jump", "rarity": "standard", "name": "Bulles", "fx": {"cols": ["#bff4ff", "#7ee8ff"], "shape": "ring"}},
-	{"id": "jump-stars", "target": "jump", "rarity": "rare", "name": "Étoiles", "fx": {"cols": ["#ffd35c", "#fff3a0"], "shape": "star"}},
-	{"id": "jump-petals", "target": "jump", "rarity": "legendary", "name": "Pétales", "fx": {"cols": ["#ffb0d8", "#ff7ab8", "#fff0f6"], "shape": "leaf"}},
 	{"id": "fall-tomb", "target": "fall", "rarity": "standard", "name": "Pierre tombale", "fx": {"pic": "fall-tomb"}},
 	{"id": "fall-flower", "target": "fall", "rarity": "rare", "name": "Fleur", "fx": {"pic": "fall-flower"}},
 	{"id": "fall-cloud", "target": "fall", "rarity": "legendary", "name": "Petit nuage", "fx": {"pic": "fall-cloud"}},

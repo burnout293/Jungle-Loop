@@ -27,7 +27,7 @@ func show_demo(id: String, lvl: int) -> void:
 		return
 	shown = id
 	level = maxi(1, lvl)
-	loop_len = 14.6 if id == "skin" else (6.5 if id.begins_with("skin") else LOOP)
+	loop_len = 10.0 if id == "skin" else (6.5 if id.begins_with("skin") else LOOP)
 	restart()
 
 func restart() -> void:
@@ -82,28 +82,40 @@ func _no_ghosts(r: Game.Run) -> void:
 
 # ---------- (0.73) the Skins tab: him alone, no scenery (Render.bare) ----------
 
-## Pépito: he runs 4 s, jumps, flies 4 s, lands, rolls up 4 s, unrolls (then all again).
+## Pépito (0.79, his order): he runs 2 s, rolls up 2 s, jumps, flies 2 s, then knocked out 2 s (his fall staged).
 func build_skin(r: Game.Run, _x: float) -> void:
 	r.up["flight"] = 1
 	r.up["sphere"] = 1
+	r.hearts = 1
 
 func play_skin(r: Game.Run, _ahead: float, t: float, inp: Game.Controls) -> void:
 	var p = r.p
-	if t > 4.0 and not done.has("jump"):
+	if t > 2.0 and not done.has("roll"):
+		done["roll"] = true
+		inp.ball = true
+	if t > 4.0 and not done.has("unroll"):
+		done["unroll"] = true
+		inp.ball = true
+	if t > 4.3 and not done.has("jump"):
 		done["jump"] = true
 		inp.pressed = true
-	r.sky = t > 4.7 and t < 8.7                      # (as in the heights: always under his rotor while he flies)
+	r.sky = t > 4.8 and t < 6.8                      # (as in the heights: always under his rotor while he flies)
 	if r.sky:
 		if not done.has("fly"):
 			done["fly"] = true
 			inp.pressed = true
 		inp.hold = p.y > Game.GROUND - 150
-	if t > 9.9 and not done.has("roll"):
-		done["roll"] = true
-		inp.ball = true
-	if t > 13.9 and not done.has("unroll"):
-		done["unroll"] = true
-		inp.ball = true
+	if t > 7.6 and not done.has("hit") and p.ground:
+		done["hit"] = true
+		p.inv = 0
+		Game.hit(r, null)
+
+## (0.79) P.I.F. alone (render.pif_only: its moves one after the other), a mount alone at rest (render.bare_mount).
+func build_skin_pif(_r: Game.Run, _x: float) -> void:
+	pass
+
+func build_skin_rest(_r: Game.Run, _x: float) -> void:
+	pass
 
 ## His fall: he runs, a blow, and his fall staged (the skin of « Chute »).
 func build_skin_fall(r: Game.Run, _x: float) -> void:

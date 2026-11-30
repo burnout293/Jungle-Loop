@@ -633,9 +633,9 @@ func _tour73() -> void:
 				for k in [1.5, 4.3, 6.5, 8.0, 11.0, 14.0]:
 					steps73.append([at + k, "shot", "78-pep-%04.1f" % k])
 				at += 15.0
-				for id in ["pepito-autumn", "pepito-sakura", "rotor-fire"]:
+				for id in ["pepito-autumn", "pepito-sakura", "pif-arms:", "gorilla:", "pygmies-night", "sign-neon"]:
 					steps73.append([at, "pick", id])
-					steps73.append([at + 2.6, "shot", "78-sk-" + id])
+					steps73.append([at + 2.6, "shot", "78-sk-" + id.replace(":", "")])
 					at += 3.0
 				steps73.append([at, "go", "menu"])
 				steps73.append([at + 0.8, "shot", "78-accueil"])
@@ -741,7 +741,7 @@ func _tour73() -> void:
 				for id in ["boots", "heart", "swiss"]:
 					main.save["upgrades"][id] = 1
 				main.save["equipped"] = ["boots", "heart", "swiss"]
-				main.save["skins"]["owned"].append_array(["rotor-ice", "rotor-gold", "pepito-gold"])
+				main.save["skins"]["owned"].append_array(["pepito-frost", "pepito-gold"])
 				main.refresh_menu()
 			"modes": main._home_modes(true)
 			"nomodes": main._home_modes(false)
@@ -752,7 +752,7 @@ func _tour73() -> void:
 				main.tab = arg
 				main.refresh_shop()
 			"rotor":
-				main.picked_skin = "rotor-ice"
+				main.picked_skin = "pepito-frost"
 				main.refresh_shop()
 			"pick":
 				main.picked_skin = arg
@@ -1413,10 +1413,10 @@ func _tour58() -> void:
 				main.refresh_race()
 			"wear":                                     # the urns' cosmetics, worn
 				var sv: Dictionary = main.save
-				for id in ["pepito-night", "trail-rainbow", "jump-stars", "fall-tomb", "emote-gg"]:
+				for id in ["pepito-night", "trail-rainbow", "fall-tomb", "emote-gg"]:
 					if not id in sv["skins"]["owned"]:
 						sv["skins"]["owned"].append(id)
-				sv["skins"]["worn"] = {"pepito": "pepito-night", "trail": "trail-rainbow", "jump": "jump-stars", "fall": "fall-tomb"}
+				sv["skins"]["worn"] = {"pepito": "pepito-night", "trail": "trail-rainbow", "fall": "fall-tomb"}
 				Skins.apply(sv["skins"]["worn"])
 			"skins":
 				main.picked_skin = "pepito-night"

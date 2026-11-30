@@ -82,6 +82,63 @@ def sections(path, opener):
     return out
 
 
+
+PICS = ('.png', '.gif', '.jpg')
+
+
+def _minor(v):
+    return '.'.join(v.split('.')[:2])
+
+
+def dev_files():
+    """[(file, version)]: the game's pictures and their sources (assets/img, assets/src: the version that shipped
+    them, from git), the archive's proposals (their folder's version). Named after their folder, so that two
+    « planche.png » do not meet."""
+    import re
+    import subprocess
+    out = []
+    ver_of_commit = {}
+    def commit_version(h, subject):
+        m = re.match(r'(?:Godot )?(\d+\.\d+)', subject)
+        if m:
+            return m.group(1)
+        if h not in ver_of_commit:
+            txt = subprocess.run(['git', 'show', f'{h}:scripts/main.gd'], cwd=HERE, capture_output=True, text=True, encoding='utf-8').stdout
+            v = next((l.split('"')[1] for l in txt.splitlines() if l.startswith('const VERSION')), VERSION)
+            major, minor = v.split('.')[:2]
+            ver_of_commit[h] = f'{major}.{int(minor) + 1}'          # (work between two versions: the next one)
+        return ver_of_commit[h]
+    added = {}
+    log = subprocess.run(['git', 'log', '--diff-filter=A', '--name-only', '--format=@@%H %s', '--', 'assets/img', 'assets/src'],
+                         cwd=HERE, capture_output=True, text=True, encoding='utf-8').stdout
+    cur = None
+    for line in log.splitlines():
+        if line.startswith('@@'):
+            h, _, subj = line[2:].partition(' ')
+            cur = commit_version(h, subj)
+        elif line.strip():
+            added[line.strip()] = cur                 # (oldest last: the first addition wins)
+    for root in ['assets/img', 'assets/src']:
+        for f in sorted((HERE / root).rglob('*')):
+            if not f.is_file() or f.suffix.lower() not in PICS:
+                continue
+            rel = f.relative_to(HERE).as_posix()
+            ver = added.get(rel, _minor(VERSION))
+            name = rel.replace('assets/img/', 'jeu-').replace('assets/src/', '').replace('/', '-')
+            out.append((f, ver, name))
+    if (ARCH / 'propositions').is_dir():
+        for d in (ARCH / 'propositions').iterdir():
+            ver = d.name if re.match(r'\d+\.\d+$', d.name) else '0.58'     # (« skins » : the 0.58 urns)
+            for f in sorted(d.rglob('*')):
+                if f.is_file() and f.suffix.lower() in PICS and 'mot-de-passe' not in f.name:
+                    out.append((f, ver, 'archive-' + f.relative_to(d).as_posix().replace('/', '-')))
+    for folder, ver in [('animations', '0.72'), ('boss2', '0.60')]:
+        if (ARCH / folder).is_dir():
+            for f in sorted((ARCH / folder).rglob('*')):
+                if f.is_file() and f.suffix.lower() in PICS:
+                    out.append((f, ver, folder + '-' + f.relative_to(ARCH / folder).as_posix().replace('/', '-')))
+    return [((f, name), ver) for f, ver, name in out]
+
 def build():
     (SITE / 'site.css').write_text(CSS, encoding='utf-8')
     # the portal
@@ -115,44 +172,29 @@ def build():
         items = ''.join(f'<li>{html.escape(l)}</li>' for l in lines)
         body += f'<div class="ver"><h3>{html.escape(head[1:-1])}</h3><ul class="notes">{items}</ul></div>'
     (SITE / 'feuille-de-route.html').write_text(page('feuille-de-route.html', 'feuille de route', body), encoding='utf-8')
-    # the dev library
+    # the dev library (0.79, his demand: every picture made, tests too, sorted by version number only)
     dev = SITE / 'dev'
+    for old in ['animations', 'assets', 'boss2', 'maquettes', 'propositions']:      # (the old galleries by folder)
+        if (dev / old).is_dir():
+            shutil.rmtree(dev / old)
+    by_version = {}
+    for src, ver in dev_files():
+        by_version.setdefault(ver, []).append(src)
     galleries = []
-    sources = []
-    if (ARCH / 'propositions').is_dir():
-        for d in sorted((ARCH / 'propositions').iterdir(), reverse=True):
-            if d.is_dir():
-                sources.append((f'Propositions {d.name}', d, f'propositions/{d.name}'))
-    if (ARCH / 'animations').is_dir():              # (0.72) the game's animations, as GIFs (tools/make_anim.py gifs)
-        sources.insert(0, ('Animations du jeu', ARCH / 'animations', 'animations'))
-    if (ARCH / 'boss2').is_dir():
-        sources.append(("L'Aigle (boss 2) : ébauches", ARCH / 'boss2', 'boss2'))
-    sources.append(('Images du jeu (assets/img)', HERE / 'assets' / 'img', 'assets'))
-    for title, src, rel in sources:
-        files = [f for f in sorted(src.iterdir()) if f.is_file() and f.suffix.lower() in ('.png', '.gif', '.jpg', '.html')
-                 and 'mot-de-passe' not in f.name]
-        if not files:
-            continue
-        out = dev / rel
+    for ver in sorted(by_version, key=lambda v: tuple(int(x) for x in v.split('.')), reverse=True):
+        out = dev / ver
         out.mkdir(parents=True, exist_ok=True)
         cells = ''
-        for f in files:
-            if not (out / f.name).exists() or (out / f.name).stat().st_size != f.stat().st_size:
-                shutil.copy2(f, out / f.name)
-            name = html.escape(f.name)
-            thumb = f'<img src="{rel}/{name}" alt="" loading="lazy">' if f.suffix.lower() != '.html' else '<b>page</b>'
-            cells += f'<a href="{rel}/{name}">{thumb}{name}</a>'
-        galleries.append(f'<h2>{html.escape(title)}</h2><div class="grid">{cells}</div>')
-    mq = dev / 'maquettes'                         # the mock-ups, written straight into the site (pages)
-    if mq.is_dir():
-        cells = ''.join(f'<a href="maquettes/{html.escape(f.name)}"><b>maquette</b>{html.escape(f.stem)}</a>'
-                        for f in sorted(mq.iterdir()) if f.suffix == '.html')
-        if cells:
-            galleries.insert(0, f'<h2>Maquettes</h2><div class="grid">{cells}</div>')
-    body = ('<h1>Dev-library</h1><p class="sub">Les propositions, maquettes et images du jeu, gardées ici pour les retrouver. '
+        for f, name in sorted(by_version[ver], key=lambda fn: fn[1]):
+            if not (out / name).exists() or (out / name).stat().st_size != f.stat().st_size:
+                shutil.copy2(f, out / name)
+            n = html.escape(name)
+            cells += f'<a href="{ver}/{n}"><img src="{ver}/{n}" alt="" loading="lazy">{n}</a>'
+        galleries.append(f'<h2>Version {ver}</h2><div class="grid">{cells}</div>')
+    body = ('<h1>Dev-library</h1><p class="sub">Toutes les images faites pour le jeu, essais compris, rangées par version. '
             'Touche une image pour la voir en grand.</p>' + ''.join(galleries))
     (dev / 'index.html').write_text(page('dev/index.html', 'dev-library', body, depth=1), encoding='utf-8')
-    print('site :', VERSION, '·', len(galleries), 'galeries dans dev/')
+    print('site :', VERSION, '·', len(galleries), 'versions dans dev/')
 
 
 if __name__ == '__main__':

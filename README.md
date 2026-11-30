@@ -105,6 +105,22 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.79.0
+
+Ses retours du 30/11 (téléphone, accueil, assets, skins). `bench.gd --tour73=ui`, `--tour78=pepito` (les Skins).
+
+- **Plein écran** (`_full_hook`) : quitté à la main (`fullscreenchange`), `window._jlFull` repasse à faux : plus de
+  retour au toucher suivant ; Réglages → Affichage → Plein écran le redemande. `_can_full` : vrai aussi en plein écran
+  (la requête média « display-mode: fullscreen » y répondait oui et cachait le bouton).
+- **Réglages** : `SET_X`, `SET_W` (420), le panneau remis à sa largeur à chaque `refresh_settings`. Petits boutons :
+  27 px (`tools/make_short_buttons.py`, 3 rangées ôtées au milieu des 30), 44 entre les embouts, texte `ts("m")`.
+- **Skins** : `SKIN_TREE` (familles, groupes, catégories) ; cibles `body`, `pif-body`, `pif-arms`, `pif-colour`, `music`
+  (vides pour l'instant) ; « Hélice » et « Saut » retirés (`HAIR_RECT` couvre les pales de `hero-rotor`, le saut prend
+  les couleurs de la traînée) ; aperçus : `Demo.play_skin` (court, Sphère, saut, vol, assommé), `render.pif_only`,
+  `render.bare_mount`, les pygmées au feu de camp (leurs images `scene-pyg-*` suivent leur skin).
+- **Dev-library** (`tools/build_site.py`, `dev_files`) : toutes les images de `assets/img`, `assets/src` et des archives,
+  rangées par version (celle qui les a apportées, d'après git), plus de catégories.
+
 ## 0.78.0
 
 Ses choix du 30/11 : Pépito n° 5 (l'esprit d'ombre) avec des expressions des yeux ; P.I.F. (H), ses émotions et ses
