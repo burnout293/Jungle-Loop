@@ -21,6 +21,7 @@
 # high-tech, une IA sarcastique et pessimiste. Il ne lévite que près du fer : il suit partout Pépito, qui porte
 # une plaque de fer dans son sac à dos. Running gag : il a honte de son vrai nom (Planeur à Impulsions
 # Ferromagnétiques, choisi au pif par son créateur) et détourne toujours ses initiales.
+# (30/11 : jusqu'à nouvel ordre, P.I.F. ne dit JAMAIS son vrai nom, pas même le début.)
 #
 # 0.78 : un visage par réplique, entre parenthèses après « qui » : « Pépito (rieur) | ... », « P.I.F. (agacé) | ... ».
 #   Pépito (ses yeux, dans l'ombre de son visage) : déterminé, rieur, clin d'œil, surpris, concentré, inquiet,
@@ -112,7 +113,7 @@ départ 5 | Pointu      | Chef, on pourrait arrêter de le ramener ici ?
 départ 5 | Chef Massue | Et le laisser filer avec la relique ? Jamais !
 départ 5 | Pépito (rieur) | Moi, j'aime bien la balade sur la broche.
 départ 5 | Chef Massue | Et ta boîte, là, elle s'appelle comment, en vrai ?
-départ 5 | P.I.F. (abattu) | Planeur à Impul... Non. Rien. P.I.F., c'est très bien.
+départ 5 | P.I.F. (agacé) | Ça ne vous regarde pas. P.I.F., c'est très bien.
 départ 5 | Pépito (clin d'œil) | Il a honte de son nom. Son créateur l'a choisi au pif.
 départ 5 | Chef Massue | ... Allume ton bâton, qu'on en finisse.
 

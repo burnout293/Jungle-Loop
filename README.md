@@ -123,9 +123,9 @@ temple, la course), `--tour78=fly` (le Vol, touché, l'Esquive).
 - **P.I.F.** (`tools/make_pif.py`, `game()`) : `pif.png` = l'image immobile puis les 7 du milieu de chaque animation
   (`meta.json` `pif.anims`) ; `pif-faces.png` = sa visière par humeur, posée sur l'image immobile (`pif_face`,
   `pif_play`).
-- **Skins** : l'Écharpe recolore la sienne (`Skins.rules_of` : ses règles faites de `fx`, turquoise sombre seulement ;
-  rayures par bandes, `band`) ; `recolour` : `v_max`, `band`, cache par masque de règles ; `BAG_RECT`, `BLADE_RECT`
-  et les règles des Chaussures (les sangles) refaits.
+- **Skins** (sa demande du 30/11) : chaussures, sac et écharpe retirés ; « Cheveux » (`pepito`) ne touche que ses
+  feuilles (`HAIR_RECT`) ; des skins complets plus tard. `recolour` sait aussi `v_max`, `band`, cache par masque.
+- **P.I.F.** ne dit jamais son vrai nom, pas même le début (sa demande du 30/11, jusqu'à nouvel ordre).
 
 ## 0.77.0
 

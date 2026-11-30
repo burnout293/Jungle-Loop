@@ -592,7 +592,7 @@ func _tour73() -> void:
 				for k in [1.5, 4.3, 6.5, 8.0, 11.0, 14.0]:
 					steps73.append([at + k, "shot", "73-sk-pepito-%04.1f" % k])
 				at += 15.0
-				for id in ["fall-tomb", "rhino-sand", "dragonfly-ruby", "emote-wow", "pygmies-night", "ghost-gold", "sign-neon", "trail-sparks", "scarf-red"]:
+				for id in ["fall-tomb", "rhino-sand", "dragonfly-ruby", "emote-wow", "pygmies-night", "ghost-gold", "sign-neon", "trail-sparks", "pepito-frost"]:
 					steps73.append([at, "pick", id])
 					steps73.append([at + 2.6, "shot", "73-sk-" + id])
 					at += 3.0
@@ -628,12 +628,12 @@ func _tour73() -> void:
 					steps73.append([at + k * 0.6, "shot", "77-pro-run-%02d" % k])
 				steps73.append([at + 5.0, "quit", ""])
 			"78pepito":                              # (0.78) the shadow spirit: him alone at each moment, his skins, a talk
-				steps73 = [[0.5, "setup", ""], [0.7, "shop", "skin"], [0.8, "pick", "shoes-red"]]
+				steps73 = [[0.5, "setup", ""], [0.7, "shop", "skin"], [0.8, "pick", "pepito-ember"]]
 				var at = 1.0
 				for k in [1.5, 4.3, 6.5, 8.0, 11.0, 14.0]:
 					steps73.append([at + k, "shot", "78-pep-%04.1f" % k])
 				at += 15.0
-				for id in ["scarf-red", "scarf-striped", "scarf-gold", "bag-red", "pepito-autumn", "rotor-fire"]:
+				for id in ["pepito-autumn", "pepito-sakura", "rotor-fire"]:
 					steps73.append([at, "pick", id])
 					steps73.append([at + 2.6, "shot", "78-sk-" + id])
 					at += 3.0
@@ -916,7 +916,7 @@ func _tour72() -> void:
 	if steps72.is_empty():
 		steps72 = [[0.5, "setup", ""]]
 		var at = 0.8
-		for id in ["pepito-gold", "trail-rainbow", "sign-neon", "rhino-sand", "fall-flower", "pygmies:", "emote-gg", "ghost-gold", "scarf-striped", "buttons:"]:
+		for id in ["pepito-gold", "trail-rainbow", "sign-neon", "rhino-sand", "fall-flower", "pygmies:", "emote-gg", "ghost-gold", "pepito-night", "buttons:"]:
 			steps72.append([at, "skin", id])
 			steps72.append([at + 0.6, "shot", "72-skin-" + id.replace(":", "")])
 			at += 0.8
@@ -1028,7 +1028,7 @@ func _tour70() -> void:
 			"setup":
 				main.save["seenIntro"] = true
 				main.save["xp"] = 9000.0
-				main.save["skins"]["owned"].append("shoes-gold")
+				main.save["skins"]["owned"].append("pepito-gold")
 				main.save["seen"] = {"since": "x", "up": [], "skins": [], "quests": []}
 				main.still.home_scene = 1
 				main.refresh_menu()
@@ -1044,7 +1044,7 @@ func _tour70() -> void:
 			"menu": main.go("menu")
 			"skins":
 				main.tab = "skin"
-				main.picked_skin = "shoes-gold"
+				main.picked_skin = "pepito-gold"
 				main.go("shop")
 			"rhino":
 				main.go("menu")
@@ -1413,13 +1413,13 @@ func _tour58() -> void:
 				main.refresh_race()
 			"wear":                                     # the urns' cosmetics, worn
 				var sv: Dictionary = main.save
-				for id in ["scarf-striped", "trail-rainbow", "jump-stars", "fall-tomb", "shoes-gold", "bag-blue", "emote-gg"]:
+				for id in ["pepito-night", "trail-rainbow", "jump-stars", "fall-tomb", "emote-gg"]:
 					if not id in sv["skins"]["owned"]:
 						sv["skins"]["owned"].append(id)
-				sv["skins"]["worn"] = {"scarf": "scarf-striped", "trail": "trail-rainbow", "jump": "jump-stars", "fall": "fall-tomb", "shoes": "shoes-gold", "bag": "bag-blue"}
+				sv["skins"]["worn"] = {"pepito": "pepito-night", "trail": "trail-rainbow", "jump": "jump-stars", "fall": "fall-tomb"}
 				Skins.apply(sv["skins"]["worn"])
 			"skins":
-				main.picked_skin = "scarf-striped"
+				main.picked_skin = "pepito-night"
 				main.tab = "skin"
 				main.go("shop")
 			"fxrun":

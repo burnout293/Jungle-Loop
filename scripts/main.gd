@@ -4073,8 +4073,7 @@ func refresh_shop(just_bought: String = "") -> void:
 	_fit_actions(acts, st, u)
 
 ## (0.58) What each kind of skin is, for its card.
-const SKIN_TEXT := {"pepito": "Les mêmes feuilles, dans d'autres couleurs.", "shoes": "Ses baskets, dans d'autres couleurs.",
-	"bag": "Son sac à dos, dans d'autres couleurs.", "scarf": "Une écharpe nouée au cou, qui flotte derrière lui.",
+const SKIN_TEXT := {"pepito": "Ses feuilles, dans d'autres couleurs.",
 	"rotor": "Les feuilles de son hélice, quand il vole.", "trail": "Ce qu'il laisse derrière lui quand il court.",
 	"jump": "Un éclat sous ses pieds quand il saute.", "fall": "Quand il tombe pour de bon : la tête plantée, et ça à côté.",
 	"sign": "Ton panneau de record, tel que tes amis le voient sur leur route.", "ghost": "Ta couleur dans l'Affrontement, sur l'écran des autres.",
@@ -4087,9 +4086,9 @@ const SKIN_TEXT := {"pepito": "Les mêmes feuilles, dans d'autres couleurs.", "s
 ## « ! »); on the right the card: a still picture of him with it, what it is, « Porter » or its price. A skin
 ## picked is shown at once (the preview, and the game behind); owned, it is worn with « Porter »; not owned, it
 ## comes out of the urns or is bought with coins. The emotes are all owned at once (none worn).
-const SKIN_GROUPS := [["PÉPITO", ["pepito", "shoes", "bag", "scarf"]], ["EFFETS", ["rotor", "trail", "jump", "fall"]],
+const SKIN_GROUPS := [["PÉPITO", ["pepito"]], ["EFFETS", ["rotor", "trail", "jump", "fall"]],
 	["SOCIAL", ["sign", "ghost", "emote"]], ["MONTURES", ["gorilla", "rhino", "dragonfly"]], ["AUTRES", ["pygmies", "buttons"]]]
-const SKIN_SHORT := {"pepito": "Feuilles", "shoes": "Chaussures", "bag": "Sac à dos", "scarf": "Écharpe", "rotor": "Hélice",
+const SKIN_SHORT := {"pepito": "Cheveux", "rotor": "Hélice",
 	"trail": "Traînée", "jump": "Saut", "fall": "Chute", "sign": "Panneau", "ghost": "Fantôme", "emote": "Émotes",
 	"gorilla": "Gorille", "rhino": "Rhino", "dragonfly": "Libellule", "pygmies": "Pygmées", "buttons": "Boutons"}
 var skin_fresh: Array = []             # (0.72) skins won since the tab was last seen: a « ! » on them until picked
@@ -4141,7 +4140,7 @@ func _skins_tab(list: VBoxContainer) -> void:
 		var on_orig = func() -> void:
 			picked_skin = orig_id
 			refresh_shop()
-		grid.add_child(_skin_tile(_skin_thumb(target, ""), "Original" if fam in ["", "look"] and target != "scarf" else "Aucun", "", picked_skin == orig_id, not worn.has(target), true, false, on_orig))
+		grid.add_child(_skin_tile(_skin_thumb(target, ""), "Original" if fam in ["", "look"] else "Aucun", "", picked_skin == orig_id, not worn.has(target), true, false, on_orig))
 	for sk in Skins.of_target(target):
 		var id: String = sk["id"]
 		var on_skin = func() -> void:
@@ -4361,12 +4360,8 @@ func _skin_thumb(target: String, id: String) -> Texture2D:
 	var fx: Dictionary = sk.get("fx", {})
 	var im: Image = null
 	match target:
-		"pepito", "bag":
+		"pepito":
 			im = _thumb_pepito(rules, [])
-		"shoes":                                    # (his feet, closer: the shoes are small)
-			im = _thumb_pepito([], rules)
-			if im != null:
-				im = im.get_region(Rect2i(0, im.get_height() - 24, im.get_width(), 24))
 		"rotor":
 			im = _thumb_src("hero-rotor", 1, rules)
 		"gorilla", "rhino", "dragonfly":
@@ -4438,18 +4433,6 @@ func _thumb_none() -> Image:
 func _thumb_drawn(target: String, fx: Dictionary) -> Image:
 	var im = Image.create_empty(32, 24, false, Image.FORMAT_RGBA8)
 	match target:
-		"scarf":
-			var c1 = Color(str(fx.get("col", "#e0383e")))
-			var c2 = Color(str(fx.get("col2", "#a01e2e")))
-			for x in 26:
-				var y0 = 6 + roundi(sin(x * 0.45) * 2.0)
-				var c = c2 if fx.get("stripes", false) and (x / 3) % 2 == 1 else c1
-				im.fill_rect(Rect2i(x + 1, y0, 1, 5), c)
-				im.set_pixel(x + 1, y0 + 4, c.darkened(0.35))
-				if fx.get("shine", false) and x % 7 == 2:
-					im.set_pixel(x + 1, y0 + 1, Color("#fff8e6"))
-			im.fill_rect(Rect2i(22, 10, 4, 11), c1)  # its loose end
-			im.fill_rect(Rect2i(22, 19, 4, 2), c2)
 		"trail", "jump":
 			var cols: Array = fx.get("cols", ["#ffd35c"])
 			var shape = str(fx.get("shape", "dot"))

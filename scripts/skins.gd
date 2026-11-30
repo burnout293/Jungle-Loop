@@ -1,7 +1,8 @@
 class_name Skins
 extends RefCounted
 ## Skins (0.47): another look for Pépito, each mount and the pygmies. 0.58 (reglages/decisions-economie.md): the
-## urns hold cosmetics only, in three families: Pépito's look piece by piece (leaves, shoes, bag, scarf), effects
+## urns hold cosmetics only, in three families: Pépito's look (0.78: his hair only; a whole
+## new look later), effects
 ## (the Vol's rotor, a trail as he runs, a burst as he jumps, his fall staged: a tomb, a flower, a cloud) and
 ## social ones (his record's board as his friends see it, his ghost's colour in the Affrontement, words to say
 ## to a partner). Each is a « skin » of a target: worn one per target (the emotes: all those owned), bought
@@ -13,10 +14,7 @@ extends RefCounted
 ## the capture) shows them without knowing.
 
 const TARGETS := {
-	"pepito": {"name": "Feuilles", "tex": ["hero-body", "hero-fist", "hero-ball"], "family": "look", "none": "Les feuilles de toujours."},
-	"shoes": {"name": "Chaussures", "tex": ["hero-shoe"], "family": "look", "none": "Ses sandales de bois."},
-	"bag": {"name": "Sac à dos", "tex": ["hero-body"], "family": "look", "none": "Son sac de cuir."},
-	"scarf": {"name": "Écharpe", "tex": ["hero-body", "hero-rotor", "hero-ball"], "family": "look", "none": "Son écharpe turquoise."},
+	"pepito": {"name": "Cheveux", "tex": ["hero-body", "hero-ball"], "family": "look", "none": "Ses feuilles de toujours."},
 	"rotor": {"name": "Hélice du Vol", "tex": ["hero-rotor"], "family": "fx", "none": "Les feuilles qui le portent."},
 	"trail": {"name": "Traînée de course", "tex": [], "family": "fx", "none": "Rien derrière lui."},
 	"jump": {"name": "Éclat du saut", "tex": [], "family": "fx", "none": "Un saut tout simple."},
@@ -30,21 +28,21 @@ const TARGETS := {
 	"pygmies": {"name": "Pygmées", "tex": ["guard-spear", "guard-club"]},
 	"buttons": {"name": "Boutons", "tex": []},      # 0.50: the interface's buttons (main.gd _wood_ui), no texture of Art
 }
-const ORDER := ["pepito", "shoes", "bag", "scarf", "rotor", "trail", "jump", "fall", "sign", "ghost", "emote", "gorilla", "rhino", "dragonfly", "pygmies", "buttons"]
+const ORDER := ["pepito", "rotor", "trail", "jump", "fall", "sign", "ghost", "emote", "gorilla", "rhino", "dragonfly", "pygmies", "buttons"]
 const FAMILIES := [["look", "APPARENCE DE PÉPITO"], ["fx", "EFFETS"], ["social", "SOCIAL"], ["", "MONTURES ET RESTE"]]
-const BAG_RECT := [13, 22, 18, 28]      # (0.58) where his backpack is in hero-body (x0, y0, x1, y1, included; 0.78: the
-                                        # shadow spirit's satchel, under the crystal)
+const HAIR_RECT := [0, 0, 40, 21]      # (0.78) his leaves in hero-body (x0, y0, x1, y1, included): the « Cheveux »
+                                        # skins leave the moss of his trunk (the Sphère, 22 x 22, is all inside)
 const BLADE_RECT := [0, 0, 52, 14]      # ... and the rotor's leaves in hero-rotor (0.73: all of them, the stems too)
 const RARITIES := {"standard": {"name": "Commun", "colour": "#c9d6c3"}, "rare": {"name": "Rare", "colour": "#5cb8ff"}, "legendary": {"name": "Légendaire", "colour": "#ffd35c"}}
 
 # rule: h = the hue range (degrees), s_min = how colourful a pixel must be, to = the new hue (absent: kept),
 # s / v = saturation and brightness multiplied.
 const CATALOG := [
-	{"id": "pepito-autumn", "target": "pepito", "rarity": "standard", "name": "Automne", "rules": [{"h": [50, 140], "to": 30, "s": 1.05, "v": 1.0}]},
-	{"id": "pepito-frost", "target": "pepito", "rarity": "standard", "name": "Givre", "rules": [{"h": [50, 140], "to": 190, "s": 0.55, "v": 1.12}]},
-	{"id": "pepito-ember", "target": "pepito", "rarity": "standard", "name": "Braise", "rules": [{"h": [50, 140], "to": 6, "s": 1.1, "v": 0.95}]},
-	{"id": "pepito-amethyst", "target": "pepito", "rarity": "standard", "name": "Améthyste", "rules": [{"h": [50, 140], "to": 285, "s": 0.9, "v": 1.0}]},
-	{"id": "pepito-gold", "target": "pepito", "rarity": "standard", "name": "Or", "rules": [{"h": [50, 140], "to": 46, "s": 1.1, "v": 1.12}]},
+	{"id": "pepito-autumn", "target": "pepito", "rarity": "standard", "name": "Automne", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 30, "s": 1.05, "v": 1.0}]},
+	{"id": "pepito-frost", "target": "pepito", "rarity": "standard", "name": "Givre", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 190, "s": 0.55, "v": 1.12}]},
+	{"id": "pepito-ember", "target": "pepito", "rarity": "standard", "name": "Braise", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 6, "s": 1.1, "v": 0.95}]},
+	{"id": "pepito-amethyst", "target": "pepito", "rarity": "standard", "name": "Améthyste", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 285, "s": 0.9, "v": 1.0}]},
+	{"id": "pepito-gold", "target": "pepito", "rarity": "standard", "name": "Or", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 46, "s": 1.1, "v": 1.12}]},
 	{"id": "gorilla-silver", "target": "gorilla", "rarity": "standard", "name": "Argenté", "rules": [{"h": [185, 255], "s_min": 0.1, "s": 0.2, "v": 1.3}]},
 	{"id": "gorilla-brown", "target": "gorilla", "rarity": "standard", "name": "Brun", "rules": [{"h": [185, 255], "s_min": 0.1, "to": 24, "s": 1.1, "v": 1.0}]},
 	{"id": "gorilla-yeti", "target": "gorilla", "rarity": "standard", "name": "Yéti", "rules": [{"h": [185, 255], "s_min": 0.1, "s": 0.12, "v": 1.75}]},
@@ -61,20 +59,8 @@ const CATALOG := [
 	# swaps the kit's pictures (assets/img/ui-v2 instead of ui-v2/wood)
 	{"id": "buttons-stone", "target": "buttons", "rarity": "standard", "name": "Pierre du temple", "rules": []},
 	# ---- 0.58, the urns' cosmetics ----
-	{"id": "pepito-night", "target": "pepito", "rarity": "rare", "name": "Nuit étoilée", "rules": [{"h": [50, 140], "to": 235, "s": 0.85, "v": 0.85}]},
-	{"id": "pepito-sakura", "target": "pepito", "rarity": "legendary", "name": "Cerisier", "rules": [{"h": [50, 140], "to": 330, "s": 0.55, "v": 1.18}]},
-	{"id": "shoes-red", "target": "shoes", "rarity": "standard", "name": "Rouges", "rules": [{"h": [50, 140], "to": 356, "s": 1.05, "v": 1.0}, {"h": [170, 205], "s_min": 0.4, "to": 356, "s": 1.05, "v": 1.35}]},
-	{"id": "shoes-blue", "target": "shoes", "rarity": "standard", "name": "Bleues", "rules": [{"h": [50, 140], "to": 212, "s": 1.0, "v": 1.05}, {"h": [170, 205], "s_min": 0.4, "to": 220, "s": 1.0, "v": 1.35}]},
-	{"id": "shoes-gold", "target": "shoes", "rarity": "rare", "name": "Dorées", "rules": [{"h": [50, 140], "to": 46, "s": 1.05, "v": 1.2}, {"h": [170, 205], "s_min": 0.4, "to": 44, "s": 1.05, "v": 1.6}]},
-	{"id": "shoes-neon", "target": "shoes", "rarity": "legendary", "name": "Néon", "rules": [{"h": [50, 140], "to": 178, "s": 1.2, "v": 1.35}, {"h": [170, 205], "s_min": 0.4, "to": 178, "s": 1.2, "v": 1.7}, {"h": [0, 49], "s_min": 0.2, "to": 300, "s": 1.2, "v": 1.3}]},
-	{"id": "bag-red", "target": "bag", "rarity": "standard", "name": "Rouge", "rules": [{"h": [0, 50], "s_min": 0.2, "rect": BAG_RECT, "to": 356, "s": 1.05, "v": 1.0}]},
-	{"id": "bag-blue", "target": "bag", "rarity": "standard", "name": "Bleu", "rules": [{"h": [0, 50], "s_min": 0.2, "rect": BAG_RECT, "to": 214, "s": 0.95, "v": 1.05}]},
-	{"id": "bag-black", "target": "bag", "rarity": "rare", "name": "Noir", "rules": [{"h": [0, 50], "s_min": 0.2, "rect": BAG_RECT, "s": 0.15, "v": 0.55}]},
-	{"id": "bag-gold", "target": "bag", "rarity": "legendary", "name": "Doré", "rules": [{"h": [0, 50], "s_min": 0.2, "rect": BAG_RECT, "to": 46, "s": 1.1, "v": 1.3}]},
-	{"id": "scarf-red", "target": "scarf", "rarity": "standard", "name": "Rouge", "fx": {"col": "#e0383e", "col2": "#a01e2e"}},
-	{"id": "scarf-blue", "target": "scarf", "rarity": "standard", "name": "Bleue", "fx": {"col": "#3e8ee0", "col2": "#24589e"}},
-	{"id": "scarf-striped", "target": "scarf", "rarity": "rare", "name": "Rayée", "fx": {"col": "#fff3d6", "col2": "#e0383e", "stripes": true}},
-	{"id": "scarf-gold", "target": "scarf", "rarity": "legendary", "name": "Dorée", "fx": {"col": "#ffd35c", "col2": "#c08a1e", "shine": true}},
+	{"id": "pepito-night", "target": "pepito", "rarity": "rare", "name": "Nuit étoilée", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 235, "s": 0.85, "v": 0.85}]},
+	{"id": "pepito-sakura", "target": "pepito", "rarity": "legendary", "name": "Cerisier", "rules": [{"h": [50, 140], "rect": HAIR_RECT, "to": 330, "s": 0.55, "v": 1.18}]},
 	{"id": "rotor-autumn", "target": "rotor", "rarity": "standard", "name": "Automne", "rules": [{"h": [50, 140], "rect": BLADE_RECT, "to": 26, "s": 1.05, "v": 1.0}]},
 	{"id": "rotor-ice", "target": "rotor", "rarity": "standard", "name": "Glace", "rules": [{"h": [50, 140], "rect": BLADE_RECT, "to": 190, "s": 0.55, "v": 1.15}]},
 	{"id": "rotor-fire", "target": "rotor", "rarity": "rare", "name": "Feu", "rules": [{"h": [50, 140], "rect": BLADE_RECT, "to": 6, "s": 1.2, "v": 1.05}]},
@@ -120,25 +106,9 @@ static var originals := {}     # texture name -> its original {img, tex, hi} (ta
 static var cache := {}         # skin id -> {texture name -> {tex, hi}}: each skin is made once
 static var current := {}       # target -> the skin id Art shows now ("" the original)
 
-## (0.78) The colour rules of a skin. A scarf's are made from its `fx` (since 0.78 he wears his own scarf, in
-## hero-body, hero-rotor and hero-ball: it is turned to the skin's colours; its dark teal only, the crystal and
-## his eyes are lighter): its colour, or its two in stripes two pixels wide.
+## The colour rules of a skin (0.78: the scarf's, made from its `fx`, went with the scarf skins).
 static func rules_of(id: String) -> Array:
-	var sk = skin(id)
-	if sk.get("target", "") != "scarf":
-		return sk.get("rules", [])
-	var fx: Dictionary = sk.get("fx", {})
-	var out: Array = []
-	var cols = [Color(str(fx.get("col", "#e0383e")))]
-	if fx.get("stripes", false):
-		cols.append(Color(str(fx.get("col2", "#a01e2e"))))
-	for i in cols.size():
-		var c: Color = cols[i]
-		var r = {"h": [170, 205], "s_min": 0.4, "v_max": 0.7, "to": c.h * 360.0, "s": c.s / 0.73, "v": c.v / 0.5}
-		if cols.size() > 1:
-			r["band"] = [2, i]
-		out.append(r)
-	return out
+	return skin(id).get("rules", [])
 
 static func skin(id: String) -> Dictionary:
 	for s in CATALOG:

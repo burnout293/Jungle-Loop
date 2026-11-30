@@ -2453,12 +2453,6 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 			put_region(c, body, pack, r, w - pack, 2, x0 + pack + snap(dx), y0 + r + snap(dy), w - pack, 2)
 			r += 2
 		_hero_eyes(c, B, x0, y0, hero_face(me, p, leap))
-		if me and B.has("scarf"):                    # (0.78) his scarf is in his picture (Skins turns its colours):
-			var scf = Skins.fx("scarf")              # the golden one's shine runs along it
-			var pts: Array = B["scarf"]
-			if scf.get("shine", false) and not pts.is_empty():
-				var pt: Array = pts[int(t * 14) % pts.size()]
-				rect(c, x0 + float(pt[0]), y0 + float(pt[1]), 1, 1, Color(1, 1, 1, 0.9))
 	# the relic in his backpack: a soft glow, which flares when it moves the world
 	if B.has("gx"):
 		var gx = -tx_ + float(B["gx"])
