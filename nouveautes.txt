@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Pépito change de tête : un esprit d'ombre aux feuilles-hélice, et ses expressions.
-P.I.F. arrive : son acolyte volant, une IA très pessimiste, l'humeur sur son écran.
-Premier lancement : un prologue dans le noir, puis droit dans l'Histoire.
-Interface en bois partout ; skin « Pierre du temple » : tout en vieille pierre moussue.
+Téléphone : le plein écran ne revient plus tout seul quand tu le quittes.
+Réglages : panneau recentré, boutons plus lisibles, « Plein écran » de retour dans Affichage.
+Skins rangés par personnage (Pépito, P.I.F., Pygmées, Montures), Interface, Décor, Musiques.
+L'hélice du Vol prend la couleur de ses cheveux ; la traînée colore aussi le saut.
