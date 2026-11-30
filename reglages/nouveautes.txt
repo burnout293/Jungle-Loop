@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-P.I.F. arrive : l'acolyte de Pépito, une IA volante très pessimiste.
+Pépito change de tête : un esprit d'ombre aux feuilles-hélice, et ses expressions.
+P.I.F. arrive : son acolyte volant, une IA très pessimiste, l'humeur sur son écran.
 Premier lancement : un prologue dans le noir, puis droit dans l'Histoire.
-Interface : cadres, cartes, onglets et champs en bois, partout pareils.
-Skin « Pierre du temple » : toute l'interface en vieille pierre moussue.
+Interface en bois partout ; skin « Pierre du temple » : tout en vieille pierre moussue.

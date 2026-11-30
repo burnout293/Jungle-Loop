@@ -105,6 +105,28 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.78.0
+
+Ses choix du 30/11 : Pépito n° 5 (l'esprit d'ombre) avec des expressions des yeux ; P.I.F. (H), ses émotions et ses
+animations. `bench.gd --tour78=pepito` (lui seul à chaque moment dans l'aperçu des Skins, ses skins, le dialogue du
+temple, la course), `--tour78=fly` (le Vol, touché, l'Esquive).
+
+- **Pépito** (`tools/make_pepito.py`) : la variante 5 découpée (`hero-body`, sans ses poings ni ses sandales) ; poing
+  et sandale redessinés au pixel ; le Vol par PixelLab (`edit_image_pro_flash` du corps, `assets/src/pepito/ombre`) ;
+  la Sphère, l'ancienne boule recolorée. `meta.json` `rig` : tailles, verticale, cristal, `pack` (0 : toutes ses
+  feuilles ondulent), `eyes` (la fenêtre des yeux), `scarf` (le haut de son écharpe, pour le reflet doré).
+- **Expressions** (`hero-eyes.png`, une rangée par pose) : `render.hero_face` choisit, `_hero_eyes` pose la fenêtre
+  (toujours, même l'expression de base) ; `render.react(ev)` (appelé par `main.gd` pour chaque événement) tient un
+  visage un moment (« hurt », « dash »).
+- **Dialogues** : « Pépito (rieur) » dans la colonne « qui » (`Game.who_face`) ; gardé en « Pépito@rieur », lu dans
+  `run.say_face`.
+- **P.I.F.** (`tools/make_pif.py`, `game()`) : `pif.png` = l'image immobile puis les 7 du milieu de chaque animation
+  (`meta.json` `pif.anims`) ; `pif-faces.png` = sa visière par humeur, posée sur l'image immobile (`pif_face`,
+  `pif_play`).
+- **Skins** : l'Écharpe recolore la sienne (`Skins.rules_of` : ses règles faites de `fx`, turquoise sombre seulement ;
+  rayures par bandes, `band`) ; `recolour` : `v_max`, `band`, cache par masque de règles ; `BAG_RECT`, `BLADE_RECT`
+  et les règles des Chaussures (les sangles) refaits.
+
 ## 0.77.0
 
 Ses demandes du 29/11 : brancher le kit, le kit en vieille pierre moussue, P.I.F., le prologue.

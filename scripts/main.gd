@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.77.0"
+const VERSION := "0.78.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -2604,7 +2604,7 @@ func _prologue_next() -> void:
 		_prologue_end()
 		return
 	var line: String = Game.PROLOGUE[prolog_i]
-	var who_ = line.get_slice("|", 0).strip_edges()
+	var who_ = line.get_slice("|", 0).get_slice("@", 0).strip_edges()
 	var text = line.substr(line.find("|") + 1)
 	var boom: Label = w["pro-boom"]
 	w["pro-more"].modulate.a = 0
@@ -4357,7 +4357,7 @@ func _skin_thumb(target: String, id: String) -> Texture2D:
 	if skin_thumbs.has(key):
 		return skin_thumbs[key]
 	var sk: Dictionary = Skins.skin(id)
-	var rules: Array = sk.get("rules", [])
+	var rules: Array = Skins.rules_of(id)
 	var fx: Dictionary = sk.get("fx", {})
 	var im: Image = null
 	match target:
@@ -4411,6 +4411,7 @@ func _thumb_pepito(body_rules: Array, shoe_rules: Array) -> Image:
 	if body == null:
 		return null
 	var im = Image.create_empty(body.get_width() + 4, body.get_height() + 10, false, Image.FORMAT_RGBA8)
+	var tx = int(Art.meta["rig"]["body"]["tx"])         # (0.78: under his trunk, whatever the body's size)
 	if shoe != null:
 		var far = shoe.duplicate()
 		for y in far.get_height():
@@ -4418,10 +4419,10 @@ func _thumb_pepito(body_rules: Array, shoe_rules: Array) -> Image:
 				var c = far.get_pixel(x, y)
 				if c.a > 0:
 					far.set_pixel(x, y, Color(c.darkened(0.4), c.a))
-		im.blend_rect(far, Rect2i(Vector2i.ZERO, far.get_size()), Vector2i(7, body.get_height() - 1))
+		im.blend_rect(far, Rect2i(Vector2i.ZERO, far.get_size()), Vector2i(tx - 12, body.get_height() - 1))
 	im.blend_rect(body, Rect2i(Vector2i.ZERO, body.get_size()), Vector2i(2, 0))
 	if shoe != null:
-		im.blend_rect(shoe, Rect2i(Vector2i.ZERO, shoe.get_size()), Vector2i(15, body.get_height()))
+		im.blend_rect(shoe, Rect2i(Vector2i.ZERO, shoe.get_size()), Vector2i(tx + 1, body.get_height()))
 	return im
 
 func _thumb_none() -> Image:
@@ -6943,7 +6944,7 @@ func _look(skin: String) -> Texture2D:
 	if Skins.skin(skin).is_empty() or not Art.img.has("hero-body"):
 		return Art.tex.get("hero-body") if not Skins.originals.has("hero-body") else Skins.originals["hero-body"]["tex"]
 	if not look_cache.has(skin):
-		look_cache[skin] = ImageTexture.create_from_image(Skins.recolour(Art.img["hero-body"], Skins.skin(skin)["rules"]))
+		look_cache[skin] = ImageTexture.create_from_image(Skins.recolour(Art.img["hero-body"], Skins.rules_of(skin)))
 	return look_cache[skin]
 
 ## The race screen as things are: the lobby (places, ready, bets, items, history), a race going on, the link.
@@ -8390,6 +8391,7 @@ func _step(h: float) -> void:
 	last_dist = run.dist
 	for ev in run.events:
 		Audio.sfx(ev)
+		render.react(ev)                             # (0.78) Pépito's face, P.I.F.'s moves and moods
 		match ev:
 			"coin": stats["coins"] += 1
 			"gem": stats["gems"] += 1

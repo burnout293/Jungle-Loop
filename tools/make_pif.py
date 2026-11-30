@@ -6,7 +6,8 @@ du drone ne bouge pas : une émotion se pose sur n'importe quelle image de ses a
 
   python tools/make_pif.py
 
-Sorties : assets/src/pif/emotions/<émotion>.png (28 × 28) et assets/src/pif/emotions/planche.png.
+Sorties : assets/src/pif/emotions/<émotion>.png (28 × 28) et assets/src/pif/emotions/planche.png ; ses
+animations (plus bas) ; et pour le jeu, assets/img/pif.png, pif-faces.png et meta.json « pif » (game()).
 """
 import pathlib
 
@@ -229,6 +230,42 @@ def anims():
     print('animations :', ', '.join(n for n, _ in rows))
 
 
+# ---------- pour le jeu (0.78) : assets/img/pif.png, pif-faces.png, meta.json « pif » ----------
+# pif.png : des images de 48 × 48 côte à côte, la n° 0 immobile, puis les 7 du milieu de chaque animation (la
+# première et la dernière de chacune sont l'image immobile). pif-faces.png : la visière (écran et voyant, 7 × 9)
+# de chaque humeur, que le jeu pose sur l'image immobile (render.gd, _draw_pif).
+GAME_ANIMS = (('fonce', fonce), ('sursaute', sursaute), ('retourne', retourne))
+FACE_BOX = (12, 5, 19, 14)          # dans H.png : le voyant (en haut) jusqu'au bas de l'écran
+
+
+def game():
+    import json
+    h = Image.open(SRC).convert('RGBA')
+    frames = [_base(h)]
+    spans = {}
+    for name, fn in GAME_ANIMS:
+        mid = fn(h)[1:-1]
+        spans[name] = [len(frames), len(frames) + len(mid) - 1]
+        frames += mid
+    sheet = Image.new('RGBA', (FRAME * len(frames), FRAME), (0, 0, 0, 0))
+    for i, f in enumerate(frames):
+        sheet.alpha_composite(f, (i * FRAME, 0))
+    img = ROOT / 'assets' / 'img'
+    sheet.save(img / 'pif.png')
+    x0, y0, x1, y1 = FACE_BOX
+    w, hh = x1 - x0, y1 - y0
+    faces = Image.new('RGBA', (w * len(EMOTIONS), hh), (0, 0, 0, 0))
+    for i, name in enumerate(EMOTIONS):
+        faces.alpha_composite(face(h, name).crop(FACE_BOX), (i * w, 0))
+    faces.save(img / 'pif-faces.png')
+    meta_path = img / 'meta.json'
+    meta = json.loads(meta_path.read_text(encoding='utf-8'))
+    meta['pif'] = {'frame': FRAME, 'anims': spans, 'face': [AT[0] + x0, AT[1] + y0, w, hh], 'faces': list(EMOTIONS)}
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + chr(10), encoding='utf-8')
+    print('jeu :', len(frames), 'images', spans)
+
+
 if __name__ == '__main__':
     main()
     anims()
+    game()

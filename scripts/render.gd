@@ -1595,9 +1595,87 @@ func _draw_hero_layer(c: CanvasItem) -> void:
 ## (0.77) P.I.F., his companion (reglages/dialogues.txt): a little high-tech glider that only floats near iron, so
 ## always by the iron plate in his backpack: behind his shoulder, a little late on him (eased), bobbing, a few
 ## blue sparks under its coil. assets/img/pif.png: square pictures side by side (one, or a hover loop).
-const PIF_AT := Vector2(-24, -54)     # where it floats, from his feet (art pixels, before SIZE)
+const PIF_AT := Vector2(-28, -56)     # where it floats, from his feet (art pixels, before SIZE)
+const PIF_FPS := 12.0                  # (0.78) its moves, frames a second
 var pif_pos := Vector2(NAN, NAN)
 var pif_t := 0.0
+var pif_anim := ""                     # (0.78) the move it is making ("" still), since pif_anim_t0
+var pif_anim_t0 := 0.0
+var pif_look := 9.0                    # when it next looks behind them
+var pif_mood := ""                     # a mood held a moment (worried when Pépito is hurt), until pif_mood_end
+var pif_mood_end := 0.0
+var face_hold := ""                    # (0.78) Pépito's face held a moment (surprised when hurt), until face_end
+var face_end := 0.0
+
+## (0.78) A move of P.I.F. (assets/img/pif.png: tools/make_pif.py, meta.json « pif »): each starts and ends on
+## its still picture, so any follows any.
+func pif_play(name: String) -> void:
+	pif_anim = name
+	pif_anim_t0 = t
+	pif_look = t + 11.0 + fmod(t * 7.3, 7.0)
+
+## What a run's events do to their faces (main.gd, each event of the frame).
+func react(ev: String) -> void:
+	if run == null:
+		return
+	match ev:
+		"hurt":
+			face_hold = "surpris"
+			face_end = t + 0.7
+			pif_play("sursaute")
+			pif_mood = "inquiet"
+			pif_mood_end = t + 1.8
+		"dash":
+			face_hold = "concentre"
+			face_end = t + 0.9
+			pif_play("fonce")
+		"relic":
+			pif_mood = "surpris"
+			pif_mood_end = t + 1.5
+		"say":
+			if run.who == "P.I.F." and run.say_face == "":
+				pif_play("retourne")                 # (it turns to say it, unless it has a face to make)
+
+## P.I.F.'s mood now: the one of its line, a moment's, or bored.
+func pif_face() -> String:
+	if run.saying != "" and run.who == "P.I.F.":
+		return run.say_face if run.say_face != "" else "sarcastique"
+	if t < pif_mood_end:
+		return pif_mood
+	if run.leap != null:
+		return "abattu"
+	if run.p.flying:
+		return "inquiet"
+	return "blase"
+
+## Pépito's face now (hero-eyes.png, meta.json rig.body.eyes.names).
+func hero_face(me: bool, p, leap) -> String:
+	if leap != null:
+		return "sonne"
+	if not me:
+		return "ferme" if fmod(t + 1.9, 4.7) < 0.13 else "determine"
+	if run.saying != "" and run.who == "Pépito" and run.say_face != "":
+		return run.say_face
+	if spit_at != null:
+		return "concentre"
+	if t < face_end:
+		return face_hold
+	if run.dash.t > 0:
+		return "concentre"
+	if p.flying:
+		return "rieur"
+	return "ferme" if fmod(t, 4.7) < 0.13 else "determine"
+
+## His eyes: the window of his face with that expression, over the body's picture (x0, y0: its top left).
+func _hero_eyes(c: CanvasItem, B: Dictionary, x0: float, y0: float, face: String) -> void:
+	var E = B.get("eyes")
+	if E == null or not Art.tex.has("hero-eyes"):
+		return
+	var names: Array = Art.meta["rig"]["body"]["eyes"]["names"]
+	var i = maxi(0, names.find(face))
+	var w = float(E["w"])
+	var h = float(E["h"])
+	put_region(c, "hero-eyes", i * w, float(E["row"]) * h, w, h, x0 + float(E["x"]), y0 + float(E["y"]), w, h)
 
 func _draw_pif(c: CanvasItem) -> void:
 	var tex: Texture2D = Art.tex.get("pif")
@@ -1613,13 +1691,27 @@ func _draw_pif(c: CanvasItem) -> void:
 	if is_nan(pif_pos.x) or pif_pos.distance_to(target) > 160:
 		pif_pos = target
 	pif_pos = pif_pos.lerp(target, 1.0 - exp(-dt * 9.0))
-	var fh = float(tex.get_height())
-	var frames = maxi(1, roundi(tex.get_width() / fh))
-	var f = int(t * 8) % frames
+	var P: Dictionary = Art.meta.get("pif", {})
+	var fh = float(P.get("frame", tex.get_height()))
+	var f = 0                                        # (0.78) still, or a move of the sheet (fonce, sursaute, retourne)
+	if pif_anim == "" and t > pif_look:              # now and then he looks behind them, and comes back
+		pif_play("retourne")
+	if pif_anim != "" and P.has("anims"):
+		var span: Array = P["anims"].get(pif_anim, [0, 0])
+		var k = int((t - pif_anim_t0) * PIF_FPS)
+		if k > int(span[1]) - int(span[0]):
+			pif_anim = ""
+		else:
+			f = int(span[0]) + k
 	var cx = snap(pif_pos.x)
 	var cy = snap(pif_pos.y + sin(t * 3.1) * 1.6)
 	big(c, cx, cy)
 	put_region(c, "pif", f * fh, 0, fh, fh, cx - fh / 2, cy - fh / 2, fh, fh)
+	if f == 0 and P.has("face") and Art.tex.has("pif-faces"):   # his mood, on his visor's screen
+		var F: Array = P["face"]
+		var i = (P["faces"] as Array).find(pif_face())
+		if i > 0:
+			put_region(c, "pif-faces", i * float(F[2]), 0, F[2], F[3], cx - fh / 2 + float(F[0]), cy - fh / 2 + float(F[1]), F[2], F[3])
 	unbig(c)
 	for i in 3:                                      # the coil's sparks, falling a little and gone
 		var k = fmod(t * 2.3 + i * 0.37, 1.0)
@@ -2003,24 +2095,6 @@ func _draw_skyfall_above(c: CanvasItem) -> void:
 				blit(c, mist, snap(x), snap(seam - mist.get_height() * 0.55))
 				x += mist.get_width()
 
-## His scarf (Skins « Écharpe »): a band round his neck and its tail flapping behind, drawn over his trunk
-## (x0, y0: the top left of hero-body); stripes, or a shine running along it.
-func _scarf(c: CanvasItem, x0: float, y0: float, sc: Dictionary, pull: float) -> void:
-	var c1 = Color(sc["col"])
-	var c2 = Color(sc["col2"])
-	var striped: bool = sc.get("stripes", false)
-	for x in range(12, 22):
-		var col = c1 if not striped or (x / 2) % 2 == 0 else c2
-		rect(c, x0 + x, y0 + 31, 1, 1, col)
-		rect(c, x0 + x, y0 + 32, 1, 1, col.darkened(0.3))
-	rect(c, x0 + 10, y0 + 31, 2, 3, c2)              # the knot
-	for i in 6:                                      # the tail, flapping, pulled back by his speed
-		var wy = snap(sin(t * 12 - i * 0.9) * (0.5 + i * 0.25) + i * (0.6 - pull * 0.5))
-		var col = c1 if not striped or i % 2 == 0 else c2
-		rect(c, x0 + 9 - i, y0 + 32 + wy, 1, 2, col)
-	if sc.get("shine", false):
-		rect(c, x0 + 12 + int(t * 12) % 10, y0 + 31, 1, 1, Color(1, 1, 1, 0.9))
-
 # ---------- 0.60: the eagle (Game.Eagle) ----------
 var eagle_dark := 0.0                  # how dark the sky is now (0 clear, 1 dark clouds, 2 the storm), eased
 var relic_amber: Texture2D = null
@@ -2356,6 +2430,7 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 		var w = 0.25 + 0.75 * absf(cos(t * 26))
 		put_region(c, body, 0, 0, bw_, blade, snap(hx - tx_ - hx * w), -bh_, snap(bw_ * w), blade)
 		put_region(c, body, 0, blade, bw_, bh_ - blade, -tx_, -bh_ + blade, bw_, bh_ - blade)
+		_hero_eyes(c, B, -tx_, -bh_, hero_face(me, p, leap))
 	else:
 		# His leaves live: the picture is cut in thin rows that the wind moves, more and more towards the
 		# tips, pulled back harder the faster he goes. His head, his trunk and the backpack stay still.
@@ -2365,7 +2440,7 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 		var w = float(base.get_width())
 		var h = float(base.get_height())
 		var hair = roundf(float(B["hy"]) - 6)
-		var pack = roundf(float(B.get("gx", 0.0)) + 5)
+		var pack = roundf(float(B.get("pack", float(B.get("gx", 0.0)) + 5)))   # (0.78: none, his leaves go to the left edge)
 		var pull = minf(1, run.speed / 700)
 		var air = 0.0 if p.ground else clampf(p.vy / 700, -1, 1)
 		put_region(c, body, 0, hair, w, h - hair, x0, y0 + hair, w, h - hair)
@@ -2377,10 +2452,13 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 			var dy = -air * 2.5 * up
 			put_region(c, body, pack, r, w - pack, 2, x0 + pack + snap(dx), y0 + r + snap(dy), w - pack, 2)
 			r += 2
-		if me:
-			var scf = Skins.fx("scarf")
-			if not scf.is_empty():
-				_scarf(c, x0, y0, scf, pull)
+		_hero_eyes(c, B, x0, y0, hero_face(me, p, leap))
+		if me and B.has("scarf"):                    # (0.78) his scarf is in his picture (Skins turns its colours):
+			var scf = Skins.fx("scarf")              # the golden one's shine runs along it
+			var pts: Array = B["scarf"]
+			if scf.get("shine", false) and not pts.is_empty():
+				var pt: Array = pts[int(t * 14) % pts.size()]
+				rect(c, x0 + float(pt[0]), y0 + float(pt[1]), 1, 1, Color(1, 1, 1, 0.9))
 	# the relic in his backpack: a soft glow, which flares when it moves the world
 	if B.has("gx"):
 		var gx = -tx_ + float(B["gx"])

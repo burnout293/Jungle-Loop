@@ -1170,6 +1170,7 @@ class Run:
 	var intro := false                 # ... the temple's scene: the camera still while they talk, then the blast
 	var intro_len := 0.0               # ... how long it lasts (a touch skips it, once it has run a moment)
 	var who := ""                      # ... who says the line being said (« Pépito », « Chef Massue »...)
+	var say_face := ""                 # (0.78) ... and the face he makes saying it (« Pépito (rieur) »: render.gd)
 	var out := 0                       # out of the temple: 0 running out (Histoire: the camera still), 1 the camera
 	var catch_from := 0.0              #   catching him up (from where he was on screen, since when), 2 following
 	var catch_t := 0.0
@@ -1512,6 +1513,17 @@ static var TURN_CUE := false        # a line says « DEMI-TOUR »: the guards tu
 ## (0.77) The prologue (« prologue » in dialogues.txt): the very first launch, on black, « who|text » each.
 static var PROLOGUE: Array = []
 
+## (0.78) « Pépito (rieur) » in the « qui » column: [who, his face] (the face without accents, its first word:
+## « clin d'œil » is « clin »); [who, ""] without one.
+static func who_face(who: String) -> Array:
+	var i = who.find("(")
+	if i < 0 or not who.ends_with(")"):
+		return [who, ""]
+	var face = who.substr(i + 1, who.length() - i - 2).strip_edges().to_lower()
+	for pair in [["é", "e"], ["è", "e"], ["ê", "e"], ["à", "a"], ["â", "a"], ["î", "i"], ["ï", "i"], ["ô", "o"], ["û", "u"], ["ç", "c"], ["œ", "oe"]]:
+		face = face.replace(pair[0], pair[1])
+	return [who.substr(0, i).strip_edges(), face.get_slice(" ", 0).get_slice("'", 0)]
+
 ## Reads reglages/dialogues.txt: « départ | who | a line » or « 1000 | who | a line » (who may be left out),
 ## one line said per row, in order; rows with the same place make one talk. A line is kept as « who|text ».
 ## 0.49: the place may be followed by the attempt (« départ 3 ») and a piece of the relic held (« départ jade 2 »):
@@ -1528,6 +1540,8 @@ static func set_talks(text: String) -> void:
 		var where = cols[0].strip_edges().to_lower()
 		var who = cols[1].strip_edges() if cols.size() >= 3 else ""
 		var said = "|".join(cols.slice(2 if cols.size() >= 3 else 1)).strip_edges()
+		var wf = who_face(who)                       # (0.78) « P.I.F. (sarcastique) »: kept as « P.I.F.@sarcastique »
+		who = wf[0] + ("@" + wf[1] if wf[1] != "" else "")
 		if said == "":
 			continue
 		if "DEMI-TOUR" in said.to_upper():
@@ -1655,6 +1669,7 @@ static func skip_talk(run: Run) -> void:
 	run.say_queue.clear()
 	run.saying = ""
 	run.who = ""
+	run.say_face = ""
 	run.say_age = 0
 
 ## Alone: between their place and the end of their talk, the distance does not count.
@@ -4370,10 +4385,13 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			if run.say_queue.is_empty():
 				run.saying = ""
 				run.who = ""
+				run.say_face = ""
 			else:
 				var l: String = run.say_queue.pop_front()
 				var cut = l.find("|")
-				run.who = l.substr(0, cut) if cut >= 0 else ""
+				var wf = l.substr(0, cut) if cut >= 0 else ""
+				run.who = wf.get_slice("@", 0)
+				run.say_face = wf.get_slice("@", 1) if "@" in wf else ""
 				run.saying = l.substr(cut + 1)
 				run.events.append("say")
 				if run.escort > 0 and "DELTAPLANE" in run.saying.to_upper():

@@ -1,5 +1,9 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.78
+Pépito refait : un esprit d'ombre, le visage dans l'ombre et les yeux qui brillent, sa chevelure de feuilles qui lui sert d'hélice pour le Vol, ses poings de bois et ses sandales nouées de turquoise. Il change d'expression : déterminé d'habitude, surpris quand il est touché, concentré pendant l'Esquive, rieur en vol, sonné quand il est assommé, et il cligne des yeux ; dans les dialogues de l'Histoire, chaque réplique a la sienne (rieur, clin d'œil...).
+P.I.F. refait, plus petit, dans l'esprit des drones de la ville : son humeur s'affiche sur l'écran de sa visière (blasé, agacé, sarcastique, inquiet, surpris, abattu, fier). Il fonce quand Pépito esquive, sursaute quand il est touché, et se retourne de temps en temps pour surveiller leurs arrières.
+Skins : l'Écharpe change maintenant la couleur de sa propre écharpe (rayée, dorée avec son reflet) ; les Chaussures, celle des sangles de ses sandales.
 = 0.77
 P.I.F. : l'acolyte de Pépito, un petit planeur high-tech et une IA sarcastique et pessimiste. Il ne lévite que près du fer : il flotte toujours derrière l'épaule de Pépito, qui porte une plaque de fer dans son sac à dos. Il a honte de son vrai nom et détourne ses initiales à chaque fois qu'on le lui demande (dans les dialogues de l'Histoire, son nom en violet).
 Premier lancement : un prologue sur fond noir. Pépito et P.I.F. chuchotent en volant la relique... jusqu'au gong sacré. Puis fondu directement sur l'Histoire : le dialogue du temple, l'explosion, la fuite. L'accueil vient après. « Passer » saute le prologue.

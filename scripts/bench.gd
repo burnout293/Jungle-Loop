@@ -48,6 +48,9 @@ func _ready() -> void:
 			"tour74":                               # 0.74's: lilies, swarm, keys, fall, hills (run as the 0.73 ones)
 				opts["tour73"] = "74" + kv[1]
 				what73 = "74" + kv[1]
+			"tour78":                               # 0.78's: pepito (the shadow spirit, P.I.F.'s faces)
+				opts["tour73"] = "78" + kv[1]
+				what73 = "78" + kv[1]
 			"tour77":                               # 0.77's: kit (the interface kit tried out)
 				opts["tour73"] = "77" + kv[1]
 				what73 = "77" + kv[1]
@@ -624,6 +627,40 @@ func _tour73() -> void:
 				for k in 8:
 					steps73.append([at + k * 0.6, "shot", "77-pro-run-%02d" % k])
 				steps73.append([at + 5.0, "quit", ""])
+			"78pepito":                              # (0.78) the shadow spirit: him alone at each moment, his skins, a talk
+				steps73 = [[0.5, "setup", ""], [0.7, "shop", "skin"], [0.8, "pick", "shoes-red"]]
+				var at = 1.0
+				for k in [1.5, 4.3, 6.5, 8.0, 11.0, 14.0]:
+					steps73.append([at + k, "shot", "78-pep-%04.1f" % k])
+				at += 15.0
+				for id in ["scarf-red", "scarf-striped", "scarf-gold", "bag-red", "pepito-autumn", "rotor-fire"]:
+					steps73.append([at, "pick", id])
+					steps73.append([at + 2.6, "shot", "78-sk-" + id])
+					at += 3.0
+				steps73.append([at, "go", "menu"])
+				steps73.append([at + 0.8, "shot", "78-accueil"])
+				steps73.append([at + 1.0, "story", ""])
+				steps73.append([at + 1.1, "mortal", ""])
+				at += 1.2
+				for k in 12:                         # the temple's talk, line by line (a touch ends the line, the next goes on)
+					steps73.append([at + 1.0 + k * 1.2, "shot", "78-talk-%02d" % k])
+					steps73.append([at + 1.1 + k * 1.2, "talknext", ""])
+					steps73.append([at + 1.2 + k * 1.2, "talknext", ""])
+				at += 1.5 + 12 * 1.2
+				for k in 10:
+					steps73.append([at + k * 0.5, "shot", "78-run-%02d" % k])
+				steps73.append([at + 5.5, "quit", ""])
+			"78fly":                                 # (0.78) the Vol (his leaves as a rotor), then hurt, then the Esquive
+				steps73 = [[0.5, "play", ""], [0.6, "flyup", ""]]
+				for k in 6:
+					steps73.append([2.0 + k * 0.3, "shot", "78-fly-%02d" % k])
+				steps73.append([4.0, "hurtme", ""])
+				for k in 8:
+					steps73.append([4.03 + k * 0.1, "shot", "78-hurt-%02d" % k])
+				steps73.append([5.5, "dashme", ""])
+				for k in 8:
+					steps73.append([5.53 + k * 0.08, "shot", "78-dash-%02d" % k])
+				steps73.append([6.5, "quit", ""])
 			"77stone":                               # (0.77) the stone skin worn: the whole kit in old mossy stone
 				steps73 = [[0.5, "setup", ""], [0.6, "stone", ""], [1.6, "shot", "77-stone-accueil"], [1.7, "go", "settings"],
 					[2.6, "shot", "77-stone-reglages"], [2.7, "shop", "up"], [3.6, "shot", "77-stone-equip"], [3.7, "go", "menu"],
@@ -720,6 +757,12 @@ func _tour73() -> void:
 			"pick":
 				main.picked_skin = arg
 				main.refresh_shop()
+			"hurtme":                                 # (0.78) hurt, by nothing: his face, P.I.F.'s jump
+				main.run.p.inv = 0
+				Game.hit(main.run, null)
+			"dashme":                                 # (0.78) the Esquive, as if its key were pressed
+				main.run.dash.t = Game.DODGE_TIME
+				main.run.events.append("dash")
 			"mortal": main.run.god = false
 			"endless": main.run.mode = "endless"     # (0.74: _run59 lays Histoire's road; the Course illimitée's rules)
 			"god": main.run.god = true

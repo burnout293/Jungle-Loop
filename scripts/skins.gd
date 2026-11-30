@@ -14,9 +14,9 @@ extends RefCounted
 
 const TARGETS := {
 	"pepito": {"name": "Feuilles", "tex": ["hero-body", "hero-fist", "hero-ball"], "family": "look", "none": "Les feuilles de toujours."},
-	"shoes": {"name": "Chaussures", "tex": ["hero-shoe"], "family": "look", "none": "Ses baskets vertes."},
+	"shoes": {"name": "Chaussures", "tex": ["hero-shoe"], "family": "look", "none": "Ses sandales de bois."},
 	"bag": {"name": "Sac à dos", "tex": ["hero-body"], "family": "look", "none": "Son sac de cuir."},
-	"scarf": {"name": "Écharpe", "tex": [], "family": "look", "none": "Pas d'écharpe."},
+	"scarf": {"name": "Écharpe", "tex": ["hero-body", "hero-rotor", "hero-ball"], "family": "look", "none": "Son écharpe turquoise."},
 	"rotor": {"name": "Hélice du Vol", "tex": ["hero-rotor"], "family": "fx", "none": "Les feuilles qui le portent."},
 	"trail": {"name": "Traînée de course", "tex": [], "family": "fx", "none": "Rien derrière lui."},
 	"jump": {"name": "Éclat du saut", "tex": [], "family": "fx", "none": "Un saut tout simple."},
@@ -32,9 +32,9 @@ const TARGETS := {
 }
 const ORDER := ["pepito", "shoes", "bag", "scarf", "rotor", "trail", "jump", "fall", "sign", "ghost", "emote", "gorilla", "rhino", "dragonfly", "pygmies", "buttons"]
 const FAMILIES := [["look", "APPARENCE DE PÉPITO"], ["fx", "EFFETS"], ["social", "SOCIAL"], ["", "MONTURES ET RESTE"]]
-const BAG_RECT := [3, 26, 10, 40]       # (0.58) where his backpack is in hero-body (x0, y0, x1, y1, included)
-const BLADE_RECT := [0, 0, 46, 19]      # ... and the rotor's leaves in hero-rotor (0.73: all of them, down to row 19:
-                                        # the middle ones were left green)
+const BAG_RECT := [13, 22, 18, 28]      # (0.58) where his backpack is in hero-body (x0, y0, x1, y1, included; 0.78: the
+                                        # shadow spirit's satchel, under the crystal)
+const BLADE_RECT := [0, 0, 52, 14]      # ... and the rotor's leaves in hero-rotor (0.73: all of them, the stems too)
 const RARITIES := {"standard": {"name": "Commun", "colour": "#c9d6c3"}, "rare": {"name": "Rare", "colour": "#5cb8ff"}, "legendary": {"name": "Légendaire", "colour": "#ffd35c"}}
 
 # rule: h = the hue range (degrees), s_min = how colourful a pixel must be, to = the new hue (absent: kept),
@@ -63,10 +63,10 @@ const CATALOG := [
 	# ---- 0.58, the urns' cosmetics ----
 	{"id": "pepito-night", "target": "pepito", "rarity": "rare", "name": "Nuit étoilée", "rules": [{"h": [50, 140], "to": 235, "s": 0.85, "v": 0.85}]},
 	{"id": "pepito-sakura", "target": "pepito", "rarity": "legendary", "name": "Cerisier", "rules": [{"h": [50, 140], "to": 330, "s": 0.55, "v": 1.18}]},
-	{"id": "shoes-red", "target": "shoes", "rarity": "standard", "name": "Rouges", "rules": [{"h": [50, 140], "to": 356, "s": 1.05, "v": 1.0}]},
-	{"id": "shoes-blue", "target": "shoes", "rarity": "standard", "name": "Bleues", "rules": [{"h": [50, 140], "to": 212, "s": 1.0, "v": 1.05}]},
-	{"id": "shoes-gold", "target": "shoes", "rarity": "rare", "name": "Dorées", "rules": [{"h": [50, 140], "to": 46, "s": 1.05, "v": 1.2}]},
-	{"id": "shoes-neon", "target": "shoes", "rarity": "legendary", "name": "Néon", "rules": [{"h": [50, 140], "to": 178, "s": 1.2, "v": 1.35}, {"h": [0, 49], "s_min": 0.2, "to": 300, "s": 1.2, "v": 1.3}]},
+	{"id": "shoes-red", "target": "shoes", "rarity": "standard", "name": "Rouges", "rules": [{"h": [50, 140], "to": 356, "s": 1.05, "v": 1.0}, {"h": [170, 205], "s_min": 0.4, "to": 356, "s": 1.05, "v": 1.35}]},
+	{"id": "shoes-blue", "target": "shoes", "rarity": "standard", "name": "Bleues", "rules": [{"h": [50, 140], "to": 212, "s": 1.0, "v": 1.05}, {"h": [170, 205], "s_min": 0.4, "to": 220, "s": 1.0, "v": 1.35}]},
+	{"id": "shoes-gold", "target": "shoes", "rarity": "rare", "name": "Dorées", "rules": [{"h": [50, 140], "to": 46, "s": 1.05, "v": 1.2}, {"h": [170, 205], "s_min": 0.4, "to": 44, "s": 1.05, "v": 1.6}]},
+	{"id": "shoes-neon", "target": "shoes", "rarity": "legendary", "name": "Néon", "rules": [{"h": [50, 140], "to": 178, "s": 1.2, "v": 1.35}, {"h": [170, 205], "s_min": 0.4, "to": 178, "s": 1.2, "v": 1.7}, {"h": [0, 49], "s_min": 0.2, "to": 300, "s": 1.2, "v": 1.3}]},
 	{"id": "bag-red", "target": "bag", "rarity": "standard", "name": "Rouge", "rules": [{"h": [0, 50], "s_min": 0.2, "rect": BAG_RECT, "to": 356, "s": 1.05, "v": 1.0}]},
 	{"id": "bag-blue", "target": "bag", "rarity": "standard", "name": "Bleu", "rules": [{"h": [0, 50], "s_min": 0.2, "rect": BAG_RECT, "to": 214, "s": 0.95, "v": 1.05}]},
 	{"id": "bag-black", "target": "bag", "rarity": "rare", "name": "Noir", "rules": [{"h": [0, 50], "s_min": 0.2, "rect": BAG_RECT, "s": 0.15, "v": 0.55}]},
@@ -120,6 +120,26 @@ static var originals := {}     # texture name -> its original {img, tex, hi} (ta
 static var cache := {}         # skin id -> {texture name -> {tex, hi}}: each skin is made once
 static var current := {}       # target -> the skin id Art shows now ("" the original)
 
+## (0.78) The colour rules of a skin. A scarf's are made from its `fx` (since 0.78 he wears his own scarf, in
+## hero-body, hero-rotor and hero-ball: it is turned to the skin's colours; its dark teal only, the crystal and
+## his eyes are lighter): its colour, or its two in stripes two pixels wide.
+static func rules_of(id: String) -> Array:
+	var sk = skin(id)
+	if sk.get("target", "") != "scarf":
+		return sk.get("rules", [])
+	var fx: Dictionary = sk.get("fx", {})
+	var out: Array = []
+	var cols = [Color(str(fx.get("col", "#e0383e")))]
+	if fx.get("stripes", false):
+		cols.append(Color(str(fx.get("col2", "#a01e2e"))))
+	for i in cols.size():
+		var c: Color = cols[i]
+		var r = {"h": [170, 205], "s_min": 0.4, "v_max": 0.7, "to": c.h * 360.0, "s": c.s / 0.73, "v": c.v / 0.5}
+		if cols.size() > 1:
+			r["band"] = [2, i]
+		out.append(r)
+	return out
+
 static func skin(id: String) -> Dictionary:
 	for s in CATALOG:
 		if s["id"] == id:
@@ -168,7 +188,7 @@ static func apply(worn: Dictionary) -> void:
 static func _rules_of(ids: Array, src: Image) -> Image:
 	var im = src
 	for id in ids:
-		im = recolour(im, skin(id).get("rules", []))
+		im = recolour(im, rules_of(id))
 	return im
 
 static func _made(ids: Array, name: String) -> Dictionary:
@@ -191,8 +211,7 @@ static func recolour(src: Image, rules: Array) -> Image:
 	var i = 0
 	var n = data.size()
 	var wd = im.get_width()
-	var boxed = rules.any(func(r): return r.has("rect"))   # (0.58: some rules only inside a rectangle)
-	var open_rules = rules.filter(func(r): return not r.has("rect"))
+	var boxed = rules.any(func(r): return r.has("rect") or r.has("band"))   # (0.58: some rules only inside a rectangle; 0.78: or on every other band)
 	while i < n:
 		var a = data[i + 3]
 		if a > 12:
@@ -202,8 +221,18 @@ static func recolour(src: Image, rules: Array) -> Image:
 			if boxed:
 				var px = (i / 4) % wd
 				var py = (i / 4) / wd
-				use = rules.filter(func(r): return not r.has("rect") or (px >= r["rect"][0] and px <= r["rect"][2] and py >= r["rect"][1] and py <= r["rect"][3]))
-				mk = key | ((use.size() - open_rules.size()) << 24)
+				use = []
+				var mask = 0
+				for j in rules.size():
+					var r: Dictionary = rules[j]
+					if r.has("rect") and not (px >= r["rect"][0] and px <= r["rect"][2] and py >= r["rect"][1] and py <= r["rect"][3]):
+						continue
+					if r.has("band") and (px / int(r["band"][0])) % 2 != int(r["band"][1]):
+						continue
+					use.append(r)
+					if r.has("rect") or r.has("band"):
+						mask |= 1 << j
+				mk = key | (mask << 24)
 			var to = map.get(mk, -1)
 			if to < 0:
 				to = _turn(key, use)
@@ -220,7 +249,7 @@ static func _turn(key: int, rules: Array) -> int:
 		var hue = c.h * 360.0
 		var lo: float = r["h"][0]
 		var hi: float = r["h"][1]
-		if hue < lo or hue > hi or c.s < float(r.get("s_min", 0.22)) or c.v < 0.08:
+		if hue < lo or hue > hi or c.s < float(r.get("s_min", 0.22)) or c.v < 0.08 or c.v > float(r.get("v_max", 2.0)):
 			continue
 		var nh = (float(r["to"]) / 360.0) + (c.h - (lo + hi) / 720.0) * 0.5 if r.has("to") else c.h
 		c = Color.from_hsv(fposmod(nh, 1.0), clampf(c.s * float(r.get("s", 1.0)), 0, 1), clampf(c.v * float(r.get("v", 1.0)), 0, 1))

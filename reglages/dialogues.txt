@@ -22,6 +22,11 @@
 # une plaque de fer dans son sac à dos. Running gag : il a honte de son vrai nom (Planeur à Impulsions
 # Ferromagnétiques, choisi au pif par son créateur) et détourne toujours ses initiales.
 #
+# 0.78 : un visage par réplique, entre parenthèses après « qui » : « Pépito (rieur) | ... », « P.I.F. (agacé) | ... ».
+#   Pépito (ses yeux, dans l'ombre de son visage) : déterminé, rieur, clin d'œil, surpris, concentré, inquiet,
+#   sonné, fermé. P.I.F. (l'écran de sa visière) : blasé, agacé, sarcastique, inquiet, surpris, abattu, fier.
+#   Sans visage : Pépito garde celui du moment ; P.I.F. se retourne pour parler, l'air sarcastique.
+#
 # « prologue » = le tout premier lancement du jeu, sur fond noir, avant même l'accueil : Pépito et P.I.F.
 # chuchotent en volant la relique. Une réplique de « BRUIT » s'affiche en grand, l'écran tremble, un gong sonne ;
 # après elle, plus personne ne chuchote. Puis fondu sur l'Histoire (le « départ » du 1er essai), sans l'accueil.
@@ -47,29 +52,29 @@ prologue | P.I.F.      | Statistiquement, on est morts.
 # (À deux, les répliques défilent seules : ce dialogue est joué à chaque partie, il reste court : 28 s, contre 21 s avant P.I.F.)
 départ | Chef Massue | Halte, voleur ! Rends-nous la relique sacrée !
 départ | Pointu      | Et c'est quoi, ce caillou qui flotte à côté de toi ?
-départ | P.I.F.      | « Caillou ». Charmant. Je suis P.I.F.
+départ | P.I.F. (agacé) | « Caillou ». Charmant. Je suis P.I.F.
 départ | Pointu      | Ça veut dire quoi, P.I.F. ?
 départ | P.I.F.      | ... Pygmées Incapables et Froussards.
 départ | Chef Massue | Ha ! L'entrée s'est écroulée : vous êtes pris au piège !
-départ | Pépito      | Pris au piège ? Moi ? J'ai toujours une sortie.
+départ | Pépito (clin d'œil) | Pris au piège ? Moi ? J'ai toujours une sortie.
 départ | Pointu      | Pourquoi il allume un bâton rouge ?
-départ | P.I.F.      | Pépito, non. Pas la dynamite.
+départ | P.I.F. (inquiet) | Pépito, non. Pas la dynamite.
 
 1000   | Pointu      | Chef... pourquoi il y a des os sous toutes les fleurs, par ici ?
 1000   | Chef Massue | Ces pétales géants... VORACE !! DEMI-TOUR, les chefs d'abord !
 1000   | Pointu      | Hé, le voleur ! Vorace, c'est une fleur qui mange les gens !
-1000   | Pépito      | Une fleur ? Pfff. Je vais la mettre dans un vase.
-1000   | P.I.F.      | Une fleur qui mange les gens. Super. Je note : « mort digéré ».
+1000   | Pépito (rieur) | Une fleur ? Pfff. Je vais la mettre dans un vase.
+1000   | P.I.F. (abattu) | Une fleur qui mange les gens. Super. Je note : « mort digéré ».
 1000   | Pointu      | Chef... il est encore plus fou que nous.
 
 # --- 2e essai : ils l'ont rattrapé et ramené sur la broche.
 départ 2 | Chef Massue | Et voilà ! Ramené au temple, ficelé comme un rôti.
 départ 2 | Pointu      | Chef... les cordes sont par terre.
-départ 2 | Pépito      | Vous faites des nœuds de pygmée. Ça se défait tout seul.
+départ 2 | Pépito (rieur) | Vous faites des nœuds de pygmée. Ça se défait tout seul.
 départ 2 | Chef Massue | Rends la relique !
-départ 2 | Pépito      | Elle est mieux dans mon sac. Et merci pour la balade.
+départ 2 | Pépito (clin d'œil) | Elle est mieux dans mon sac. Et merci pour la balade.
 départ 2 | Pointu      | Et la boîte volante, son nom, c'était quoi déjà ?
-départ 2 | P.I.F.      | Pépito Imprudent Fonce... dans le mur. Comme d'habitude.
+départ 2 | P.I.F. (agacé) | Pépito Imprudent Fonce... dans le mur. Comme d'habitude.
 départ 2 | Pointu      | Il rallume un bâton rouge, chef.
 
 1000 2 | Pointu      | Chef, encore les os sous les fleurs...
@@ -79,36 +84,36 @@ départ 2 | Pointu      | Il rallume un bâton rouge, chef.
 # --- 3e essai
 départ 3 | Pointu      | Chef, il est revenu. Enfin... on l'a revenu.
 départ 3 | Chef Massue | Cette fois, j'ai fait murer l'entrée avec DEUX rochers.
-départ 3 | Pépito      | Et vous êtes à l'intérieur. Avec moi. Encore.
+départ 3 | Pépito (clin d'œil) | Et vous êtes à l'intérieur. Avec moi. Encore.
 départ 3 | Chef Massue | ... Pointu, note : la prochaine fois, murer de l'extérieur.
 départ 3 | P.I.F.      | Deux rochers, et toujours à l'intérieur. Ils progressent.
 départ 3 | Pointu      | Il allume la mèche, chef !
 
 1000 3 | Chef Massue | Pétales géants en vue ! DEMI-TOUR !
 1000 3 | Pointu      | Bonne chance avec la fleur, voleur !
-1000 3 | Pépito      | Gardez-moi une place sur la broche, on ne sait jamais.
+1000 3 | Pépito (rieur) | Gardez-moi une place sur la broche, on ne sait jamais.
 
 # --- 4e essai : la relique a quatre morceaux.
 départ 4 | Chef Massue | Les anciens disent que la relique a quatre morceaux.
 départ 4 | Pointu      | Et lui, il n'a que la mâchoire.
-départ 4 | Pépito      | Et les trois autres, ils sont où ?
+départ 4 | Pépito (concentré) | Et les trois autres, ils sont où ?
 départ 4 | Chef Massue | Dans le ventre des gardiens de la jungle. Le premier, c'est Vorace.
-départ 4 | Pépito      | Super. Je vais la secouer un peu.
+départ 4 | Pépito (déterminé) | Super. Je vais la secouer un peu.
 départ 4 | Pointu      | Et toi, le caillou, P.I.F., ça veut dire quoi, en vrai ?
-départ 4 | P.I.F.      | Pas Intéressé, Franchement.
+départ 4 | P.I.F. (blasé) | Pas Intéressé, Franchement.
 départ 4 | Pointu      | Il rallume un bâton, chef...
 
 1000 4 | Pointu      | Chef, si Vorace le mange, on récupère la relique ?
 1000 4 | Chef Massue | On attendra qu'elle digère. DEMI-TOUR !
-1000 4 | Pépito      | Charmant.
+1000 4 | Pépito (concentré) | Charmant.
 
 # --- 5e essai (puis les essais suivants reprennent les dialogues 2 à 5 à tour de rôle)
 départ 5 | Pointu      | Chef, on pourrait arrêter de le ramener ici ?
 départ 5 | Chef Massue | Et le laisser filer avec la relique ? Jamais !
-départ 5 | Pépito      | Moi, j'aime bien la balade sur la broche.
+départ 5 | Pépito (rieur) | Moi, j'aime bien la balade sur la broche.
 départ 5 | Chef Massue | Et ta boîte, là, elle s'appelle comment, en vrai ?
-départ 5 | P.I.F.      | Planeur à Impul... Non. Rien. P.I.F., c'est très bien.
-départ 5 | Pépito      | Il a honte de son nom. Son créateur l'a choisi au pif.
+départ 5 | P.I.F. (abattu) | Planeur à Impul... Non. Rien. P.I.F., c'est très bien.
+départ 5 | Pépito (clin d'œil) | Il a honte de son nom. Son créateur l'a choisi au pif.
 départ 5 | Chef Massue | ... Allume ton bâton, qu'on en finisse.
 
 1000 5 | Chef Massue | Vorace ! DEMI-TOUR, et que ça saute !
@@ -119,36 +124,36 @@ départ 5 | Chef Massue | ... Allume ton bâton, qu'on en finisse.
 # avec sa couronne. Le Vol se regagne en la battant, à la falaise.
 départ jade | Pointu      | Chef ! C'est celui qui a battu Vorace !
 départ jade | Chef Massue | Et on lui a tout repris en l'attrapant. La couronne, le Vol, tout.
-départ jade | Pépito      | Vous avez rendu sa couronne à une fleur ?
+départ jade | Pépito (surpris) | Vous avez rendu sa couronne à une fleur ?
 départ jade | Pointu      | Elle a repoussé, chef. Avec la couronne dessus.
-départ jade | Pépito      | Alors je la recoupe, et je la reprends.
+départ jade | Pépito (déterminé) | Alors je la recoupe, et je la reprends.
 départ jade | Chef Massue | Et après ? Le morceau suivant dort au-dessus de la brume, dans les pitons. Bonne chance...
 
 1000 jade | Pointu      | Chef, elle a repoussé encore plus grande !
 1000 jade | Chef Massue | DEMI-TOUR ! Les fleurs, c'est pas notre rayon.
-1000 jade | Pépito      | Plus elle est grande, plus sa couronne brille.
+1000 jade | Pépito (rieur) | Plus elle est grande, plus sa couronne brille.
 
 départ jade 2 | Chef Massue | Encore toi. Et sans couronne, cette fois.
-départ jade 2 | Pépito      | Je vais la rechercher. Vorace me la garde au chaud.
+départ jade 2 | Pépito (déterminé) | Je vais la rechercher. Vorace me la garde au chaud.
 départ jade 2 | Pointu      | Les pitons, c'est après la fleur. Ne tombe pas dans la brume.
 départ jade 2 | Pointu      | ... Il allume la mèche.
 
 1000 jade 2 | Chef Massue | DEMI-TOUR ! On t'attend au temple, comme toujours.
-1000 jade 2 | Pépito      | Préparez la broche, alors.
+1000 jade 2 | Pépito (clin d'œil) | Préparez la broche, alors.
 
 # --- 0.54 : après Vorace, la falaise au bout de la forêt, le saut dans le vide et l'envol.
 falaise | Chef Massue | Vorace est tombée ?! Et il a pris sa couronne ! Après lui !
 falaise | Pointu      | Chef, il court droit vers la falaise !
-falaise | Pépito      | Une falaise... Bon. De toute façon, je n'ai pas le choix.
-falaise | P.I.F.      | P.I.F. : Pépito Imprudent Fonce... dans le ravin. Je l'avais dit.
+falaise | Pépito (concentré) | Une falaise... Bon. De toute façon, je n'ai pas le choix.
+falaise | P.I.F. (fier) | P.I.F. : Pépito Imprudent Fonce... dans le ravin. Je l'avais dit.
 envol   | Pointu      | Chef ! Il... il vole !
-envol   | P.I.F.      | Il vole, et moi je plane. Garde ta plaque de fer près de moi, surtout.
+envol   | P.I.F. (inquiet) | Il vole, et moi je plane. Garde ta plaque de fer près de moi, surtout.
 envol   | Chef Massue | La couronne ! Aux deltaplanes, vite !
-envol   | Pépito      | Des deltaplanes en feuilles ? Bon courage, les gars.
+envol   | Pépito (rieur) | Des deltaplanes en feuilles ? Bon courage, les gars.
 
 falaise jade | Chef Massue | La fleur est encore par terre ! Rattrapez-le !
 falaise jade | Pointu      | Il retourne vers la falaise, chef !
-falaise jade | Pépito      | J'adore cette falaise.
+falaise jade | Pépito (rieur) | J'adore cette falaise.
 envol jade   | Pointu      | Il revole, chef !
 envol jade   | Chef Massue | Deltaplanes ! Cette fois, on le rattrape !
 
@@ -156,4 +161,4 @@ falaise jade 2 | Pointu      | Chef, il va encore sauter...
 falaise jade 2 | Chef Massue | Sautez avec lui, cette fois !
 falaise jade 2 | Pointu      | Sans deltaplane ?!
 envol jade 2   | Chef Massue | ... Bon. Avec les deltaplanes.
-envol jade 2   | Pépito      | Le dernier arrivé dans la brume a perdu !
+envol jade 2   | Pépito (rieur) | Le dernier arrivé dans la brume a perdu !
