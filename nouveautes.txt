@@ -4,4 +4,4 @@
 Téléphone : le plein écran ne revient plus tout seul quand tu le quittes.
 Réglages : panneau recentré, boutons plus lisibles, « Plein écran » de retour dans Affichage.
 Skins rangés par personnage (Pépito, P.I.F., Pygmées, Montures), Interface, Décor, Musiques.
-L'hélice du Vol prend la couleur de ses cheveux ; la traînée colore aussi le saut.
+Les pygmées de l'accueil dorment, fument le calumet, jouent du tambour...
