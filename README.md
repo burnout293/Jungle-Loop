@@ -118,6 +118,8 @@ Ses retours du 30/11 (téléphone, accueil, assets, skins). `bench.gd --tour73=u
   (vides pour l'instant) ; « Hélice » et « Saut » retirés (`HAIR_RECT` couvre les pales de `hero-rotor`, le saut prend
   les couleurs de la traînée) ; aperçus : `Demo.play_skin` (court, Sphère, saut, vol, assommé), `render.pif_only`,
   `render.bare_mount`, les pygmées au feu de camp (leurs images `scene-pyg-*` suivent leur skin).
+- **Pygmées au repos** (`render.pyg_act`, `PYG_ACTS`, toutes les 7 s) : `scene-pyg-calumet|dort|aiguise|tambour|moustiques`,
+  PixelLab (proposition fixe puis `animate_image`, la dernière image épinglée sur la première), `tools/make_pyg_anims.py`.
 - **Dev-library** (`tools/build_site.py`, `dev_files`) : toutes les images de `assets/img`, `assets/src` et des archives,
   rangées par version (celle qui les a apportées, d'après git), plus de catégories.
 

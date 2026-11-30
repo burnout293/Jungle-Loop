@@ -3,7 +3,7 @@
 = 0.79
 Téléphone : quitter le plein écran (glisser deux fois vers le bas) le quitte pour de bon ; il ne revient plus au toucher suivant. Pour y retourner : Réglages → Affichage → Plein écran, qui s'affiche de nouveau sur téléphone.
 Réglages : le panneau garde sa largeur et se centre (sur téléphone, il dépassait à droite). Les petits boutons du jeu sont un peu plus larges et un peu moins hauts, leur texte plus grand. « Réinitialiser » devient « Effacer ».
-Accueil : les noms des boutons de gauche sont un peu plus grands.
+Accueil : les noms des boutons de gauche sont un peu plus grands. Les pygmées au repos ne rient plus en boucle : toutes les 7 secondes, ils changent d'activité (le masque rouge mange, dort, aiguise sa lance, chasse les moustiques ; le masque de bois rit, fume le calumet, joue du tambour).
 Skins : rangés en Personnages (Pépito : Corps, Cheveux, Traînée, Fin ; P.I.F. : Corps, Appendices, Couleurs ; Pygmées ; Montures), Interface (Boutons, Fantôme, Émotes), Décor (Panneaux) et Musiques. L'aperçu est plus petit ; Pépito y court, se met en Sphère, saute, vole puis tombe ; P.I.F. y enchaîne ses gestes ; les pygmées sont à leur feu de camp ; les montures au repos. Les skins « Hélice » et « Saut » sont retirés : l'hélice prend les couleurs des cheveux, le saut celles de la traînée.
 = 0.78
 Pépito refait : un esprit d'ombre, le visage dans l'ombre et les yeux qui brillent, sa chevelure de feuilles qui lui sert d'hélice pour le Vol, ses poings de bois et ses sandales nouées de turquoise. Il change d'expression : déterminé d'habitude, surpris quand il est touché, concentré pendant l'Esquive, rieur en vol, sonné quand il est assommé, et il cligne des yeux ; dans les dialogues de l'Histoire, chaque réplique a la sienne (rieur, clin d'œil...).

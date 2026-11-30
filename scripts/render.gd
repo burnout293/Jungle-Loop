@@ -281,9 +281,9 @@ func _scene_fire(c: CanvasItem, cam: float, bt: float) -> void:
 		if fire != null:
 			glow(c, fx, foot - 14, 34 + sin(t * 9) * 3, Color(1, 0.6, 0.2, 0.35))
 			blit(c, fire, snap(fx - fire.get_width() / 2.0), foot - fire.get_height() + 2)
-		if not _pyg(c, "eat", fx - 36, foot, false):          # (0.73) their own pictures: one eats the chicken,
-			guard_at(c, 0, fx - 34, foot, false, 0, absf(sin(t * 2.0)) * 1.5)   # the other laughs
-		if not _pyg(c, "laugh", fx + 38, foot, true, 3.0):
+		if not _pyg(c, pyg_act(0), fx - 36, foot, false):      # (0.73) their own pictures; 0.79: what each one does
+			guard_at(c, 0, fx - 34, foot, false, 0, absf(sin(t * 2.0)) * 1.5)   # changes every few seconds
+		if not _pyg(c, pyg_act(1, 3.5), fx + 38, foot, true, 3.0):
 			guard_at(c, 1, fx + 36, foot, true, 0, absf(sin(t * 2.0 + 1.3)) * 1.5)
 		return
 	if fire != null and bt < 2.0:                    # thrown off, spinning, out of sight
@@ -322,7 +322,7 @@ func _scene_ledges(c: CanvasItem, cam: float, bt: float) -> void:
 		if bt >= 0 and bt < 2.4 and spot[2] == 0 and _pyg(c, "fear", x, foot, spot[3], 0.0, lift):
 			continue                                 # (0.73) afraid: arms up, trembling
 		if bt < 0 or bt >= 2.4:                      # sitting on the ledge: eating, laughing
-			if _pyg(c, "eat" if spot[2] == 0 else "laugh", x, foot + 2, spot[3], spot[0] * 0.1):
+			if _pyg(c, pyg_act(spot[2], spot[0] * 0.1), x, foot + 2, spot[3], spot[0] * 0.1):
 				continue
 		guard_at(c, spot[2], x, foot, spot[3], 0, lift + absf(sin(t * 1.5 + spot[0])) * 0.8)
 
@@ -420,7 +420,16 @@ func _scene_chase(c: CanvasItem, cam: float, lt: float) -> void:
 
 ## (0.73) A pygmy of the home's scenes in his own pictures (scene-pyg-*: eat, laugh, fear, flee; 8 each), drawn as
 ## the guards are (0.8 of the picture), his feet at (x, foot), raised `lift`; false if the pictures are missing.
-const PYG_FPS := {"eat": 7.0, "laugh": 10.0, "fear": 12.0, "flee": 14.0}
+const PYG_FPS := {"eat": 7.0, "laugh": 10.0, "fear": 12.0, "flee": 14.0, "calumet": 5.0, "dort": 4.0, "aiguise": 8.0, "tambour": 10.0, "moustiques": 9.0}
+## (0.79) What a pygmy at rest does, in turn (he laughed on and on: « c'est zarbi »): the red mask (0) eats, sleeps,
+## sharpens his spear, swats mosquitoes; the wooden one (1) laughs, smokes the calumet, beats his drum.
+const PYG_ACTS := [["eat", "dort", "aiguise", "moustiques"], ["laugh", "calumet", "tambour"]]
+const PYG_TURN := 7.0                  # seconds on each
+
+func pyg_act(who: int, ph: float = 0.0) -> String:
+	var acts: Array = PYG_ACTS[who % 2]
+	var name: String = acts[int((t + ph * 2.0) / PYG_TURN) % acts.size()]
+	return name if Art.tex.has("scene-pyg-" + name) else acts[0]
 func _pyg(c: CanvasItem, name: String, x: float, foot: float, flip: bool, ph: float = 0.0, lift: float = 0.0) -> bool:
 	var im: Texture2D = Art.tex.get("scene-pyg-" + name)
 	if im == null:
@@ -464,9 +473,9 @@ func _draw_bare(c: CanvasItem) -> void:
 		if fire != null:
 			glow(c, hx, fy - 14, 34 + sin(t * 9) * 3, Color(1, 0.6, 0.2, 0.35))
 			blit(c, fire, snap(hx - fire.get_width() / 2.0), fy - fire.get_height() + 2)
-		if not _pyg(c, "eat", hx - 36, fy, false):
+		if not _pyg(c, pyg_act(0), hx - 36, fy, false):
 			guard_at(c, 0, hx - 34, fy, false, 0, absf(sin(t * 2.0)) * 1.5)
-		if not _pyg(c, "laugh", hx + 38, fy, true, 3.0):
+		if not _pyg(c, pyg_act(1, 3.5), hx + 38, fy, true, 3.0):
 			guard_at(c, 1, hx + 36, fy, true, 0, absf(sin(t * 2.0 + 1.3)) * 1.5)
 		return
 	if bare_mount != "":                             # (0.79) the mount alone, at rest: breathing (the dragonfly hovers)

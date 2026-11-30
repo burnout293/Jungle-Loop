@@ -48,6 +48,9 @@ func _ready() -> void:
 			"tour74":                               # 0.74's: lilies, swarm, keys, fall, hills (run as the 0.73 ones)
 				opts["tour73"] = "74" + kv[1]
 				what73 = "74" + kv[1]
+			"tour79":                               # 0.79's: pyg (the pygmies at rest)
+				opts["tour73"] = "79" + kv[1]
+				what73 = "79" + kv[1]
 			"tour78":                               # 0.78's: pepito (the shadow spirit, P.I.F.'s faces)
 				opts["tour73"] = "78" + kv[1]
 				what73 = "78" + kv[1]
@@ -650,6 +653,11 @@ func _tour73() -> void:
 				for k in 10:
 					steps73.append([at + k * 0.5, "shot", "78-run-%02d" % k])
 				steps73.append([at + 5.5, "quit", ""])
+			"79pyg":                                 # (0.79) the pygmies at rest: each activity in turn (one every 7 s)
+				steps73 = [[0.5, "setup", ""], [0.7, "shop", "skin"], [0.8, "pick", "pygmies:"]]
+				for k in 4:
+					steps73.append([4.0 + k * 7.0, "shot", "79-pyg-%d" % k])
+				steps73.append([4.0 + 4 * 7.0, "quit", ""])
 			"78fly":                                 # (0.78) the Vol (his leaves as a rotor), then hurt, then the Esquive
 				steps73 = [[0.5, "play", ""], [0.6, "flyup", ""]]
 				for k in 6:

@@ -24,7 +24,7 @@ const TARGETS := {
 	"gorilla": {"name": "Gorille", "tex": ["mount-gorilla", "mount-gorilla-hang"]},
 	"rhino": {"name": "Rhino", "tex": ["mount-rhino"]},
 	"dragonfly": {"name": "Libellule", "tex": ["mount-dragonfly"]},
-	"pygmies": {"name": "Pygmées", "tex": ["guard-spear", "guard-club", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee"]},
+	"pygmies": {"name": "Pygmées", "tex": ["guard-spear", "guard-club", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee", "scene-pyg-calumet", "scene-pyg-dort", "scene-pyg-aiguise", "scene-pyg-tambour", "scene-pyg-moustiques"]},
 	"pif-body": {"name": "Corps de P.I.F.", "tex": [], "family": "look", "none": "Sa coque de toujours."},     # (0.79) à venir
 	"pif-arms": {"name": "Appendices de P.I.F.", "tex": [], "family": "look", "none": "Ses quatre hélices."},
 	"pif-colour": {"name": "Couleurs de P.I.F.", "tex": [], "family": "look", "none": "Ses couleurs de toujours."},
