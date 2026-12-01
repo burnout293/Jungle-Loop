@@ -27,6 +27,17 @@ const KEYS := {
 		"vitesse maximale run illimitee": ["SPEED_CAP", "n", M],
 		"vitesse maximale histoire": ["STORY_CAP", "n", M],
 	},
+	"dialogues en route": {                     # (0.82) Histoire: P.I.F. and Pépito on the way
+		"duree minimale": ["DIR_MIN", "n", 1.0],
+		"duree maximale": ["DIR_MAX", "n", 1.0],
+		"duree de base": ["DIR_BASE", "n", 1.0],
+		"duree par lettre": ["DIR_PER_CHAR", "n", 1.0],
+		"pause entre deux repliques": ["DIR_GAP", "n", 1.0],
+		"meme situation pas avant": ["DIR_COOLDOWN", "n", 1.0],
+		"sans rien faire avant saute": ["DIR_IDLE", "n", 1.0],
+		"chance de saute": ["DIR_SAUTE_CHANCE", "n", PC],
+		"attente apres saute": ["DIR_SAUTE_WAIT", "n", 1.0],
+	},
 	"saut": {
 		"gravite": ["JUMP_GRAVITY", "n", M],
 		"elan du saut": ["JUMP_V", "n", M],

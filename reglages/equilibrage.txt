@@ -147,3 +147,14 @@ vitesse                       | 14       # m/s pendant le combat
 duree                         | 26       # s d'attaques
 recul                         | 3.5      # m plus à droite qu'avant la 0.33
 hauteur des boules prise en   | 0.25     # s : le temps qu'une boule prenne sa hauteur
+
+[dialogues en route]                       # (0.82) Histoire : P.I.F. et Pépito pendant la course (dialogues.txt, « route »)
+duree minimale              | 1        # s : même « SAUTE !!! » reste au moins ça
+duree maximale              | 3.5      # s : même la plus longue réplique ne reste pas plus
+duree de base               | 0.55     # s : plus « duree par lettre » pour chaque lettre
+duree par lettre            | 0.062    # s : « Si ! À pas sentir ton haleine de chacal » (39 lettres) ≈ 3 s
+pause entre deux repliques  | 0.3      # s
+meme situation pas avant    | 20       # s : une situation n'est pas recommentée avant (le début et Vorace : une fois)
+sans rien faire avant saute | 3        # s sans toucher l'écran, au sol, avant que P.I.F. puisse crier « SAUTE !!! »
+chance de saute             | 40       # % : chaque fois, la chance qu'il le crie
+attente apres saute         | 2        # s : sans saut, il dit « Non, je rigole » (ou l'autre phrase)

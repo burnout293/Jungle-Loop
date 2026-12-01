@@ -303,6 +303,8 @@ func _recipes() -> Dictionary:
 		"skewer": [T(70, 0.14, "sine", 0.55), T(70, 0.14, "sine", 0.5, 0.18), T(90, 0.22, "sine", 0.55, 0.36), T(hz(12), 0.14, "triangle", 0.16, 0.5), T(hz(15), 0.14, "triangle", 0.16, 0.59), T(hz(19), 0.14, "triangle", 0.16, 0.68), T(hz(24), 0.32, "triangle", 0.16, 0.77)],   # tied to the spit: drums, a little tune
 		"wriggle": [N(0.08, 0.22, 1300), T(300, 0.07, "square", 0.07, 0.0, 450)],                # his legs kicking, earth crumbling
 		"say": [T(520, 0.05, "square", 0.05, 0.0, 600), T(660, 0.05, "square", 0.04, 0.06, 700)],
+		"dir": [T(600, 0.04, "square", 0.025, 0.0, 680)],
+		"flee": [T(700, 0.35, "triangle", 0.07, 0.0, 1400), T(650, 0.4, "triangle", 0.06, 0.12, 300)],   # (0.82) the pygmies' cry, fleeing the eagle   # (0.82) a line on the way: softer than the guards' talk
 		# RedMonster: the can hissing open, two gulps, then he revs up; and the fizz running out
 		"monster": [N(0.35, 0.16, 6000), T(240, 0.1, "sine", 0.24, 0.2, 150), T(240, 0.1, "sine", 0.24, 0.33, 150), T(160, 0.6, "sawtooth", 0.14, 0.45, 1400)],
 		"monsterend": [T(1300, 0.4, "sawtooth", 0.09, 0, 260)],

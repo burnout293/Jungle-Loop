@@ -1,7 +1,6 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Joue pendant que ton groupe cherche des joueurs : une petite note en haut te tient au courant.
-Quand tout le monde est prêt, ta partie en cours laisse place à l'Affrontement (« Annuler » pour rester).
-Les nuées du niveau 2 : 5 lignes, de ton sol jusqu'au plafond.
-Le boss du niveau 2 devient l'Oiseau Tempête ; nouvelle pierre tombale.
+Histoire : P.I.F. et Pépito se parlent pendant la course (TNT, araignées, missiles, Vorace...).
+P.I.F. a un nouveau jeu : il crie « SAUTE !!! » quand tu ne fais rien...
+Les pygmées te suivent de moins près, et fuient l'Oiseau Tempête en panique.

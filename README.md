@@ -105,6 +105,25 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.82.0
+
+Ses retours du 01/12 (dialogues en route, pygmées ; les transitions de décor : 3 méthodes proposées, rien de codé).
+`bench.gd --tour82=dir` (les répliques en jeu), `--tour82=pyg` (les gardes, les deltaplanes, leur fuite), `--bare`
+(le décor seul, pour les maquettes) ; `tests/dir_082.gd`.
+
+- **Dialogues en route (DIR)** : `Game.dir_say` (une situation : ses répliques en file ; `cut`, `after` ; délai
+  `DIR_COOLDOWN`, « debut », « vorace », « saute-stop » une fois), `Game.dir_update` (dans `update` : la réplique
+  montrée, la suivante après `DIR_GAP`, le début hors du temple, les nids passés `dir_marks`, le gag « SAUTE !!! »
+  après `DIR_IDLE` s sans toucher, `DIR_SAUTE_CHANCE`, `DIR_SAUTE_WAIT`). Durée `dir_time` = `DIR_BASE` +
+  `DIR_PER_CHAR` par lettre entre `DIR_MIN` et `DIR_MAX` (equilibrage.txt `[dialogues en route]`, `tune.gd`).
+  Branchés : `throw_tnt`/`blast` (ce qu'elle a détruit), les missiles (`Obs.air`), l'arrivée de Vorace, `_nest`.
+  `dialogues.txt` « route <situation> | qui (visage) | texte », « // » pour une phrase au hasard. `render._draw_dir`
+  (calque `over` : net, au-dessus du décor) ; `hero_face`, `pif_face` prennent le visage de la réplique.
+- **Pygmées** : `GUARD_GAP` 150 (117), `GUARD_STEP` 80, `GUARD_SHIFT` (Pépito plus à droite tant qu'ils sont après
+  lui) ; en deltaplane `GLIDE_BACK`, `GLIDE_DY` (un au-dessus, un au-dessous, l'autre côté contre le plafond ou la
+  brume), écart forcé s'il remonte vers eux, `GLIDE_TRAIL_SHIFT` ; `gliders_after`. Fuite à l'Oiseau Tempête
+  (`g.flee` : `FLEE_UP` / `FLEE_DOWN`, penchés, « ! », son « flee »).
+
 ## 0.81.0
 
 Ses retours du 01/12 (recherche en jouant, boss du niveau 2, lignes du niveau 2, tombe). Rien de publié.

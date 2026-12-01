@@ -221,8 +221,20 @@ const TEMPLE_PAN := 416.0          # 0.52: how far left the camera stands at the
                                    # TEMPLE_X, in world pixels); it slides to the doorway while the temple rumbles
 const GUARD_OUT := 0.7
 const GUARD_NEXT := 0.4
-const GUARD_GAP := 117.0
-const GUARD_STEP := 76.0
+const GUARD_GAP := 150.0            # (0.82: 117 before; his wish of 01/12, « trop près ») ...
+const GUARD_STEP := 80.0
+const GUARD_SHIFT := 0.05           # (0.82) ... and while they are after him he runs this much of the screen further
+                                    # right (room behind him for them, both seen)
+# (0.82) The heights: the pygmies on their gliders keep GLIDE_BACK behind him (the second GLIDE_BACK_STEP more), one
+# above, one below (GLIDE_DY each way of his middle; at the ceiling or the mist, on his other side): never over him.
+const GLIDE_BACK := 300.0
+const GLIDE_BACK_STEP := 150.0
+const GLIDE_DY := 170.0
+const GLIDE_TRAIL_SHIFT := 0.08     # (0.82) ... and he runs this much of the screen further right while they trail him
+# (0.82) The eagle there: they flee, panicking, one up out of the sky, the other down into the mist, tilting and
+# speeding up (FLEE_UP, FLEE_DOWN a second, a second), each with a « ! » (render.gd).
+const FLEE_UP := 600.0
+const FLEE_DOWN := 750.0
 const GUARD_CLOSE := 3.0
 const GUARD_RUSH := 900.0
 const GUARD_FLEE := 420.0          # turned back: off to the left at this pace (world), soon
@@ -817,6 +829,7 @@ class Obs:
 	var gone := false
 	var passed := false
 	var dodged := false         # a missile gone past him untouched (counted once, for the objectives)
+	var air := false            # (0.82) he was off the ground while it crossed (« Pas passé loin, celui-là »)
 	var ride := false
 	var biome := 0
 	var ph := 0.0
@@ -1185,6 +1198,16 @@ class Run:
 	var intro_len := 0.0               # ... how long it lasts (a touch skips it, once it has run a moment)
 	var who := ""                      # ... who says the line being said (« Pépito », « Chef Massue »...)
 	var say_face := ""                 # (0.78) ... and the face he makes saying it (« Pépito (rieur) »: render.gd)
+	var dir_queue: Array = []          # (0.82) Histoire: P.I.F. and Pépito talking on the way (« route » in
+	var dir_line := {}                 #   dialogues.txt): the lines to come, the one shown {who, face, text, dur, age}
+	var dir_gap := 0.0                 #   a breath between two lines
+	var dir_cd := {}                   #   each situation: when it was last commented (run.t)
+	var dir_idle := 0.0                #   seconds without a touch
+	var dir_saute := 0                 #   how many times P.I.F. shouted « SAUTE !!! »
+	var dir_saute_t := -1.0            #   since its last shout, waiting for a jump (-1: not waiting)
+	var dir_marks: Array = []          #   places to comment once passed: [{kind, x}] (a nest's end)
+	var dir_tnt := false               #   the throw was commented: the blast's outcome next
+	var dir_started := false           #   the first exchange, out of the temple
 	var out := 0                       # out of the temple: 0 running out (Histoire: the camera still), 1 the camera
 	var catch_from := 0.0              #   catching him up (from where he was on screen, since when), 2 following
 	var catch_t := 0.0
@@ -1546,6 +1569,7 @@ static func set_talks(text: String) -> void:
 	TALKS = []
 	TURN_CUE = false
 	PROLOGUE = []
+	DIR_LINES = {}
 	for raw in text.split("\n"):
 		var line: String = raw.split("#")[0].strip_edges()
 		var cols = line.split("|")
@@ -1567,6 +1591,11 @@ static func set_talks(text: String) -> void:
 		var place: String = words[0]
 		if place == "prologue":                      # (0.77) the first launch, on black: its own list
 			PROLOGUE.append(said)
+			continue
+		if place == "route" and words.size() >= 2:   # (0.82) on the way, P.I.F. and Pépito: by situation
+			if not DIR_LINES.has(words[1]):
+				DIR_LINES[words[1]] = []
+			DIR_LINES[words[1]].append(said)
 			continue
 		var at = -1.0 if place in ["depart", "départ", "temple"] else (float(place) if place.is_valid_float() else NAN)
 		if place == "falaise":                       # (0.54) before the cliff, after Vorace
@@ -1685,6 +1714,109 @@ static func skip_talk(run: Run) -> void:
 	run.who = ""
 	run.say_face = ""
 	run.say_age = 0
+
+# ---------- (0.82) Histoire: P.I.F. and Pépito talking on the way (DIR, « route » in dialogues.txt) ----------
+# His wish of 01/12: short lines by them while he runs (the guards' talks stay as they are), with their faces. A
+# line stays its length's time: DIR_BASE + DIR_PER_CHAR a letter, never under DIR_MIN nor over DIR_MAX (« SAUTE !!! »
+# about 1 s, « Si ! À pas sentir ton haleine de chacal » about 3 s), DIR_GAP between two. A situation is commented at
+# most every DIR_COOLDOWN seconds (the start and Vorace once). Left alone DIR_IDLE s, P.I.F. sometimes
+# (DIR_SAUTE_CHANCE) shouts « SAUTE !!! »; no jump in DIR_SAUTE_WAIT s: « Non, je rigole » or another; the third
+# time Pépito cuts him short and that is the end of it.
+
+## The lines of each situation: {key: [« who@face|text »]} (a text with « // »: one of them, at random).
+static var DIR_LINES := {}
+static var DIR_MIN := 1.0
+static var DIR_MAX := 3.5
+static var DIR_BASE := 0.55
+static var DIR_PER_CHAR := 0.062
+static var DIR_GAP := 0.3
+static var DIR_COOLDOWN := 20.0
+static var DIR_IDLE := 3.0
+static var DIR_SAUTE_CHANCE := 0.4
+static var DIR_SAUTE_WAIT := 2.0
+const DIR_ONCE := ["debut", "vorace", "saute-stop"]
+
+## How long a line on the way stays: its length's time, between DIR_MIN and DIR_MAX.
+static func dir_time(text: String) -> float:
+	return clampf(DIR_BASE + DIR_PER_CHAR * text.length(), DIR_MIN, DIR_MAX)
+
+## Comments a situation: its lines queued (`cut`: whatever was being said stops; `after`: after what is being
+## said; else only when they are quiet). False when it is not the time (another mode, two players, said lately).
+static func dir_say(run: Run, key: String, cut: bool = false, after: bool = false) -> bool:
+	if run.mode != "story" or run.coop or not DIR_LINES.has(key) or run.dead:
+		return false
+	var last = float(run.dir_cd.get(key, -INF))
+	if key in DIR_ONCE and last > -INF:
+		return false
+	if run.t - last < DIR_COOLDOWN:
+		return false
+	if cut:
+		run.dir_queue.clear()
+		run.dir_line = {}
+		run.dir_gap = 0.0
+	elif not after and (not run.dir_line.is_empty() or not run.dir_queue.is_empty()):
+		return false
+	for l in DIR_LINES[key]:
+		var cut_at = str(l).find("|")
+		var wf = str(l).substr(0, cut_at)
+		var text = str(l).substr(cut_at + 1)
+		if " // " in text:                           # one of several, at random
+			var alts = text.split(" // ")
+			text = alts[randi() % alts.size()].strip_edges()
+		run.dir_queue.append({"who": wf.get_slice("@", 0), "face": wf.get_slice("@", 1) if "@" in wf else "", "text": text, "dur": dir_time(text)})
+	run.dir_cd[key] = run.t
+	return true
+
+## Each frame (Histoire, alone): the line shown, the next one; what sets them off (the start, being idle).
+static func dir_update(run: Run, d: float, input: Controls) -> void:
+	if run.mode != "story" or run.coop or run.dead:
+		return
+	if run.saying != "" or not run.say_queue.is_empty() or run.leap != null or run.caught != null:
+		run.dir_line = {}                            # the guards talk, or it is over: quiet
+		run.dir_queue.clear()
+		run.dir_idle = 0.0
+		return
+	if not run.dir_line.is_empty():
+		run.dir_line["age"] = float(run.dir_line["age"]) + d
+		if run.dir_line["age"] >= run.dir_line["dur"]:
+			run.dir_line = {}
+			run.dir_gap = DIR_GAP
+	elif run.dir_gap > 0:
+		run.dir_gap -= d
+	elif not run.dir_queue.is_empty():
+		run.dir_line = run.dir_queue.pop_front()
+		run.dir_line["age"] = 0.0
+		run.events.append("dir")
+	if not run.exploded:
+		return
+	if not run.dir_started and run.t - run.blast_t > 1.5 and not talking(run):
+		run.dir_started = true                       # out of the temple, the talk over
+		dir_say(run, "debut", false, true)
+	var px = run.cam + run.sx
+	for m in run.dir_marks.duplicate():              # a nest gone through
+		if px > float(m["x"]) + 80:
+			run.dir_marks.erase(m)
+			if m["kind"] == "nid":
+				dir_say(run, "nid")
+	var touched = input.pressed or input.hold
+	var quiet = run.dir_line.is_empty() and run.dir_queue.is_empty()   # (idle counts only while they are quiet)
+	run.dir_idle = 0.0 if touched or not quiet else run.dir_idle + d
+	if run.dir_saute_t >= 0:                         # « SAUTE !!! » said: does he jump?
+		run.dir_saute_t += d
+		if input.pressed:
+			run.dir_saute_t = -1.0
+		elif run.dir_saute_t >= DIR_SAUTE_WAIT + dir_time("SAUTE !!!"):
+			run.dir_saute_t = -1.0
+			dir_say(run, "saute-blague", false, true)
+	elif run.dir_idle >= DIR_IDLE and run.dir_saute < 3 and run.p.ground and run.dir_line.is_empty() and run.dir_queue.is_empty() and run.boss == null and run.eagle == null:
+		run.dir_idle = 0.0
+		if randf() < DIR_SAUTE_CHANCE:
+			if run.dir_saute == 2:                   # the third: Pépito has had enough
+				if dir_say(run, "saute-stop", true):
+					run.dir_saute = 3
+			elif dir_say(run, "saute"):
+				run.dir_saute += 1
+				run.dir_saute_t = 0.0
 
 ## Alone: between their place and the end of their talk, the distance does not count.
 static func talk_hold(run: Run) -> bool:
@@ -1973,6 +2105,7 @@ static func _nest(run: Run, x: float) -> float:
 		else:
 			h = wpick(SKY_HOVERS)
 		add_hover(run, at, h)
+	run.dir_marks.append({"kind": "nid", "x": x + (n - 1) * NEST_STEP + HOVER_W})   # (0.82) P.I.F.'s rotors, once through
 	return (n - 1) * NEST_STEP + HOVER_W
 
 ## (0.67) Whether x is in the dungeon laid in two parts.
@@ -3201,6 +3334,7 @@ static func _boss_step(run: Run, d: float) -> void:
 		run.relic = 1
 		run.shake = maxf(run.shake, 0.6)
 		run.events.append("boss")
+		dir_say(run, "vorace", true)                 # (0.82) « Oarf ! C'est foutu ! »
 		return
 	var b: Boss = run.boss
 	var mouth = Vector2(run.cam + b.sx + BOSS_MOUTH_X, BOSS_MOUTH_Y)
@@ -3408,6 +3542,7 @@ static func throw_tnt(run: Run) -> void:
 	sh.vy = (floor_at(run, land) - 24 - sh.y - 0.5 * g * TNT_FLIGHT * TNT_FLIGHT) / TNT_FLIGHT
 	run.shots.append(sh)
 	run.events.append("throw")
+	run.dir_tnt = dir_say(run, "tnt")                 # (0.82) « Mais t'as fini, oui ?! »
 
 static func shots(run: Run, d: float) -> void:
 	for sh in run.shots:
@@ -3427,14 +3562,18 @@ static func shots(run: Run, d: float) -> void:
 static func blast(run: Run, x: float, y: float) -> void:
 	var px = run.cam + run.sx
 	var far = run.cam + run.view_w + 160
+	var broke = 0                                    # (0.82) what it destroyed, a crate included
 	for o in run.obs:
 		if not o.gone and o.kind != "acid" and o.x + o.w > px + 20 and o.x < far:
 			destroy(run, o)
+			broke += 1
 	for dc in run.decor:
 		if not dc.broken and dc.x + DECOR_W > px + 20 and dc.x < far:
 			smash(run, dc)
+			broke += 1
 	var f = run.fm
 	if f != null and not f.hit and f.sx < run.view_w + 120:
+		broke += 1
 		f.hit = true
 		f.waves = 1
 		f.phase = "rush"                             # gone at once, whatever it was doing
@@ -3450,6 +3589,11 @@ static func blast(run: Run, x: float, y: float) -> void:
 	run.boom = maxf(run.boom, 0.55)
 	run.shake = 1
 	run.events.append("tnt")
+	if run.dir_tnt:                                  # (0.82) the throw was commented: what it did
+		run.dir_tnt = false
+		run.dir_cd.erase("tnt-casse")
+		run.dir_cd.erase("tnt-rien")
+		dir_say(run, "tnt-casse" if broke > 0 else "tnt-rien", false, true)
 
 # Hit on a mount: the animal takes the blow in the hero's place and vanishes in a puff. `ended`: its
 # time is up (the rhino), it trots off and nothing is lost.
@@ -3653,6 +3797,12 @@ static func guards_after(run: Run) -> bool:
 			return true
 	return false
 
+## (0.82) The heights: pygmies on their gliders trailing him (not fleeing the eagle, not gone).
+static func gliders_after(run: Run) -> bool:
+	if not run.sky or run.eagle != null or run.coop:
+		return false
+	return run.guards.any(func(g): return g.get("glide", false) and not g.get("gone", false) and not g.has("flee"))
+
 ## Histoire: the guards after him. Out of the doorway one after the other, at his pace (hv: how fast he goes,
 ## world) while the camera has not caught him up, then in fast to their place behind him; turned back, they
 ## run off to the left. Caught: _capture moves them.
@@ -3678,15 +3828,42 @@ static func _guards(run: Run, d: float, hv: float) -> void:
 		if g.get("glide", false):                    # (0.54) on their leaf gliders, behind him in the air
 			if not run.glide_go and (talk_hold(run) or run.saying != "" or not run.say_queue.is_empty()):
 				continue                             # (on the cliff's edge until a line calls for the gliders)
+			if g.has("flee"):                        # (0.82) the eagle came: up out of the sky, or down into the mist
+				g.ft = float(g.ft) + d
+				var acc = -FLEE_UP if g.flee < 0 else FLEE_DOWN
+				g.vy = float(g.vy) + acc * d
+				g.v = move_toward(g.v, hv * (1.02 if g.flee < 0 else 0.97), 900 * d)   # (on screen: seen going up or down)
+				g.x += g.v * d
+				g.y += g.vy * d
+				g.rot = clampf(float(g.ft) * 1.6, 0.0, 0.9) * (-1.0 if g.flee < 0 else 1.0)
+				if g.y < CEIL - 260 or g.y > GROUND + 300:
+					g.gone = true
+				continue
+			if run.eagle != null and run.sky and g.y != 0.0:   # (0.82) it is there: panic
+				g.flee = -1 if i == 0 else 1
+				g.ft = 0.0
+				g.vy = -260.0 if i == 0 else 120.0
+				g.rot = 0.0
+				run.events.append("flee")
+				continue
 			var trail = run.escort <= 0 and run.sky and run.eagle == null and not run.dead   # (0.73) then all along the
 			if run.escort > 0 or trail:                                                       # heights, behind him on
-				var want_x = px - 170 - 150 * i                                               # screen, until the eagle
-				if trail:
-					want_x = run.cam + maxf(70.0 + 60 * i, run.sx - 230 - 140 * i)
-				var want_y = run.p.y - HERO_H / 2 + (-80.0 if i == 0 else 70.0) + 16 * sin(run.t * 2.2 + i * 1.9)
+				var back_x = GLIDE_BACK + GLIDE_BACK_STEP * i                                 # screen, until the eagle
+				var want_x = px - back_x
+				if trail:                            # (the second further left, half out of the screen)
+					want_x = run.cam + maxf(70.0 - 55 * i, run.sx - back_x)
+				var mid = run.p.y - HERO_H / 2
+				var dy = -GLIDE_DY if i == 0 else GLIDE_DY
+				var want_y = clampf(mid + dy, CEIL + 60, GROUND - 60)
+				if absf(want_y - mid) < GLIDE_DY * 0.8:     # (against the ceiling or the mist: his other side)
+					want_y = clampf(mid - dy, CEIL + 60, GROUND - 60)
+				want_y += 16 * sin(run.t * 2.2 + i * 1.9)
 				g.v = hv + clampf((want_x - g.x) * 1.6, -300.0, 700.0)
 				g.x += g.v * d
-				g.y += (clampf(want_y, CEIL + 60, GROUND - 60) - g.y) * minf(1.0, d * 2.0)
+				g.y += (want_y - g.y) * minf(1.0, d * 3.0)
+				if absf(g.x - px) < 210 and absf(g.y - mid) < 150:   # (0.82) he bounced up to them: out of his way
+					var away = signf(g.y - mid) if g.y != mid else (-1.0 if i == 0 else 1.0)
+					g.y = clampf(move_toward(g.y, mid + away * 150, 1400 * d), CEIL + 40, GROUND - 30)
 			else:                                    # tired, or the eagle there: slower and lower, out of sight, gone
 				g.v = move_toward(g.v, hv * 0.45, 500 * d)
 				g.x += g.v * d
@@ -4413,6 +4590,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					run.glide_go = true              # (0.54) « Aux deltaplanes ! »: off the cliff they jump
 				if run.exploded and run.guards_off < 0 and (not TURN_CUE or "DEMI-TOUR" in run.saying.to_upper()):
 					run.guards_off = run.t               # (on the way: the guards chasing him turn back)
+	dir_update(run, dt, input)                       # (0.82) P.I.F. and Pépito on the way
 	if run.wait > 0:                                 # still inside: the temple shakes, dust falls from the lintel
 		var was_wait = run.wait
 		if run.intro and say_by_touch(run):          # alone: the doorway waits for the last line to be read
@@ -4598,7 +4776,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			if k >= 1:
 				run.out = 2
 		elif run.out == 2 and run.caught == null:    # (0.54) the gliders after him: the camera steps back a little,
-			var want = run.home + (GLIDE_SHIFT * run.view_w if run.escort > 0 else 0.0)   # room behind him for them
+			var shift = GLIDE_SHIFT if run.escort > 0 else (GLIDE_TRAIL_SHIFT if gliders_after(run) else (GUARD_SHIFT if guards_after(run) else 0.0))
+			var want = run.home + shift * run.view_w    # room behind him for them (0.82: on foot and trailing him too)
 			if absf(run.sx - want) > 0.01:
 				var sx2 = move_toward(run.sx, want, GLIDE_PAN * d)
 				back = run.sx - sx2
@@ -5123,10 +5302,13 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 						run.events.append("dart")
 				if o.state == "go":
 					o.x -= DART_SPEED * d            # (0.61: at its own height, never along the ground's)
+					if not p.ground and o.x < run.cam + run.view_w:
+						o.air = true                 # (0.82) he jumped while it was on its way
 					if not o.gone and not o.dodged and o.x + o.w < px - HERO_HALF - 10:
 						o.dodged = true              # gone past him: one missile dodged (not the ghosts)
 						if not o.ghost:
 							run.events.append("missile")
+							dir_say(run, "missile-saut" if o.air else "missile-sol")   # (0.82)
 			if o.kind == "eagle":                    # (0.60) the eagle rushing along its line
 				o.x += o.vx * d
 			elif o.kind == "hail":                   # ... the storm's hail, falling slowly into the mist

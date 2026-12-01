@@ -8,7 +8,7 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": ""}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false}
 var t := 0.0
 var next_press := 0.6
 var hold_left := 0.0
@@ -37,6 +37,7 @@ func _ready() -> void:
 			"ride": opts["ride"] = kv[1]
 			"biome": opts["biome"] = int(kv[1])
 			"still": opts["still"] = true
+			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"hitbox": opts["hitbox"] = true
 			"tour": opts["tour"] = true
 			"tour48": opts["tour48"] = true        # 0.48's: friends, the race for four, the signs, the debug lock
@@ -48,6 +49,9 @@ func _ready() -> void:
 			"tour74":                               # 0.74's: lilies, swarm, keys, fall, hills (run as the 0.73 ones)
 				opts["tour73"] = "74" + kv[1]
 				what73 = "74" + kv[1]
+			"tour82":                               # 0.82's: dir (P.I.F. and Pépito talking on the way)
+				opts["tour73"] = "82" + kv[1]
+				what73 = "82" + kv[1]
 			"tour80":                               # 0.80's: home (the modes' lines, Jouer in stone, the Versus' lobby)
 				opts["tour73"] = "80" + kv[1]
 				what73 = "80" + kv[1]
@@ -118,9 +122,13 @@ func _start() -> void:
 	if opts["quality"] != "":
 		s["quality"] = opts["quality"]
 		main.fit()
+	if opts["bare"]:
+		s["loops"] = 9
 	main.go("play")
 	var r: Game.Run = main.run
 	r.god = opts["god"]
+	if opts["bare"]:
+		main.ui.visible = false
 	main.render.hitbox = opts["hitbox"]
 	if opts["start"] > 0:                            # as if the first metres had already been run
 		var D: float = opts["start"] * Game.PPM
@@ -662,6 +670,27 @@ func _tour73() -> void:
 					[4.0, "shot", "80-modes-pierre"], [4.2, "nomodes", ""], [4.4, "racelobby", ""], [4.5, "go", "race"],
 					[5.6, "shot", "80-salle"], [5.8, "allready", ""], [7.0, "shot", "80-depart"], [7.3, "unready", ""],
 					[7.6, "shot", "80-annule"], [7.8, "quit", ""]]
+			"82pyg":                                 # (0.82) Histoire: the guards at his heels (further back), the cliff,
+				steps73 = [[0.5, "story", ""], [1.0, "skiptalk", ""], [3.0, "eaglesoon", ""], [9.0, "cliff", ""]]   # the
+				var at = 3.0                                                                     # gliders in the
+				while at < 95.0:                                                                 # heights, the
+					steps73.append([at, "shot", "82-pyg-%05.1f" % at])                         # eagle: they flee
+					steps73.append([at + 0.01, "pygdbg", ""])
+					at += 1.0 if at < 57.0 or at > 61.0 else 0.2
+				steps73.append([95.5, "quit", ""])
+			"82dir":                                 # (0.82) Histoire: out of the temple, the first exchange; then a nest,
+				steps73 = [[0.5, "story", ""], [1.0, "skiptalk", ""]]   # the jump gag, Vorace (each line photographed)
+				var at = 4.6
+				for k in 4:
+					steps73.append([at + k * 2.2, "shot", "82-debut-%d" % k])
+					steps73.append([at + k * 2.2 + 0.01, "dirdbg", ""])
+				at = 14.0
+				for key in ["nid", "tnt", "saute", "vorace"]:
+					steps73.append([at, "dirsay", key])
+					steps73.append([at + 0.6, "shot", "82-%s-0" % key])
+					steps73.append([at + 3.2, "shot", "82-%s-1" % key])
+					at += 7.0
+				steps73.append([at, "quit", ""])
 			"80run":                                 # (0.80) a group waits while I run alone: the note at the top (search,
 				steps73 = [[0.5, "setup", ""], [0.7, "racelobby", ""], [0.8, "alone", ""], [0.9, "quickon", ""],   # found,
 					[1.2, "go", "menu"], [2.6, "shot", "80r-accueil"], [2.8, "play", ""], [3.0, "god", ""],   # they wait,
@@ -841,6 +870,20 @@ func _tour73() -> void:
 				main._prologue()
 			"pronext": main._prologue_next()
 			"talknext": main.press()
+			"skiptalk":                               # (0.82) the temple's talk passed (« Passer »)
+				Game.skip_talk(main.run)
+				main.run.wait = minf(main.run.wait, 1.05)
+			"eaglesoon": Game.EAGLE_AT = 120.0         # (0.82) the eagle soon in the heights
+			"pygdbg":
+				var r2: Game.Run = main.run
+				if r2 != null:
+					print("PYG t=%.1f sky=%s escort=%.1f eagle=%s sx=%.0f py=%.0f guards=%s" % [r2.t, r2.sky, r2.escort, r2.eagle != null, r2.sx, r2.p.y, r2.guards.map(func(g): return [roundi(g.x - r2.cam), roundi(g.get("y", 0.0)), g.get("glide", false), g.get("flee", 0), g.get("gone", false)])])
+			"dirdbg":
+				var r: Game.Run = main.run
+				print("DIR t=%.1f exploded=%s out=%d cam=%.0f sx=%.0f py=%.0f talking=%s started=%s line=%s queue=%d wait=%.2f intro=%s zones=%s pif=%s" % [r.t, r.exploded, r.out, r.cam, r.sx, r.p.y, Game.talking(r), r.dir_started, r.dir_line, r.dir_queue.size(), r.wait, r.intro, r.talk_zones.map(func(z): return [z["on"], z["done"]]), main.render.pif_pos])
+			"dirsay":                                 # (0.82) a situation commented now, whatever was said
+				main.run.dir_cd.erase(arg)
+				Game.dir_say(main.run, arg, true)
 			"netfake": Net.url = "http://127.0.0.1:9"   # (0.80) as if online (nothing listens there): the Versus shows
 			"alone":                                  # (0.80) the group of the lobby, me alone in it (searching)
 				main.race.seats.erase(1)

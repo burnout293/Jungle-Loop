@@ -163,3 +163,34 @@ falaise jade 2 | Chef Massue | Sautez avec lui, cette fois !
 falaise jade 2 | Pointu      | Sans deltaplane ?!
 envol jade 2   | Chef Massue | ... Bon. Avec les deltaplanes.
 envol jade 2   | Pépito (rieur) | Le dernier arrivé dans la brume a perdu !
+
+# --- 0.82 : en route (DIR) : P.I.F. et Pépito se parlent PENDANT la course, à côté de celui qui parle, sans
+# fond (Histoire, seul). « route <situation> | qui (visage) | texte ». Les répliques d'une même situation se
+# suivent ; un texte avec « // » : l'une des phrases, au hasard. Chaque réplique reste le temps de sa longueur,
+# entre une durée minimale et une durée maximale (equilibrage.txt, [dialogues en route]).
+# Les situations : debut (en sortant du temple, une fois), tnt (en lançant la TNT), tnt-casse (puis si elle a
+# détruit quelque chose, une caisse comprise), tnt-rien (sinon), nid (un nid d'araignées traversé), missile-saut
+# (un missile évité en sautant au moins une fois), missile-sol (évité sans quitter le sol), vorace (à l'arrivée de
+# Vorace, une fois), saute (Pépito sans rien faire 3 s : parfois), saute-blague (s'il ne saute pas dans les 2 s),
+# saute-stop (la 3e fois : Pépito l'interrompt, puis c'est fini pour la course).
+route debut        | P.I.F. (blasé)        | C'est plus fort que toi.
+route debut        | Pépito (surpris)      | De quoi ?
+route debut        | P.I.F. (sarcastique)  | Tu trouves toujours une occasion pour tout faire sauter...
+route debut        | Pépito (rieur)        | Bah quoi ? C'est fun, nan ?
+route tnt          | P.I.F. (agacé)        | Mais t'as fini, oui ?!
+route tnt          | Pépito (clin d'œil)   | T'inquiète, je gère.
+route tnt-casse    | Pépito (rieur)        | Je le sentais pas, celui-là.
+route tnt-casse    | P.I.F. (sarcastique)  | Bah voyons.
+route tnt-rien     | P.I.F. (agacé)        | Et là, c'était pour quoi, la TNT ?
+route tnt-rien     | Pépito (rieur)        | Rien, mais je trouve qu'on s'ennuie.
+route nid          | P.I.F. (agacé)        | Merci Peps, j'ai de la toile plein les hélices.
+route nid          | Pépito (clin d'œil)   | Tu lévites, j'te rappelle. Tes hélices te servent à rien.
+route nid          | P.I.F. (fier)         | Si ! À pas sentir ton haleine de chacal.
+route missile-saut | Pépito (surpris)      | Pas passé loin, celui-là.
+route missile-sol  | P.I.F. (sarcastique)  | Ça va, c'était pas trop dur ?
+route vorace       | P.I.F. (abattu)       | Oarf ! C'est foutu !
+route vorace       | Pépito (fermé)        | Elle pue d'la gueule !!
+route saute        | P.I.F. (surpris)      | SAUTE !!!
+route saute-blague | P.I.F. (sarcastique)  | Non, je rigole. // C'était pour voir si tu suivais.
+route saute-stop   | Pépito (concentré)    | T'as fini, oui !
+route saute-stop   | P.I.F. (surpris)      | SAUTE !!!

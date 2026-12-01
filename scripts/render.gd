@@ -232,7 +232,15 @@ func draw_guards(c: CanvasItem) -> void:
 		if g.get("glide", false):                    # (0.54) after him on their leaf gliders, off the cliff
 			var gl: Texture2D = Art.tex.get("glider")
 			if gl != null and x > -80 and x < view_w + 80:
-				blit(c, gl, snap(x - gl.get_width() / 2.0), snap(n(g.y) - gl.get_height() / 2.0 + sin(t * 3 + i) * 1.5), true)
+				var gy = snap(n(g.y) + sin(t * 3 + i) * 1.5)
+				var rot = float(g.get("rot", 0.0))
+				if g.has("flee"):                        # (0.82) fleeing the eagle: tilted, shaking, a « ! » over him
+					rot += sin(t * 40 + i) * 0.08
+					if float(g.ft) < 1.2:
+						label(c, "!", x - 2, gy - gl.get_height() / 2.0 - 14 - 2 * pow(sin(t * 18 + i), 2), Color("#ffd35c"), false, true, 16)
+				c.draw_set_transform_matrix(Transform2D(rot, Vector2(snap(x), gy)))
+				c.draw_texture_rect(gl, Rect2(gl.get_width() / 2.0, -gl.get_height() / 2.0, -gl.get_width(), gl.get_height()), false)   # (facing his way)
+				c.draw_set_transform_matrix(Transform2D.IDENTITY)
 			continue
 		if run.out == 2 and g.v > 0:
 			x += 5 * sin(t * 1.6 + i * 2.2)          # (at his heels, never quite in step)
@@ -1665,11 +1673,66 @@ func react(ev: String) -> void:
 		"say":
 			if run.who == "P.I.F." and run.say_face == "":
 				pif_play("retourne")                 # (it turns to say it, unless it has a face to make)
+		"dir":                                       # (0.82) a line on the way: P.I.F. jumps as it shouts
+			if not run.dir_line.is_empty() and run.dir_line["who"] == "P.I.F." and run.dir_line["face"] == "surpris":
+				pif_play("sursaute")
+
+## (0.82) Histoire: the line said on the way (Game.dir_update), over whoever says it, no box behind it: the
+## letters outlined, in his colour (Pépito green, P.I.F. violet), on two rows when long; it pops in and fades out.
+const DIR_SIZE := 10                   # its letters (art pixels)
+const DIR_ROW := 24                    # letters a row at most
+const DIR_COL := {"Pépito": Color("#8ee04a"), "P.I.F.": Color("#c3a6ff")}
+
+func _draw_dir(c: CanvasItem) -> void:
+	var l: Dictionary = run.dir_line
+	if l.is_empty() or sign_font == null:
+		return
+	var age = float(l["age"])
+	var a_ = minf(1.0, age / 0.12) * clampf((float(l["dur"]) - age) / 0.2, 0.0, 1.0)
+	var rows: Array = [""]
+	for word in str(l["text"]).split(" ", false):
+		if rows[-1] != "" and (rows[-1] + " " + word).length() > DIR_ROW:
+			rows.append(word)
+		else:
+			rows[-1] = (rows[-1] + " " + word).strip_edges()
+	var x: float
+	var y: float
+	if l["who"] == "P.I.F." and not is_nan(pif_pos.x):
+		x = pif_pos.x
+		y = pif_pos.y - 16
+	else:
+		x = n(run.sx) + 2
+		y = n(run.p.y) - 62
+	y -= (rows.size() - 1) * (DIR_SIZE + 2) + 4.0 * (1.0 - minf(1.0, age / 0.15))
+	var col: Color = DIR_COL.get(str(l["who"]), Color.WHITE)
+	col.a = a_
+	for i in rows.size():
+		var w = sign_font.get_string_size(rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, DIR_SIZE).x
+		var cx = clampf(x, w / 2 + 4, view_w - w / 2 - 4)   # (never off the screen's edges)
+		var yy = maxf(4.0, y) + i * (DIR_SIZE + 2)
+		if a_ < 1.0:
+			_label_fade(c, rows[i], cx, yy, col, DIR_SIZE)
+		else:
+			label(c, rows[i], cx, yy, col, false, true, DIR_SIZE)
+
+## label(), fading: its outline as faint as its letters.
+func _label_fade(c: CanvasItem, text: String, x: float, y: float, col: Color, size: int) -> void:
+	var w = sign_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var x0 = snap(x - w / 2)
+	var base = snap(y) + size - 1
+	var o_ = 1 if size <= 8 else 2
+	var ink = Color("#1a1024")
+	ink.a = col.a
+	for o in [Vector2(-o_, 0), Vector2(o_, 0), Vector2(0, -o_), Vector2(0, o_), Vector2(-o_, -o_), Vector2(o_, o_), Vector2(-o_, o_), Vector2(o_, -o_)]:
+		c.draw_string(sign_font, Vector2(x0, base) + o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+	c.draw_string(sign_font, Vector2(x0, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 ## P.I.F.'s mood now: the one of its line, a moment's, or bored.
 func pif_face() -> String:
 	if run.saying != "" and run.who == "P.I.F.":
 		return run.say_face if run.say_face != "" else "sarcastique"
+	if not run.dir_line.is_empty() and run.dir_line["who"] == "P.I.F.":   # (0.82) its line on the way
+		return run.dir_line["face"] if run.dir_line["face"] != "" else "sarcastique"
 	if t < pif_mood_end:
 		return pif_mood
 	if run.leap != null:
@@ -1686,6 +1749,8 @@ func hero_face(me: bool, p, leap) -> String:
 		return "ferme" if fmod(t + 1.9, 4.7) < 0.13 else "determine"
 	if run.saying != "" and run.who == "Pépito" and run.say_face != "":
 		return run.say_face
+	if not run.dir_line.is_empty() and run.dir_line["who"] == "Pépito" and run.dir_line["face"] != "":
+		return run.dir_line["face"]                  # (0.82) his line on the way
 	if spit_at != null:
 		return "concentre"
 	if t < face_end:
@@ -3507,6 +3572,7 @@ func _draw_over(c: CanvasItem) -> void:
 		_draw_rival_names(c)
 	if not run.board.is_empty():
 		_draw_race_board(c)
+	_draw_dir(c)                                     # (0.82) P.I.F. and Pépito on the way: over the scenery, crisp
 	if run.boom > 0:
 		rect(c, 0, 0, view_w, VH, Color(1, 244 / 255.0, 214 / 255.0, run.boom * 0.8))
 	if run.flash > 0 and not show_dead:                 # (not in the photo of the fall)

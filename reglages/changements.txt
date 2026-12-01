@@ -1,5 +1,10 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.82
+Histoire : P.I.F. et Pépito se parlent pendant la course, en petites répliques au-dessus de celui qui parle (sans fond), chacun avec son visage du moment. En sortant du temple (« C'est plus fort que toi. »), en lançant la TNT puis selon ce qu'elle a détruit (une caisse compte), après un nid d'araignées, après un missile évité (en sautant, ou sans quitter le sol), à l'arrivée de Vorace. Si tu ne fais rien 3 secondes, P.I.F. crie parfois « SAUTE !!! » ; sans saut, il avoue qu'il rigolait ; la 3e fois, Pépito l'interrompt et c'est fini pour la course.
+Chaque réplique reste le temps de sa longueur (« SAUTE !!! » environ 1 s, une longue phrase environ 3 s), avec une durée minimale et une durée maximale (equilibrage.txt, [dialogues en route]) ; une même situation n'est pas recommentée avant 20 s. Les répliques se changent dans dialogues.txt (« route »).
+Pygmées : à pied, ils suivent Pépito de plus loin, et Pépito court un peu plus à droite de l'écran tant qu'ils sont après lui. Au niveau 2, en deltaplane, ils restent bien derrière lui, l'un au-dessus, l'autre au-dessous, et s'écartent s'il remonte vers eux : ils ne le chevauchent plus.
+Niveau 2 : quand l'Oiseau Tempête arrive, les pygmées paniquent (un « ! » au-dessus d'eux) : l'un s'envole vers le haut, l'autre pique dans la brume.
 = 0.81
 Affrontement : on peut jouer pendant que le groupe attend. Sur l'accueil, le panneau « Ton groupe » affiche « RECHERCHE... » tant que la recherche de joueurs tourne. Pendant une partie, une petite note en haut de l'écran dit où ça en est : recherche de joueurs, joueur trouvé, « Des joueurs sont prêts. Ils t'attendent », puis « La partie va se lancer dans 5 s » avec un bouton « Annuler » (tu n'es plus prêt, ta partie continue).
 Affrontement : si la course du groupe part pendant ta partie (ou ta pause), ta partie s'arrête net et n'est pas enregistrée (ni pièces, ni record), puis tu passes à l'Affrontement.
