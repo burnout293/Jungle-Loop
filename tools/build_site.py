@@ -85,7 +85,7 @@ def sections(path, opener):
 
 
 
-PICS = ('.png', '.gif', '.jpg')
+PICS = ('.png', '.gif', '.jpg', '.webp')          # (0.82: the films, animated WebP)
 
 
 def _minor(v):

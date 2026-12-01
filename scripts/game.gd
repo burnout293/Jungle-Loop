@@ -231,10 +231,14 @@ const GLIDE_BACK := 300.0
 const GLIDE_BACK_STEP := 150.0
 const GLIDE_DY := 170.0
 const GLIDE_TRAIL_SHIFT := 0.08     # (0.82) ... and he runs this much of the screen further right while they trail him
+const GLIDE_SEEN := 100.0           # (0.82) ... but never further left than this on the screen (the second; the first
+const GLIDE_SEEN_STEP := 100.0      # this much more): seen whole, so that their flight from the eagle is seen (filmed:
+                                    # at the screen's edge, they were gone in half a second)
 # (0.82) The eagle there: they flee, panicking, one up out of the sky, the other down into the mist, tilting and
 # speeding up (FLEE_UP, FLEE_DOWN a second, a second), each with a « ! » (render.gd).
-const FLEE_UP := 600.0
-const FLEE_DOWN := 750.0
+const FLEE_UP := 460.0              # (0.82: 600 and 750 before; filmed, a little too quick to read)
+const FLEE_DOWN := 560.0
+const FLEE_DRIFT := 40.0            # ... drifting back on the screen this fast meanwhile
 const GUARD_CLOSE := 3.0
 const GUARD_RUSH := 900.0
 const GUARD_FLEE := 420.0          # turned back: off to the left at this pace (world), soon
@@ -1065,6 +1069,7 @@ class Run:
 	var by_mark := false
 	var glitch := 0.0
 	var calm_until := 0.0          # after the boss: only coins, then a gentle road (world x)
+	var trans_calm := Vector2(INF, -INF)   # (0.83) around where two sceneries meet: only coins (world x, from .x to .y)
 	var split_end := -INF          # (0.69) the dungeon in two: where its last cycle ended (a new stretch past it)
 	var split_hard := 0            # ... which part is the hard one in this stretch: 0 below, 1 above
 	var split_next := [0.0, 0.0]   # ... where each part's next danger may stand (kept from one cycle to the next)
@@ -1511,6 +1516,14 @@ static func next_biome(run: Run, b: int) -> int:
 	if nb == SKY and not run.sky_ok:
 		nb = NEXT_BIOME[nb]
 	return nb
+
+# (0.83) How one scenery gives way to the next (render.gd draws it): « mosaic » (tiles turning, until he picks
+# one), « borne » (a landmark where they meet), « brume » (a bank of mist), « passage » (a dark way under rock).
+# Any but the mosaic needs the meeting point further ahead: what stands around it must come in from off screen.
+static var TRANS := "mosaic"
+const TRANS_AHEAD := 1000.0
+const TRANS_CALM := 760.0           # only coins this far either side of it (what stands there must be seen whole)
+const TRANS_CALM_BEFORE := 500.0    # ... and this much more before it (a figure begun there runs on a while)
 
 ## Which scenery a spot belongs to: the new one begins at run.biome_x and scrolls in.
 static func biome_at(run: Run, x: float) -> int:
@@ -2575,7 +2588,7 @@ static func spawn_pattern(run: Run) -> void:
 		if cliff:
 			lay_cliff(run, x)
 			return
-	if split_at(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until)):   # (for two: the road alone decides)
+	if split_at(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until and not (x >= run.trans_calm.x and x < run.trans_calm.y))):   # (for two: the road alone decides)
 		lay_split(run, x)                            # (0.67) the dungeon in two
 		scatter(run, laid)
 		return
@@ -2622,7 +2635,7 @@ static func spawn_pattern(run: Run) -> void:
 		opts.append_array(["pipeup", "pipedrop", "log"])
 	if run.mode == "story" and biome_at(run, x) == 0:   # (0.59) Histoire, level 1: no pipes in the forest
 		opts = opts.filter(func(k): return k != "log" and k != "gallery")
-	if x < run.calm_until:
+	if x < run.calm_until or (x >= run.trans_calm.x and x < run.trans_calm.y):   # (0.83: where two sceneries meet)
 		opts = ["coins"]
 	elif x < run.easy_until:
 		opts = ["spiky", "coins", "coins", "plat", "ledge", "hollow"]
@@ -3799,8 +3812,10 @@ static func guards_after(run: Run) -> bool:
 
 ## (0.82) The heights: pygmies on their gliders trailing him (not fleeing the eagle, not gone).
 static func gliders_after(run: Run) -> bool:
-	if not run.sky or run.eagle != null or run.coop:
+	if not run.sky or run.coop:
 		return false
+	if run.eagle != null:                            # (0.82) the eagle there: while they flee (the camera stays put,
+		return run.guards.any(func(g): return g.get("glide", false) and not g.get("gone", false) and g.has("flee"))   # their flight seen)
 	return run.guards.any(func(g): return g.get("glide", false) and not g.get("gone", false) and not g.has("flee"))
 
 ## Histoire: the guards after him. Out of the doorway one after the other, at his pace (hv: how fast he goes,
@@ -3832,8 +3847,12 @@ static func _guards(run: Run, d: float, hv: float) -> void:
 				g.ft = float(g.ft) + d
 				var acc = -FLEE_UP if g.flee < 0 else FLEE_DOWN
 				g.vy = float(g.vy) + acc * d
-				g.v = move_toward(g.v, hv * (1.02 if g.flee < 0 else 0.97), 900 * d)   # (on screen: seen going up or down)
-				g.x += g.v * d
+				var seen = GLIDE_SEEN + GLIDE_SEEN_STEP * (1 - i)   # (their place on the screen kept, drifting back a
+				g.fx = float(g.fx) - FLEE_DRIFT * d                 # little: seen going up or down, not swept off by
+				if g.fx < seen:                                      # the camera)
+					g.fx = float(g.fx) + (seen - g.fx) * minf(1.0, d * 3.0)
+				g.v = hv
+				g.x = run.cam + g.fx
 				g.y += g.vy * d
 				g.rot = clampf(float(g.ft) * 1.6, 0.0, 0.9) * (-1.0 if g.flee < 0 else 1.0)
 				if g.y < CEIL - 260 or g.y > GROUND + 300:
@@ -3842,6 +3861,7 @@ static func _guards(run: Run, d: float, hv: float) -> void:
 			if run.eagle != null and run.sky and g.y != 0.0:   # (0.82) it is there: panic
 				g.flee = -1 if i == 0 else 1
 				g.ft = 0.0
+				g.fx = g.x - run.cam
 				g.vy = -260.0 if i == 0 else 120.0
 				g.rot = 0.0
 				run.events.append("flee")
@@ -3851,7 +3871,7 @@ static func _guards(run: Run, d: float, hv: float) -> void:
 				var back_x = GLIDE_BACK + GLIDE_BACK_STEP * i                                 # screen, until the eagle
 				var want_x = px - back_x
 				if trail:                            # (the second further left, half out of the screen)
-					want_x = run.cam + maxf(70.0 - 55 * i, run.sx - back_x)
+					want_x = run.cam + maxf(GLIDE_SEEN + GLIDE_SEEN_STEP * (1 - i), run.sx - back_x)
 				var mid = run.p.y - HERO_H / 2
 				var dy = -GLIDE_DY if i == 0 else GLIDE_DY
 				var want_y = clampf(mid + dy, CEIL + 60, GROUND - 60)
@@ -5455,7 +5475,9 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 	if run.dist >= run.next_biome_at:
 		run.by_mark = true                           # from now on the changes come with the distance marks
 		run.next_biome_at = maxf(2 * Z, (floorf(run.dist / Z) + 1) * Z) if run.mode != "endless" else (floorf(run.dist / Z) + 1) * Z
-		var at = run.cam + run.view_w + 400          # the new scenery starts ahead, off screen, and scrolls in
+		var at = run.cam + run.view_w + 400 + (TRANS_AHEAD if TRANS != "mosaic" else 0.0)   # the new scenery starts ahead, off screen, and scrolls in
+		if TRANS != "mosaic":
+			run.trans_calm = Vector2(at - TRANS_CALM - TRANS_CALM_BEFORE, at + TRANS_CALM)
 		if run.coop:
 			pass                                     # (for two, spawn_pattern changed it already, at a place on the road)
 		elif run.lvl("drunk") > 0:                   # Relique altérée: the next scenery only goes by, and this one comes back

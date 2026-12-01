@@ -111,6 +111,19 @@ Ses retours du 01/12 (dialogues en route, pygmées ; les transitions de décor :
 `bench.gd --tour82=dir` (les répliques en jeu), `--tour82=pyg` (les gardes, les deltaplanes, leur fuite), `--bare`
 (le décor seul, pour les maquettes) ; `tests/dir_082.gd`.
 
+- **Films** (« ça a l'air éclaté » : il veut voir en mouvement) : le Movie Maker de Godot, à cadence fixe, puis
+  un WebP animé (lisible sur téléphone et dans la Dev-library). Exemple :
+  `Godot --path . --write-movie <dossier>/f.png --fixed-fps 30 -- --bac --test --bare --god --mode=endless
+  --biome=0 --switch=1 --trans=borne --seconds=12`. `--switch=<s>` : le décor suivant à cette seconde ;
+  `--tour82=fuite` : les pygmées qui fuient l'oiseau. Sous un banc, plus de pause quand la fenêtre perd le focus.
+- **Transitions de décor, 3 prototypes** (`Game.TRANS` : « mosaic » par défaut, le jeu ne change pas tant qu'il
+  n'a pas choisi ; `render.gd` : `split`, `_trans_back`, `_trans_floor`) : « borne » (la grande cascade de la
+  forêt où les décors se rejoignent, son écume sur la jonction des sols), « brume » (une colonne de brume et une
+  nappe sur le chemin), « passage » (une avancée de roche, le noir dessous, le sol à demi visible, une lueur
+  autour de Pépito). Le point de rencontre est posé `TRANS_AHEAD` plus loin, et seulement des pièces autour
+  (`run.trans_calm`, le donjon en deux compris). Images provisoires de la brume et du passage :
+  `tools/make_trans_proto.py` (aucune génération PixelLab).
+
 - **Dialogues en route (DIR)** : `Game.dir_say` (une situation : ses répliques en file ; `cut`, `after` ; délai
   `DIR_COOLDOWN`, « debut », « vorace », « saute-stop » une fois), `Game.dir_update` (dans `update` : la réplique
   montrée, la suivante après `DIR_GAP`, le début hors du temple, les nids passés `dir_marks`, le gag « SAUTE !!! »

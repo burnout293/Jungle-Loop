@@ -963,6 +963,125 @@ func mosaic(c: CanvasItem, edge: float) -> void:
 	for p in lit:
 		rect(c, p.x, p.y, TILE, TILE, Color(210 / 255.0, 1, 250 / 255.0, 0.8))
 
+# ---------- (0.83) from one scenery to the next ----------
+# His wish of 01/12: no more tiles turning (the mosaic above). Three ways, filmed for him to pick one (bench
+# --trans=; the pictures are placeholders drawn by tools/make_trans_proto.py, but the waterfall):
+#   « borne »: the forest's great waterfall stands where they meet; the far sceneries meet behind its rock,
+#     its foam over the floors' meeting;
+#   « brume »: a bank of mist stands there, a low one lies on the path;
+#   « passage »: a mountain the path goes through; the sceneries meet in the dark way, his own light around
+#     him, the floor still seen (half as dark).
+const BORNE_SEAM := 188.0          # the waterfall's column where they meet (rock from its 40th row down)
+const BORNE_LIGHT := 0.5           # its full colours over the veiled one, this much
+const FOAM_X0 := 84.0              # its foam (the last FOAM_H rows, FOAM_X0 to FOAM_X0 + FOAM_W) again over the floor
+const FOAM_W := 176.0
+const FOAM_H := 30.0
+const FOG_FRAMES := 12
+const FOG_FPS := 8.0
+const FOG_TINT := Color(0.62, 0.70, 0.72)
+const MOUNT_TINT := Color(0.66, 0.70, 0.76)   # (veiled a little, as the waterfall: behind the action)
+const MOUNT_FLOOR := 330.0         # trans-mountain.png (tools/make_trans_proto.py): its floor line's row, the way
+const MOUTH_IN := 92.0             # through it from this column to MOUTH_OUT
+const MOUTH_OUT := 508.0
+const PASS_RAMP := 84.0            # the dark deepening from a mouth, in PASS_STEPS steps
+const PASS_STEPS := 7
+const PASS_DEEP := 0.97
+const PASS_FLOOR := 0.6            # the floor in the dark: this much of it (he must see where he runs)
+const PASS_DARK := Color("#07040c")
+
+## A change on screen (not the mosaic), `half` its reach either side of where they meet.
+func _trans_on(edge: float, half: float) -> bool:
+	return Game.TRANS != "mosaic" and run.prev_biome != run.biome and edge + half > -CULL and edge - half < view_w + CULL
+
+## The two far sceneries side by side, each with its sky: the old one left of `edge`, the new one right of it.
+func split(c: CanvasItem, edge: float) -> void:
+	var A: Dictionary = Art.scene[run.prev_biome]
+	var B: Dictionary = Art.scene[run.biome]
+	if run.prev_biome == run.biome or edge <= 0:
+		paint(c, B, Rect2(0, -8, view_w, VH + 16), true)
+	elif edge >= view_w:
+		paint(c, A, Rect2(0, -8, view_w, VH + 16), true)
+	else:
+		paint(c, A, Rect2(0, -8, edge, VH + 16), true)
+		paint(c, B, Rect2(edge, -8, view_w - edge, VH + 16), true)
+
+func _borne_foot(edge: float) -> float:
+	return minf(floor_px(edge), GN) + FALLS_SINK
+
+## Behind the hills: the landmark, or the bank of mist.
+func _trans_back(c: CanvasItem, edge: float) -> void:
+	match Game.TRANS:
+		"borne":
+			var tc: Texture2D = Art.tex.get("forest-falls")
+			var tw: Texture2D = Art.tex.get("forest-falls-wing")
+			if tc == null or tw == null or not _trans_on(edge, 700):
+				return
+			var cw = tc.get_width() / float(FALLS_FRAMES)
+			var ww = tw.get_width() / float(FALLS_FRAMES)
+			var x0 = snap(edge - BORNE_SEAM)
+			var foot = _borne_foot(edge)
+			var fc = floori(t * 7.0) % FALLS_FRAMES
+			var fw = floori(t * 3.0) % FALLS_FRAMES
+			for layer in [["-dim", 1.0], ["", BORNE_LIGHT]]:
+				var mod = Color(1, 1, 1, layer[1])
+				var c_: Texture2D = Art.tex.get("forest-falls" + layer[0])
+				var w_: Texture2D = Art.tex.get("forest-falls-wing" + layer[0])
+				region(c, w_, ww * fw, 0, ww, w_.get_height(), x0 - ww + FALLS_OVERLAP, foot - w_.get_height(), ww, w_.get_height(), mod)
+				region(c, c_, cw * fc, 0, cw, c_.get_height(), x0, foot - c_.get_height(), cw, c_.get_height(), mod)
+		"brume":
+			var fog: Texture2D = Art.tex.get("trans-fog")
+			if fog == null or not _trans_on(edge, 300):
+				return
+			var w = fog.get_width() / float(FOG_FRAMES)
+			var fr = floori(t * FOG_FPS) % FOG_FRAMES
+			var foot = minf(floor_px(edge), GN) + 14
+			region(c, fog, w * fr, 0, w, fog.get_height(), snap(edge - w / 2), foot - fog.get_height(), w, fog.get_height(), FOG_TINT)
+
+## Over the floors' meeting (behind the dangers and him): the waterfall's foam, the low mist, or the dark way.
+func _trans_floor(c: CanvasItem, edge: float) -> void:
+	match Game.TRANS:
+		"borne":
+			var tc: Texture2D = Art.tex.get("forest-falls")
+			if tc == null or not _trans_on(edge, 700):
+				return
+			var cw = tc.get_width() / float(FALLS_FRAMES)
+			var fc = floori(t * 7.0) % FALLS_FRAMES
+			var x0 = snap(edge - BORNE_SEAM)
+			var foot = _borne_foot(edge)
+			var h = float(tc.get_height())
+			region(c, tc, cw * fc + FOAM_X0, h - FOAM_H, FOAM_W, FOAM_H, x0 + FOAM_X0, foot - FOAM_H + 12, FOAM_W, FOAM_H, Color(1, 1, 1, 0.95))
+		"brume":
+			var low: Texture2D = Art.tex.get("trans-fog-low")
+			if low == null or not _trans_on(edge, 300):
+				return
+			var w = low.get_width() / float(FOG_FRAMES)
+			var fr = (floori(t * FOG_FPS) + 5) % FOG_FRAMES
+			region(c, low, w * fr, 0, w, low.get_height(), snap(edge - w / 2), minf(floor_px(edge), GN) + 10 - low.get_height(), w, low.get_height(), FOG_TINT)
+		"passage":
+			var mt: Texture2D = Art.tex.get("trans-mountain")
+			if mt == null or not _trans_on(edge, mt.get_width() / 2.0 + 60):
+				return
+			var left = snap(edge - mt.get_width() / 2.0)
+			var x_in = left + MOUTH_IN
+			var x_out = left + MOUTH_OUT
+			var step = PASS_RAMP / PASS_STEPS
+			var x = x_in
+			while x < x_out:                         # the dark over the way, in steps from each mouth
+				var into = minf(x - x_in, x_out - x - step)
+				var col = PASS_DARK
+				col.a = PASS_DEEP * minf(1.0, (floorf(into / step) + 1) / PASS_STEPS)
+				var fy = floor_px(x + step / 2)
+				rect(c, x, -8, step, fy + 8, col)
+				col.a *= PASS_FLOOR
+				rect(c, x, fy, step, VH + 8 - fy, col)
+				x += step
+			var hx = n(run.sx)                       # his own light, where it is dark
+			var k_ = clampf(minf(hx - x_in, x_out - hx) / PASS_RAMP, 0.0, 1.0)
+			if k_ > 0:
+				glow(c, hx, n(run.p.y) - 16, 62, Color(1, 0.82, 0.5, 0.18 * k_))
+				glow(c, hx, n(run.p.y) - 16, 32, Color(1, 0.86, 0.6, 0.14 * k_))
+			blit(c, mt, left, minf(floor_px(edge), GN) - MOUNT_FLOOR, false, MOUNT_TINT)
+
 ## Relique altérée: where on screen the strip of the scenery that only goes by is (empty if none).
 func strip_clip() -> Rect2:
 	if run == null or run.strip_biome < 0:
@@ -2695,13 +2814,17 @@ func _draw_back(c: CanvasItem) -> void:
 	rect(c, 0, -8, view_w, VH + 16, now["sky"])
 	if run.skyfall != null and float(run.skyfall.get("dy", 0.0)) > 0:
 		_draw_skyfall_above(c)                       # (0.73) what he falls past, above the forest
-	mosaic(c, edge)
+	if Game.TRANS == "mosaic":
+		mosaic(c, edge)
+	else:
+		split(c, edge)                               # (0.83) side by side, what stands there hides where they meet
 	var ghost = strip_clip()                         # Relique altérée: the scenery that only goes by
 	if ghost.has_area():
 		ghost_mosaic(c, ghost)
 	Ambient.draw_sky(c, t, view_w)
 
 	draw_falls(c)                                    # (0.76) the forest's great waterfall, behind the hills
+	_trans_back(c, edge)                             # (0.83) the landmark, or the mist, where the sceneries meet
 	draw_hills(c)                                    # dark hills behind the path
 	_draw_sky_far(c)                                 # (0.70) the heights: pinnacles and pieces of scenery far off
 	if run.eagle != null or eagle_dark > 0.01:       # (0.60) the eagle: its sky, then itself
@@ -2771,6 +2894,7 @@ func _draw_back(c: CanvasItem) -> void:
 			blit(c, cliff, ex - CLIFF_FACE, n(Game.GROUND - Game.CLIFF_H) - CLIFF_TOP_ROW)
 	Ambient.draw_life(c, cam, t, view_w, floor_px)
 	draw_dirt(c)
+	_trans_floor(c, edge)                            # (0.83) over the floors' meeting: foam, mist, or the dark way
 
 	if in_temple:                                    # the porch, on the floor
 		var boulders: Texture2D = Art.tex.get("temple-mid")
