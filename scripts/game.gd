@@ -1518,7 +1518,8 @@ static func next_biome(run: Run, b: int) -> int:
 	return nb
 
 # (0.83) How one scenery gives way to the next (render.gd draws it): « mosaic » (tiles turning, until he picks
-# one), « borne » (a landmark where they meet), « brume » (a bank of mist), « passage » (a dark way under rock).
+# one), « borne » (a landmark where they meet), « brume » (a bank of mist), « passage » (a dark way under rock),
+# « porte » (into the dungeon through its gate, into the city through its toll gate, into the forest « borne »).
 # Any but the mosaic needs the meeting point further ahead: what stands around it must come in from off screen.
 static var TRANS := "mosaic"
 const TRANS_AHEAD := 1000.0
@@ -2588,7 +2589,7 @@ static func spawn_pattern(run: Run) -> void:
 		if cliff:
 			lay_cliff(run, x)
 			return
-	if split_at(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until and not (x >= run.trans_calm.x and x < run.trans_calm.y))):   # (for two: the road alone decides)
+	if split_at(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until and not (x + SPLIT_CYCLE * PPM > run.trans_calm.x and x < run.trans_calm.y))):   # (for two: the road alone decides; 0.83: no stretch running into where two sceneries meet)
 		lay_split(run, x)                            # (0.67) the dungeon in two
 		scatter(run, laid)
 		return
@@ -5476,7 +5477,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		run.by_mark = true                           # from now on the changes come with the distance marks
 		run.next_biome_at = maxf(2 * Z, (floorf(run.dist / Z) + 1) * Z) if run.mode != "endless" else (floorf(run.dist / Z) + 1) * Z
 		var at = run.cam + run.view_w + 400 + (TRANS_AHEAD if TRANS != "mosaic" else 0.0)   # the new scenery starts ahead, off screen, and scrolls in
-		if TRANS != "mosaic":
+		if TRANS != "mosaic":                         # (past what is laid already: a stretch of the dungeon in two
+			at = maxf(at, run.next_x + TRANS_CALM + 200.0)   # ran on behind the city's gate)
 			run.trans_calm = Vector2(at - TRANS_CALM - TRANS_CALM_BEFORE, at + TRANS_CALM)
 		if run.coop:
 			pass                                     # (for two, spawn_pattern changed it already, at a place on the road)

@@ -123,6 +123,14 @@ Ses retours du 01/12 (dialogues en route, pygmées ; les transitions de décor :
   autour de Pépito). Le point de rencontre est posé `TRANS_AHEAD` plus loin, et seulement des pièces autour
   (`run.trans_calm`, le donjon en deux compris). Images provisoires de la brume et du passage :
   `tools/make_trans_proto.py` (aucune génération PixelLab).
+- **Ses retours** (bornes et brume gardées, passage refusé ; « jamais d'asset coupé net à l'écran ») : les deux
+  sols se rejoignent en ligne ondulée (`_floors_meet`, `draw_ground` sait couper en hauteur), sous l'écume de la
+  cascade (`trans-spray.png`) ou la brume basse, tramées sur tous leurs bords (`lying` dans
+  `make_trans_proto.py`). « porte » : le donjon par sa porte fortifiée, la ville par un péage high-tech
+  (PixelLab, 10 générations chacune ; `tools/fix_gate.py` refait la face des pierres que le détourage avait
+  ôtée et pose des pierres d'angle sur les côtés coupés ; `tools/sign_peage.py` écrit « PÉAGE ») : le fond de la
+  porte derrière Pépito et par-dessus les décors, son avant (`*-front.png`) devant lui ; le point de rencontre
+  dans un montant. Aucun tronçon du donjon en deux ne court jusqu'à une porte.
 
 - **Dialogues en route (DIR)** : `Game.dir_say` (une situation : ses répliques en file ; `cut`, `after` ; délai
   `DIR_COOLDOWN`, « debut », « vorace », « saute-stop » une fois), `Game.dir_update` (dans `update` : la réplique

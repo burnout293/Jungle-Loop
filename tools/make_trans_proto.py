@@ -6,6 +6,9 @@ picked, the one kept gets real pictures. (The « borne » needs none: it is the 
                       rises, looping); its middle opaque all the way up (where the sceneries meet), its sides
                       thinning out in a dither
   trans-fog-low.png   mist lying on the path (in front of the floor, behind him), 12 pictures (drifting, looping)
+  trans-spray.png     the waterfall's spray on the path where the floors meet (« borne »), 8 pictures
+                      (both lie on the floor line at FLOOR_ROW and thin out in a dither on every side: his rule
+                      of 01/12, never anything cut straight in sight)
   trans-mountain.png  a mountain the path goes through (« passage »): rock above the screen down to an arch over
                       the way, its two flanks; the way itself left empty (the game darkens it)
 
@@ -74,7 +77,7 @@ def fbm(w, h, cells, seed, wrap_x=False, wrap_y=False):
     return out / tot
 
 
-def mist_picture(dens):
+def mist_picture(dens, palette=MIST):
     """Density 0..1 -> pixels: thin parts dithered in the dark tones, thick parts solid and light."""
     h, w = dens.shape
     img = np.zeros((h, w, 4), np.uint8)
@@ -84,7 +87,7 @@ def mist_picture(dens):
         m = dens >= lo
         if cover < 1.0:                      # only some of its pixels: the dither
             m &= th < cover * np.clip((dens - lo) / 0.14, 0.3, 1.0)
-        img[m, :3] = rgb(MIST[tone])
+        img[m, :3] = rgb(palette[tone])
         img[m, 3] = 255
     return img
 
@@ -110,18 +113,37 @@ def fog_column(w=300, h=380, frames=12, seed=7):
     return np.concatenate(pics, axis=1)
 
 
-def fog_floor(w=560, h=64, frames=12, seed=11):
+FLOOR_ROW = 52        # trans-fog-low.png and trans-spray.png: the floor line's row (shared with render.gd)
+
+
+def lying(w, h, frames, seed, up, down, palette, drift, body=(0.40, 0.85), peak=1.0):
+    """Something lying on the path (mist, the waterfall's spray), thickest on the floor line (FLOOR_ROW),
+    thinning out in a dither upwards (`up` rows), downwards over the floor (`down` rows) and at both ends:
+    no straight edge anywhere. Drifts sideways, looping."""
     noise = fbm(w, h, [40, 20, 10], seed, wrap_x=True)
     xs = np.arange(w)
-    ends = np.clip(np.minimum(xs, w - 1 - xs) / 120.0, 0, 1)    # thinning out at both ends
-    ys = np.arange(h)
-    rise = np.clip((ys - 6) / (h - 14), 0, 1)                    # thicker near the floor
+    ends = np.clip(np.minimum(xs, w - 1 - xs) / (w * 0.22), 0, 1)
+    ys = np.arange(h).astype(float)
+    above = np.clip(1 - (FLOOR_ROW - ys) / up, 0, 1)
+    below = np.clip(1 - (ys - FLOOR_ROW) / down, 0, 1)
+    vert = np.where(ys <= FLOOR_ROW, above ** 1.2, below ** 0.9)
     pics = []
     for f in range(frames):
-        n = np.roll(noise, int(round(w * f / frames / 4)), axis=1)   # drifting (a quarter of its width a loop)
-        dens = (ends[None, :] ** 0.8) * (rise[:, None] ** 1.3) * (0.35 + 0.85 * n)
-        pics.append(mist_picture(np.clip(dens, 0, 1)))
+        n = np.roll(noise, int(round(w * f / frames * drift)), axis=1)
+        dens = (ends[None, :] ** 0.8) * vert[:, None] * (body[0] + body[1] * n)
+        pics.append(mist_picture(np.clip(dens, 0, peak), palette))
     return np.concatenate(pics, axis=1)
+
+
+def fog_floor(w=560, h=76, frames=12, seed=11):
+    return lying(w, h, frames, seed, up=48, down=22, palette=MIST, drift=0.25)
+
+
+SPRAY = ['#5d8fa8', '#8cc3d8', '#b9e3f0', '#d2eff9', '#f4feff']   # the waterfall's foam (forest-falls.png)
+
+
+def spray(w=240, h=76, frames=8, seed=23):      # (its width a multiple of the noise's cells: it loops without a seam)
+    return lying(w, h, frames, seed, up=34, down=20, palette=SPRAY, drift=0.5, body=(0.10, 1.05), peak=0.78)
 
 
 def stones(w, h, seed, cell=26):
@@ -211,5 +233,6 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     Image.fromarray(fog_column()).save(OUT / 'trans-fog.png')
     Image.fromarray(fog_floor()).save(OUT / 'trans-fog-low.png')
+    Image.fromarray(spray()).save(OUT / 'trans-spray.png')
     Image.fromarray(mountain()).save(OUT / 'trans-mountain.png')
     print('ok')

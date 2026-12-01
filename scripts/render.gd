@@ -973,9 +973,8 @@ func mosaic(c: CanvasItem, edge: float) -> void:
 #     him, the floor still seen (half as dark).
 const BORNE_SEAM := 188.0          # the waterfall's column where they meet (rock from its 40th row down)
 const BORNE_LIGHT := 0.5           # its full colours over the veiled one, this much
-const FOAM_X0 := 84.0              # its foam (the last FOAM_H rows, FOAM_X0 to FOAM_X0 + FOAM_W) again over the floor
-const FOAM_W := 176.0
-const FOAM_H := 30.0
+const SPRAY_FRAMES := 8            # trans-spray.png: its spray on the path where the floors meet
+const LYING_ROW := 52.0            # trans-spray.png, trans-fog-low.png: their floor line's row (make_trans_proto.py)
 const FOG_FRAMES := 12
 const FOG_FPS := 8.0
 const FOG_TINT := Color(0.62, 0.70, 0.72)
@@ -988,6 +987,49 @@ const PASS_STEPS := 7
 const PASS_DEEP := 0.97
 const PASS_FLOOR := 0.6            # the floor in the dark: this much of it (he must see where he runs)
 const PASS_DARK := Color("#07040c")
+
+# (0.83) « porte », his idea of 01/12: the dungeon entered through its gate, the city through a high-tech toll
+# gate (PixelLab, tools/fix_gate.py). Each stands whole from under the floor to above the screen, opaque where
+# the sceneries meet (`seam`: a column of its, in a side post); its back drawn behind him, its front (all but
+# the way through, trans-gate-*-front.png) in front: he goes in through it. `base`: its row on the floor line.
+const GATES := {
+	3: {"pic": "trans-gate-dungeon", "seam": 30.0, "base": 300.0},
+	2: {"pic": "trans-gate-city", "seam": 38.0, "base": 278.0},
+}
+
+## What stands where the two sceneries meet now: « borne », « brume », « passage », or a gate.
+func _trans_kind() -> String:
+	if Game.TRANS == "porte":
+		return "gate" if GATES.has(run.biome) else "borne"
+	return Game.TRANS
+
+## The gate's picture (« -front »: its front) and where it stands on the screen.
+func _gate_at(edge: float, front: bool) -> Array:
+	var G: Dictionary = GATES[run.biome]
+	var im: Texture2D = Art.tex.get(G["pic"] + ("-front" if front else ""))
+	if im == null:
+		return []
+	return [im, snap(edge - float(G["seam"])), minf(floor_px(edge), GN) + 6 - float(G["base"])]
+
+## Its back, over what stands behind the path there (mounds, props, chains: none inside its way through), under
+## the floor.
+func _trans_gate_back(c: CanvasItem, edge: float) -> void:
+	if _trans_kind() != "gate" or not GATES.has(run.biome) or not _trans_on(edge, 300):
+		return
+	var g = _gate_at(edge, false)
+	if not g.is_empty():
+		blit(c, g[0], g[1], g[2])
+
+## In front of him: the gate's front (he goes in through it).
+func _trans_front(c: CanvasItem) -> void:
+	if run == null or _trans_kind() != "gate" or not GATES.has(run.biome):
+		return
+	var edge = snap(run.biome_x / PIXEL - run.cam / PIXEL)
+	if not _trans_on(edge, 300):
+		return
+	var g = _gate_at(edge, true)
+	if not g.is_empty():
+		blit(c, g[0], g[1], g[2])
 
 ## A change on screen (not the mosaic), `half` its reach either side of where they meet.
 func _trans_on(edge: float, half: float) -> bool:
@@ -1005,12 +1047,31 @@ func split(c: CanvasItem, edge: float) -> void:
 		paint(c, A, Rect2(0, -8, edge, VH + 16), true)
 		paint(c, B, Rect2(edge, -8, view_w - edge, VH + 16), true)
 
+## (0.83) His rule of 01/12: never anything cut straight in sight. The two floors meet along a ragged line, as
+## stones fitted into each other (SEAM_W either side, row by row), under the spray or the mist.
+const SEAM_W := 26.0
+const SEAM_ROW := 2.0
+
+func _floors_meet(c: CanvasItem, A: Dictionary, B: Dictionary, edge: float, bottom: float) -> void:
+	draw_ground(c, A, 0, edge - SEAM_W, bottom)
+	draw_ground(c, B, edge + SEAM_W, view_w, bottom)
+	var seed = floori(run.biome_x / 100.0)
+	var y = minf(floor_px(edge), GN) - 40
+	var row = 0
+	while y < VH + 8:
+		var k = 0.6 * sin(row * 0.31 + seed) + 0.25 * sin(row * 0.87 + seed * 1.7) + 0.15 * (h01(floori(row / 3.0), seed) - 0.5)
+		var jx = snap(edge + k * SEAM_W)
+		draw_ground(c, A, edge - SEAM_W, jx, bottom, y, y + SEAM_ROW)
+		draw_ground(c, B, jx, edge + SEAM_W, bottom, y, y + SEAM_ROW)
+		y += SEAM_ROW
+		row += 1
+
 func _borne_foot(edge: float) -> float:
 	return minf(floor_px(edge), GN) + FALLS_SINK
 
 ## Behind the hills: the landmark, or the bank of mist.
 func _trans_back(c: CanvasItem, edge: float) -> void:
-	match Game.TRANS:
+	match _trans_kind():
 		"borne":
 			var tc: Texture2D = Art.tex.get("forest-falls")
 			var tw: Texture2D = Art.tex.get("forest-falls-wing")
@@ -1039,24 +1100,21 @@ func _trans_back(c: CanvasItem, edge: float) -> void:
 
 ## Over the floors' meeting (behind the dangers and him): the waterfall's foam, the low mist, or the dark way.
 func _trans_floor(c: CanvasItem, edge: float) -> void:
-	match Game.TRANS:
-		"borne":
-			var tc: Texture2D = Art.tex.get("forest-falls")
-			if tc == null or not _trans_on(edge, 700):
+	match _trans_kind():
+		"borne":                                     # the waterfall's spray over the floors' meeting
+			var sp: Texture2D = Art.tex.get("trans-spray")
+			if sp == null or not _trans_on(edge, 700):
 				return
-			var cw = tc.get_width() / float(FALLS_FRAMES)
-			var fc = floori(t * 7.0) % FALLS_FRAMES
-			var x0 = snap(edge - BORNE_SEAM)
-			var foot = _borne_foot(edge)
-			var h = float(tc.get_height())
-			region(c, tc, cw * fc + FOAM_X0, h - FOAM_H, FOAM_W, FOAM_H, x0 + FOAM_X0, foot - FOAM_H + 12, FOAM_W, FOAM_H, Color(1, 1, 1, 0.95))
+			var w = sp.get_width() / float(SPRAY_FRAMES)
+			var fr = floori(t * 10.0) % SPRAY_FRAMES
+			region(c, sp, w * fr, 0, w, sp.get_height(), snap(edge - w / 2), floor_px(edge) - LYING_ROW, w, sp.get_height())
 		"brume":
 			var low: Texture2D = Art.tex.get("trans-fog-low")
 			if low == null or not _trans_on(edge, 300):
 				return
 			var w = low.get_width() / float(FOG_FRAMES)
 			var fr = (floori(t * FOG_FPS) + 5) % FOG_FRAMES
-			region(c, low, w * fr, 0, w, low.get_height(), snap(edge - w / 2), minf(floor_px(edge), GN) + 10 - low.get_height(), w, low.get_height(), FOG_TINT)
+			region(c, low, w * fr, 0, w, low.get_height(), snap(edge - w / 2), floor_px(edge) - LYING_ROW, w, low.get_height(), FOG_TINT)
 		"passage":
 			var mt: Texture2D = Art.tex.get("trans-mountain")
 			if mt == null or not _trans_on(edge, mt.get_width() / 2.0 + 60):
@@ -1620,12 +1678,12 @@ func draw_blast(c: CanvasItem, x: float) -> void:
 
 ## The floor follows the path's relief: every column of every piece sits at the height floor_at gives,
 ## with plain earth underneath down to the bottom of the picture. Only x0..x1 is drawn.
-func draw_ground(c: CanvasItem, G: Dictionary, x0: float, x1: float, bottom: float) -> void:
+func draw_ground(c: CanvasItem, G: Dictionary, x0: float, x1: float, bottom: float, y0: float = -400.0, y1: float = 800.0) -> void:
 	var L: float = G["len"]
 	if L <= 0 or x1 <= x0:
 		return
 	var cam = run.cam / PIXEL
-	var clip = Rect2(x0, -400, x1 - x0, 1200)
+	var clip = Rect2(x0, y0, x1 - x0, y1 - y0)       # (0.83: and between two heights, for the floors' ragged meeting)
 	var top: float = G["top"]
 	var soil: Color = G["soil"]
 	var base = -fposmod(cam, L)
@@ -2859,11 +2917,15 @@ func _draw_back(c: CanvasItem) -> void:
 		blit(c, temple, templeX, GN - TEMPLE_FLOOR)
 	if not run.signs.is_empty():                     # (0.73) behind the floor: their post comes out of the ground
 		_draw_signs(c)
+	_trans_gate_back(c, edge)                        # (0.83) a gate's back, over the props, under the floor
 	var cut = clampf(edge, 0, view_w)               # the floor changes exactly where the new place begins
 	var changing = run.prev_biome != run.biome
-	if changing:
-		draw_ground(c, Art.scene[run.prev_biome]["ground"], 0, cut, VH + 8 + lift)
-	draw_ground(c, now["ground"], cut if changing else 0.0, view_w, VH + 8 + lift)
+	if changing and Game.TRANS != "mosaic" and edge > -SEAM_W and edge < view_w + SEAM_W:
+		_floors_meet(c, Art.scene[run.prev_biome]["ground"], now["ground"], edge, VH + 8 + lift)
+	else:
+		if changing:
+			draw_ground(c, Art.scene[run.prev_biome]["ground"], 0, cut, VH + 8 + lift)
+		draw_ground(c, now["ground"], cut if changing else 0.0, view_w, VH + 8 + lift)
 	if lift > 0:                                     # (0.68) the earth shown under the lifted floor, sinking into the dark
 		var k = lift / HOME_LIFT
 		for band in 4:
@@ -3489,6 +3551,7 @@ func _draw_front(c: CanvasItem) -> void:
 		rect(c, -view_w, n(Game.GROUND), view_w * 3, 1, Color("#2b3b2f"))
 		return
 	plant_mound(c)
+	_trans_front(c)                                  # (0.83) the gate's front: he goes in through it
 	var cam = run.cam / PIXEL
 	var mist: Texture2D = Art.tex.get("heights-mist")
 	if mist != null and (run.biome == Game.SKY or run.prev_biome == Game.SKY):   # (0.53) the heights' mist, in front:
