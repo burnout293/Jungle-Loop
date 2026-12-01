@@ -5,6 +5,8 @@
   dev/index.html         the dev library: every proposal, mock-up and picture of the game, by folder
   site.css               their look (retours.html, the feedback form, shares it)
 Run from the game's folder:   python tools/build_site.py
+                              python tools/build_site.py --dev   (0.81) the dev library only: the pictures of
+                              work not yet published, the portal and the changelog left as the game online is
 The dev library copies: ../Archives/Jungle-Loop/propositions/*, ../Archives/Jungle-Loop/boss2, the game's own
 pictures (assets/img, top level). Never a password file, a .psd or a text file of the archive."""
 import html
@@ -139,8 +141,11 @@ def dev_files():
                     out.append((f, ver, folder + '-' + f.relative_to(ARCH / folder).as_posix().replace('/', '-')))
     return [((f, name), ver) for f, ver, name in out]
 
-def build():
+def build(dev_only=False):
     (SITE / 'site.css').write_text(CSS, encoding='utf-8')
+    if dev_only:
+        build_dev()
+        return
     # the portal
     body = f'''<h1>Jungle Loop</h1>
 <p class="sub">Une course infinie en pixel art : Pépito a volé la relique du temple, et toute la jungle lui court après.</p>
@@ -172,7 +177,11 @@ def build():
         items = ''.join(f'<li>{html.escape(l)}</li>' for l in lines)
         body += f'<div class="ver"><h3>{html.escape(head[1:-1])}</h3><ul class="notes">{items}</ul></div>'
     (SITE / 'feuille-de-route.html').write_text(page('feuille-de-route.html', 'feuille de route', body), encoding='utf-8')
-    # the dev library (0.79, his demand: every picture made, tests too, sorted by version number only)
+    build_dev()
+
+
+def build_dev():
+    """The dev library (0.79, his demand: every picture made, tests too, sorted by version number only)."""
     dev = SITE / 'dev'
     for old in ['animations', 'assets', 'boss2', 'maquettes', 'propositions']:      # (the old galleries by folder)
         if (dev / old).is_dir():
@@ -198,4 +207,5 @@ def build():
 
 
 if __name__ == '__main__':
-    build()
+    import sys
+    build(dev_only='--dev' in sys.argv)
