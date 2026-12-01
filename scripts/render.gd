@@ -93,7 +93,6 @@ class Clip extends Node2D:
 		draw_rect(rect, Color.WHITE)
 
 const STORM_FPS := 8.0                   # (0.81) the Oiseau Tempête's flap: 8 pictures a second (one flap a second)
-const STORM_RUSH := 0.6                  # (0.81) its size while it rushes along a line
 var eagle_k := 1.0                     # (0.80) the boss of level 2 drawn this much bigger (a try: bench --storm=)
 var run: Game.Run = null
 var view_w := 569.0
@@ -2226,18 +2225,41 @@ func _draw_eagle(c: CanvasItem) -> void:
 	if e.phase == "crash":
 		rot = e.t * 6.0
 	var flash = Color(2, 2, 2) if (e.phase == "wings" and e.step == "slam") or (e.phase == "strike" and floori(e.t * 20) % 2 == 0) else Color.WHITE
-	var storm: Texture2D = Art.tex.get("storm-fly")
-	if storm != null and eagle_k == 1.0:             # (0.81) the Oiseau Tempête (tools/make_storm_bird.py): its flight
-		var fh = float(storm.get_height())           # in every pose for now (one flap, its bolts crackling, STORM_FPS),
-		var fr = floori(t * STORM_FPS) % roundi(storm.get_width() / fh)   # 240 art pixels; smaller as it rushes
-		var k = STORM_RUSH if e.phase == "rush" else 1.0                  # along a line (all of it would cover the
-		if e.phase in ["strike", "crash"]:                                # three), greyed once struck
-			fr = 0
-			if flash == Color.WHITE:
-				flash = Color(0.55, 0.55, 0.62)
-		elif e.phase != "rush":                      # its wings kept on the screen (hovering high, in the storm)
-			ey = maxf(ey, fh / 2 * k - 14)
-		c.draw_set_transform_matrix(Transform2D(rot, Vector2(snap(ex), snap(ey))).scaled_local(Vector2(k, k)))
+	if Art.tex.has("storm-fly") and eagle_k == 1.0:  # (0.81) the Oiseau Tempête (tools/make_storm_bird.py)
+		var move = "fly"                             # its flight: one flap a second, its bolts crackling
+		var fr = floori(t * STORM_FPS)
+		match e.phase:
+			"rush":
+				if e.step == "go":                   # it folds its wings and charges along its line (160 pixels)
+					move = "charge"
+					fr = floori(e.st * 14.0)
+					if fr > 8:
+						fr = 7 + fr % 2
+			"wings":
+				if e.step == "raise":                # its wings up, the bolts gathering, then slammed down
+					move = "wings"
+					fr = 1 + mini(6, floori(e.st / Game.EAGLE_RAISE * 7.0))
+				elif e.step == "slam":
+					move = "wings"
+					fr = 8
+			"storm":                                 # a cry each time it roars (every 2.6 s), its flight between
+				var u = fmod(e.t, 2.6)
+				if u < 1.0:
+					move = "roar"
+					fr = floori(u * 8.0)
+			"strike":                                # struck: a jolt, then limp
+				move = "struck"
+				fr = mini(8, floori(e.t / 0.7 * 9.0))
+			"crash":
+				move = "struck"
+				fr = 8
+				flash = Color(0.7, 0.7, 0.76)
+		var storm: Texture2D = Art.tex.get("storm-" + move)
+		var fh = float(storm.get_height())
+		fr = fr % roundi(storm.get_width() / fh)
+		if e.phase not in ["rush", "crash"]:         # its wings kept on the screen (hovering high, in the storm)
+			ey = maxf(ey, fh / 2 - 14)
+		c.draw_set_transform_matrix(Transform2D(rot, Vector2(snap(ex), snap(ey))))
 		c.draw_texture_rect_region(storm, Rect2(-fh / 2, -fh / 2, fh, fh), Rect2(fr * fh, 0, fh, fh), flash)
 		c.draw_set_transform_matrix(Transform2D.IDENTITY)
 		return

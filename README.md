@@ -120,10 +120,12 @@ Ses retours du 01/12 (recherche en jouant, boss du niveau 2, lignes du niveau 2,
   touche la Sphère au sol (630 et la brume 648), la ligne 5 touche Pépito collé au plafond, les lignes 2 et 4 non.
 - **Tombe** : `assets/img/fall-tomb.png` (PixelLab, n° 14 de `assets/src/tombe-080/planche.png`), enfoncée de 3 px.
 - **Oiseau Tempête** : B4 choisi (01/12), « environ 1,5x plus grand » : redessiné à 240 px par PixelLab
-  (`image_to_pixelart` fidèle, 1 génération) plutôt qu'agrandi, puis animé (`animate_image`, 8 images, 8 générations).
-  `tools/make_storm_bird.py` → `assets/img/storm-fly.png`. `render._draw_eagle` : cette animation pour tous ses gestes
-  (`STORM_FPS` 8), `STORM_RUSH` 0.6 quand il fonce (240 px couvriraient les trois lignes), grisé une fois foudroyé,
-  ailes gardées dans l'écran. Les autres gestes (charge, ailes levées, rugissement, foudroyé) restent à faire.
+  (`image_to_pixelart` fidèle, 1 génération) plutôt qu'agrandi, puis ses gestes animés (`animate_image`, 8 images
+  chacun : vol 8 générations, charge à 160 px 4, ailes 8, cri 8, foudroyé 8). `tools/make_storm_bird.py` →
+  `assets/img/storm-{fly,charge,wings,roar,struck}.png`. `render._draw_eagle` : vol (`STORM_FPS` 8) ; charge (« go »,
+  à 160 px : à 240 il couvrirait les trois lignes) ; ailes levées (f1-f7 sur `EAGLE_RAISE`) puis rabattues (f8) ;
+  cri pendant la première seconde de chaque cycle de 2,6 s de la tempête ; foudroyé (0,7 s) puis sa dernière image
+  pendant la chute ; ailes gardées dans l'écran.
 
 ## 0.80.0
 
