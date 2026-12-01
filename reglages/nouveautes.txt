@@ -1,6 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Affrontement : plus de « Lancer » : quand tout le monde est prêt, la course part 5 secondes plus tard.
-Affrontement : « Rechercher des joueurs » fait venir d'autres joueurs dans ton groupe.
-Accueil : sous chaque mode, ton record ou ton palier du jour ; bouton Jouer redessiné.
+Joue pendant que ton groupe cherche des joueurs : une petite note en haut te tient au courant.
+Quand tout le monde est prêt, ta partie en cours laisse place à l'Affrontement (« Annuler » pour rester).
+Les nuées du niveau 2 : 5 lignes, de ton sol jusqu'au plafond.
+Nouvelle pierre tombale.

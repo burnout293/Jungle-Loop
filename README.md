@@ -105,6 +105,22 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.81.0
+
+Ses retours du 01/12 (recherche en jouant, boss du niveau 2, lignes du niveau 2, tombe). Rien de publié.
+`bench.gd --tour80=run` (la note en haut pendant une partie, Annuler, la course qui part : partie non enregistrée),
+`--tour60 --storm=<image>` (une proposition d'Oiseau Tempête dans chaque pose, à 160 px), `--tour74=fall` (la tombe).
+
+- **Recherche en jouant** : `_race_countdown` tourne aussi pendant une partie à soi ; `_race_hud` (dans `_process`) :
+  `hud-race` en haut (recherche, joueur trouvé 3 s, ils t'attendent, départ dans N s + `btn-race-cancel`, aussi pour un
+  second doigt via `_hud_button_at`) et « RECHERCHE... » dans `menu-group-seek`. `_race_cancel_ready` : plus prêt.
+  `_drop_run` au message « start » : `run.banked` (bank() n'enregistre rien), puis `go("race")`.
+- **Nuées** (`game.gd`) : plus de 6e ligne (`FM_TOP` retiré) ; quand il peut voler (`fm_wide` : tier 2 ou les hauteurs),
+  `fm_y(k, true)` va de `FM_WIDE_LOW` (600) à `FM_WIDE_HIGH` (95) ; `Swarm.wide`. `tests/lily_074.gd` : la ligne 1
+  touche la Sphère au sol (630 et la brume 648), la ligne 5 touche Pépito collé au plafond, les lignes 2 et 4 non.
+- **Tombe** : `assets/img/fall-tomb.png` (PixelLab, n° 14 de `assets/src/tombe-080/planche.png`), enfoncée de 3 px.
+- **Oiseau Tempête** (en attente de son choix) : 8 propositions `assets/src/boss2-tempete/`, `render.eagle_k`.
+
 ## 0.80.0
 
 Ses retours du 01/12 (accueil, Affrontement). `bench.gd --tour80=home` (lignes des modes, Jouer en pierre, la salle :

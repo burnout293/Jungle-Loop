@@ -92,6 +92,7 @@ class Clip extends Node2D:
 	func _draw() -> void:
 		draw_rect(rect, Color.WHITE)
 
+var eagle_k := 1.0                     # (0.80) the boss of level 2 drawn this much bigger (a try: bench --storm=)
 var run: Game.Run = null
 var view_w := 569.0
 var t := 0.0
@@ -2048,8 +2049,8 @@ func _fall_fx(c: CanvasItem) -> void:
 	var th = float(tex.get_height())
 	match str(fx["pic"]):
 		"fall-tomb":                                 # out of the ground, behind him to the right
-			var shown = snap(th * k)
-			c.draw_texture_rect_region(tex, Rect2(snap(ox + 8), gy - shown, tw, shown), Rect2(0, 0, tw, shown))
+			var shown = snap(th * k)                 # (0.80: PixelLab's, its foot sunk 3 pixels into the grass)
+			c.draw_texture_rect_region(tex, Rect2(snap(ox + 8), gy - shown + 3, tw, shown), Rect2(0, 0, tw, shown))
 		"fall-flower":                               # it grows on the mound, a little sway
 			if k > 0:
 				var sc = Vector2(0.3 + 0.7 * k, k)
@@ -2226,6 +2227,7 @@ func _draw_eagle(c: CanvasItem) -> void:
 	if e.phase == "crash":
 		rot = e.t * 6.0
 	var flash = Color(2, 2, 2) if (e.phase == "wings" and e.step == "slam") or (e.phase == "strike" and floori(e.t * 20) % 2 == 0) else Color.WHITE
+	sc *= eagle_k                                    # (0.80) the Oiseau Tempête tried out bigger (bench --storm=)
 	c.draw_set_transform_matrix(Transform2D(rot, Vector2(snap(ex), snap(ey))).scaled_local(Vector2(sc, sc)))
 	c.draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height() / 2.0), flash)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -3392,10 +3394,10 @@ func _draw_swarm(c: CanvasItem) -> void:
 	for k in f.act.size():
 		if not f.act[k] or cx < -CULL:
 			continue
-		var cy = n(Game.fm_y(k))                     # (0.74: the top lane, under the ceiling, when he can fly)
+		var cy = n(Game.fm_y(k, f.wide))             # (0.80: spread up to the ceiling when he can fly)
 		var band = (step - 6) * Game.FM_THICK        # thinner than a lane (Game.FM_THICK), in its middle
 		var top = cy - band / 2 - 3
-		var mine = threat and absf(Game.fm_y(k) - (run.p.y - Game.HERO_H / 2)) < Game.FM_STEP * 0.75
+		var mine = threat and absf(Game.fm_y(k, f.wide) - (run.p.y - Game.HERO_H / 2)) < Game.FM_STEP * 0.75
 		if aiming and f.t > 0.3 and not f.ghost:     # a band that fades in from the left, runs under them, and fades out behind
 			var end = cx + 40
 			var a = (0.12 + 0.1 * pulse) * (2.2 if mine else 1.0)   # (0.74) his own lane: twice as bright

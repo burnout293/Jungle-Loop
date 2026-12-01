@@ -681,23 +681,36 @@ const FM_RUSH := 1150.0
 const FM_LANES := 5
 const FM_STEP := 110.0
 # (0.74) Up high with the Vol he was out of every lane (the top one's middle 135 units down, the ceiling at 24):
-# camping under the ceiling dodged every swarm. When he can fly, a sixth lane, FM_TOP, right under the ceiling.
-const FM_TOP := CEIL + HERO_H / 2 + 6
+# camping under the ceiling dodged every swarm; a sixth lane came, right under the ceiling.
+# (0.80, his wish of 01/12) No sixth lane: when he can fly (the Vol, or the heights) the five are spread a little
+# wider, from FM_WIDE_LOW to FM_WIDE_HIGH (their middles). The lowest always strikes him on the floor, curled up
+# in the Sphère too (its band, 18 units each way of its middle once its edges are forgiven, meets the Sphère's
+# box: 586 to 628, 604 to 646 on the heights' mist); the highest always strikes him flying with his head against
+# the ceiling (his box 30 to 114).
+const FM_WIDE_LOW := 600.0
+const FM_WIDE_HIGH := 95.0
 
-## (0.74) The middle of a swarm's lane k (FM_LANES on the floor's side, then the top one when he can fly).
-static func fm_y(k: int) -> float:
-	return GROUND - (k + 0.5) * FM_STEP if k < FM_LANES else FM_TOP
+## (0.74) The middle of a swarm's lane k; (0.80) `wide`: when he can fly, the five up to the ceiling.
+static func fm_y(k: int, wide: bool = false) -> float:
+	if wide:
+		return FM_WIDE_LOW - k * (FM_WIDE_LOW - FM_WIDE_HIGH) / (FM_LANES - 1)
+	return GROUND - (k + 0.5) * FM_STEP
 
-## (0.74) How many lanes a swarm has here: the top one too when he can fly (the Vol, or the heights).
-static func fm_lanes(run: Run) -> int:
-	return FM_LANES + (1 if tier_of(run) == 2 or run.sky else 0)
+## (0.80) He can fly here (the Vol, or the heights): the swarm's lanes go up to the ceiling.
+static func fm_wide(run: Run) -> bool:
+	return tier_of(run) == 2 or run.sky
+
+## How many lanes a swarm has: five (0.74 to 0.79: a sixth one under the ceiling when he could fly).
+static func fm_lanes(_run: Run) -> int:
+	return FM_LANES
 
 ## (0.74) The lane his body is in (the nearest middle).
 static func fm_lane_of(run: Run, n: int) -> int:
 	var mid = run.p.y - HERO_H / 2
+	var wide = fm_wide(run)
 	var best = 0
 	for k in n:
-		if absf(fm_y(k) - mid) < absf(fm_y(best) - mid):
+		if absf(fm_y(k, wide) - mid) < absf(fm_y(best, wide) - mid):
 			best = k
 	return best
 
@@ -714,7 +727,7 @@ static func fm_threat(run: Run) -> bool:
 	var bot = run.p.y - 2
 	var half = (LASER_H if f.biome == 2 else FM_H * FM_THICK) / 2
 	for k in f.act.size():
-		if f.act[k] and fm_y(k) - half + 6 < bot and fm_y(k) + half - 6 > top:
+		if f.act[k] and fm_y(k, f.wide) - half + 6 < bot and fm_y(k, f.wide) + half - 6 > top:
 			return true
 	return false
 # The city's drones (0.56): once there they charge LASER_ON s, then the beam burns LASER_LIVE s only (it was
@@ -963,6 +976,7 @@ class Swarm:
 	var sx := 0.0
 	var hit := false
 	var ghost := false
+	var wide := false          # (0.80) when he can fly: its five lanes from the floor up to the ceiling (fm_y)
 
 class Active:
 	var t := 0.0
@@ -3428,7 +3442,7 @@ static func blast(run: Run, x: float, y: float) -> void:
 		f.sx = -999
 		for k in f.act.size():
 			if f.act[k]:
-				burst(run, run.cam + run.view_w - 110, fm_y(k), Color("#7fe0c8"), 10, 300)
+				burst(run, run.cam + run.view_w - 110, fm_y(k, f.wide), Color("#7fe0c8"), 10, 300)
 	for i in 40:                                     # the fireball
 		var a = rnd(0, TAU)
 		var v = rnd(120, 640)
@@ -4079,6 +4093,7 @@ static func wave(run: Run) -> void:
 	var reach = N if tr == 2 else (3 if tr == 1 else 2)
 	var level = clampi(floori(run.dist / 450 + wrnd(-0.6, 0.6)), 0, 3)
 	var safe = W.randi() % reach
+	f.wide = fm_wide(run)                            # (0.80)
 	f.act = []
 	f.act.resize(N)
 	f.act.fill(false)
@@ -4119,9 +4134,9 @@ static func wave(run: Run) -> void:
 			twin = safe + 1 if (safe + 1 < N and (safe == 0 or W.randf() < 0.5)) else safe - 1
 		for k in N:
 			f.act[k] = k != safe and k != twin
-	if not run.coop and N > FM_LANES:                # (0.74) up high with the Vol: the top is no hiding place, his lane
+	if not run.coop and f.wide:                      # (0.74) up high with the Vol: the top is no hiding place, his lane
 		var his = fm_lane_of(run, N)                 # is struck too (randi, not W: the road stays the seed's)
-		if his >= FM_LANES - 1:
+		if his >= N - 1:
 			f.act[his] = true
 			if not f.act.has(false):
 				var away = range(N).filter(func(k): return absi(k - his) >= 2)
@@ -4152,7 +4167,7 @@ static func laser_jump(run: Run) -> bool:
 		return false
 	var fl = floor_at(run, run.cam + run.sx)
 	for k in mini(f.act.size(), FM_LANES):
-		var y0 = GROUND - (k + 0.5) * FM_STEP - LASER_H / 2
+		var y0 = fm_y(k, f.wide) - LASER_H / 2
 		if f.act[k] and y0 + 4 < fl - 2 and y0 + LASER_H - 4 > fl - HERO_H + 6:
 			return true
 	return false
@@ -4201,7 +4216,7 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 	if f.phase == "fire":                            # the city's drones stay put and fire along their lanes
 		if not f.hit and not f.ghost and f.t > LASER_ON and f.t < LASER_OFF:
 			for k in f.act.size():
-				var y0 = fm_y(k) - LASER_H / 2
+				var y0 = fm_y(k, f.wide) - LASER_H / 2
 				if not f.act[k] or y0 + 4 > box.b or y0 + LASER_H - 4 < box.t:
 					continue
 				if dashing:
@@ -4221,7 +4236,7 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 	var under = p.ball != null and (p.ball.kind == "gallery" or p.ball.tube != 0)   # (0.59) in a pipe: out of their reach
 	if not f.hit and not f.ghost and not under and x0 + 8 < box.r and x0 + FM_W - 8 > box.l:
 		for k in f.act.size():
-			var y0 = fm_y(k) - FM_H * FM_THICK / 2
+			var y0 = fm_y(k, f.wide) - FM_H * FM_THICK / 2
 			if not f.act[k] or y0 + 6 > box.b or y0 + FM_H * FM_THICK - 6 < box.t:
 				continue
 			if dashing:
@@ -4291,11 +4306,11 @@ static func hitboxes(run: Run) -> Dictionary:
 			if not f.act[k]:
 				continue
 			if f.phase == "fire":
-				var y0 = fm_y(k) - LASER_H / 2
+				var y0 = fm_y(k, f.wide) - LASER_H / 2
 				box.call(run.cam - 200, run.cam + f.sx, y0 + 4, y0 + LASER_H - 4, "danger" if f.t > LASER_ON and f.t < LASER_OFF else "waiting")
 			else:
 				var x0 = run.cam + f.sx - FM_W / 2
-				var y1 = fm_y(k) - FM_H * FM_THICK / 2
+				var y1 = fm_y(k, f.wide) - FM_H * FM_THICK / 2
 				box.call(x0 + 8, x0 + FM_W - 8, y1 + 6, y1 + FM_H * FM_THICK - 6, "danger" if f.phase == "rush" else "waiting")
 	return {"boxes": out, "coin": null}
 

@@ -8,7 +8,7 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": ""}
 var t := 0.0
 var next_press := 0.6
 var hold_left := 0.0
@@ -71,6 +71,7 @@ func _ready() -> void:
 			"tour67": opts["tour67"] = true        # 0.67: the dungeon in two
 			"tour66": opts["tour66"] = true        # 0.66: the temple's three scenes
 			"tour60": opts["tour60"] = true        # 0.60's: the eagle's fight, each of its moments
+			"storm": opts["storm"] = kv[1]          # (0.80, with --tour60) the Oiseau Tempête tried out: this picture, bigger
 			"tour59": opts["tour59"] = true        # 0.59's: slimes, the dungeon's pipes, the wall of wisps, the heights, the long fall
 			"tour58": opts["tour58"] = true        # 0.58's: Amis → Groupe (G1), « Expulser », « Inviter », the Affrontement (V1)
 			"tour57": opts["tour57"] = true        # 0.57's: Amis (Liste, Demandes), the home's panels, the Course du jour, the guest's lobby, watching
@@ -661,6 +662,14 @@ func _tour73() -> void:
 					[4.0, "shot", "80-modes-pierre"], [4.2, "nomodes", ""], [4.4, "racelobby", ""], [4.5, "go", "race"],
 					[5.6, "shot", "80-salle"], [5.8, "allready", ""], [7.0, "shot", "80-depart"], [7.3, "unready", ""],
 					[7.6, "shot", "80-annule"], [7.8, "quit", ""]]
+			"80run":                                 # (0.80) a group waits while I run alone: the note at the top (search,
+				steps73 = [[0.5, "setup", ""], [0.7, "racelobby", ""], [0.8, "alone", ""], [0.9, "quickon", ""],   # found,
+					[1.2, "go", "menu"], [2.6, "shot", "80r-accueil"], [2.8, "play", ""], [3.0, "god", ""],   # they wait,
+					[7.0, "shot", "80r-recherche"], [7.2, "joins", ""], [8.0, "shot", "80r-trouve"],   # the start
+					[11.5, "othersready", ""], [12.0, "shot", "80r-attendent"], [12.5, "meready", ""],   # cancelled,
+					[13.5, "shot", "80r-depart"], [13.7, "cancel", ""], [14.3, "shot", "80r-annule"],   # then the
+					[14.5, "coins", "avant"], [15.0, "meready", ""], [21.5, "coins", "apres"], [21.6, "shot", "80r-versus"],   # race: my run dropped
+					[22.0, "quit", ""]]
 			"80go":                                  # (0.80) all ready, nobody backs out: the race starts by itself at 0
 				steps73 = [[0.5, "setup", ""], [0.8, "racelobby", ""], [0.9, "go", "race"], [1.5, "allready", ""],
 					[9.5, "shot", "80-partie"], [9.6, "quit", ""]]
@@ -833,6 +842,21 @@ func _tour73() -> void:
 			"pronext": main._prologue_next()
 			"talknext": main.press()
 			"netfake": Net.url = "http://127.0.0.1:9"   # (0.80) as if online (nothing listens there): the Versus shows
+			"alone":                                  # (0.80) the group of the lobby, me alone in it (searching)
+				main.race.seats.erase(1)
+				main.race.invited = {}
+				main.race.history = []
+			"quickon": main.quick_on = true
+			"joins":                                  # (0.80) a stranger comes in
+				main.race.seats[1] = {"name": "Léo", "on": 1, "bet": 0}
+				main.race.changed.emit()
+			"othersready":
+				for k in main.race.seats:
+					if k != main.race.me:
+						main.race.seats[k]["ready"] = true
+			"meready": main.race.set_ready(true)
+			"cancel": _press(main.w["btn-race-cancel"])
+			"coins": print("COINS %s : banque %d, run %d, record %d, état %s" % [arg, int(main.save["coins"]), main.run.gold if main.run != null else -1, int(main.save["bestEndless"]), main.state])
 			"allready":                               # (0.80) everyone ready: the 5 s count
 				for k in main.race.seats:
 					main.race.seats[k]["ready"] = true
@@ -1249,6 +1273,12 @@ func _tour60() -> void:
 		r.boss_done = true
 		Game.EAGLE_AT = 0.0
 		r.sky_dist0 = r.dist
+		if opts["storm"] != "":                   # (0.80) a proposal in every pose, drawn at 160 art pixels
+			var im = Image.load_from_file(opts["storm"])
+			var tx = ImageTexture.create_from_image(im)
+			for pose in ["eagle-fly", "eagle-wings", "eagle-roar", "eagle-rush"]:
+				Art.tex[pose] = tx
+			main.render.eagle_k = 160.0 / (im.get_width() * 0.85)
 		return
 	var r2: Game.Run = main.run
 	if r2 == null or not shots60.has("setup"):

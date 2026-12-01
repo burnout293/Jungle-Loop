@@ -97,8 +97,20 @@ func _init() -> void:
 						hit_top += 1
 			if r.dead or r.leap != null:
 				break
-		check(r.fm == null or r.fm.act.size() == Game.FM_LANES + 1, "nuée %d : six lignes avec le Vol" % seed_)
+		check(r.fm == null or (r.fm.act.size() == Game.FM_LANES and r.fm.wide), "nuée %d : cinq lignes jusqu'au plafond avec le Vol (0.80)" % seed_)
 	check(waves > 0 and hit_top == waves, "collé au plafond, sa ligne est toujours frappée (%d / %d vagues)" % [hit_top, waves])
+	# (0.80) the lowest lane always strikes him on the floor (the Sphère too, on the floor and on the mist), the
+	# highest always strikes him flying with his head against the ceiling; the middle ones never both of them
+	var half = Game.FM_H * Game.FM_THICK / 2 - 6
+	var meets = func(k: int, top: float, bot: float) -> bool:
+		var m = Game.fm_y(k, true)
+		return m - half <= bot and m + half >= top
+	for fl in [Game.GROUND, Game.GROUND + Game.MIST_SINK]:
+		check(meets.call(0, fl - Game.BALL_TALL + 6, fl - 2), "ligne 1 : touche la Sphère au sol (sol %d)" % fl)
+		check(meets.call(0, fl - Game.HERO_H + 6, fl - 2), "ligne 1 : touche Pépito debout (sol %d)" % fl)
+	check(meets.call(Game.FM_LANES - 1, Game.CEIL + 6, Game.CEIL + Game.HERO_H - 2), "ligne 5 : touche Pépito en vol, la tête au plafond")
+	check(not meets.call(1, Game.GROUND - Game.HERO_H + 6, Game.GROUND - 2), "ligne 2 : passe au-dessus de Pépito debout")
+	check(not meets.call(Game.FM_LANES - 2, Game.CEIL + 6, Game.CEIL + Game.HERO_H - 2), "ligne 4 : passe sous Pépito collé au plafond")
 	# knocked out in the heights, Course illimitée: the long fall, no pygmies
 	var k = Game.new_run({"flight": 1, "swiss": 1}, "endless", 7)
 	Game.launch(k)

@@ -1,5 +1,10 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.81
+Affrontement : on peut jouer pendant que le groupe attend. Sur l'accueil, le panneau « Ton groupe » affiche « RECHERCHE... » tant que la recherche de joueurs tourne. Pendant une partie, une petite note en haut de l'écran dit où ça en est : recherche de joueurs, joueur trouvé, « Des joueurs sont prêts. Ils t'attendent », puis « La partie va se lancer dans 5 s » avec un bouton « Annuler » (tu n'es plus prêt, ta partie continue).
+Affrontement : si la course du groupe part pendant ta partie (ou ta pause), ta partie s'arrête net et n'est pas enregistrée (ni pièces, ni record), puis tu passes à l'Affrontement.
+Nuées, quand tu peux voler (niveau 2, ou le Vol) : la 6e ligne, collée au plafond, est retirée ; les 5 lignes sont un peu plus espacées. La première te touche toujours au sol, même en Sphère ; la cinquième te touche toujours si tu voles la tête au plafond.
+Pierre tombale (la fin de la longue chute, et le skin « Chute ») : refaite, en pierre moussue avec une liane et une feuille gravée.
 = 0.80
 Affrontement : le bouton « Lancer » disparaît. Quand tout le monde est « Prêt ! », un compte à rebours de 5 secondes s'affiche en doré, puis la course part pour tous. Si un joueur repasse en « Plus prêt », le compte s'arrête ; il repart de 5 quand tout le monde est de nouveau prêt.
 Affrontement : à gauche, « Rechercher des joueurs » (pour l'hôte) ouvre ton groupe à d'autres joueurs en ligne, comme le faisait la Partie rapide ; les places libres affichent « RECHERCHE... ». Le même bouton (« Arrêter la recherche ») l'arrête.

@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.80.0"
+const VERSION := "0.81.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -152,6 +152,8 @@ var look_cache := {}                   # (0.55) Pépito in each skin (the group'
 var race_note := ""                    # a word for the race screen (who left...)
 var ready_left := -1.0                 # (0.80) all ready: the seconds left before the start (-1: not counting)
 const READY_COUNT := 5.0               # (0.80) his wish of 01/12: it starts once all are ready, in 5 s
+var race_found_t := -9.0               # (0.80) when the group last grew (« Joueur trouvé ! » over a run of my own)
+var race_seen_n := 0                   # (0.80) how many were in the group last time it was looked at
 var race_count := -1                   # the second of the count before the start last shown
 var board_cache: Array = []            # the friends' list as last heard: their records on the road (signs)
 var fr_sel := ""                       # Amis: the friend chosen in the list (his code), "" for my own card
@@ -1050,6 +1052,26 @@ func _build_hud() -> void:
 	_place(w["hud-watch"], 0, 60, 569, 14)
 	w["hud-watch"].visible = false
 	s.add_child(w["hud-watch"])
+	# (0.80) a group waits while I run alone: a small note at the top (the search, a player found, the others
+	# ready, the start coming with « Annuler »), _race_hud
+	var rn = PanelContainer.new()
+	rn.add_theme_stylebox_override("panel", UiKit.box("card", U, [6, 6, 1, 1]))
+	rn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rnh = _hbox(8)
+	rnh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	w["hud-race-text"] = _label("", ts("s"), INK, 0)
+	w["hud-race-text"].vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	w["hud-race-text"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rnh.add_child(w["hud-race-text"])
+	var rcancel = _button("Annuler", "tab sel", _race_cancel_ready)
+	rcancel.custom_minimum_size = Vector2(a(58), a(18))
+	rcancel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	w["btn-race-cancel"] = rcancel
+	rnh.add_child(rcancel)
+	rn.add_child(rnh)
+	rn.visible = false
+	s.add_child(rn)
+	w["hud-race"] = rn
 	w["toasts"] = _vbox(4)
 	w["toasts"].set_meta("still", true)
 	w["toasts"].alignment = BoxContainer.ALIGNMENT_BEGIN
@@ -1512,6 +1534,10 @@ func _build_menu() -> void:
 	w["menu-group"].alignment = BoxContainer.ALIGNMENT_CENTER
 	w["menu-group"].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gcol.add_child(w["menu-group"])
+	w["menu-group-seek"] = _label("", roundi(ts("s") * 0.85), GOLD, 0)   # (0.80) « Recherche... »: strangers looked for
+	w["menu-group-seek"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	w["menu-group-seek"].visible = false
+	gcol.add_child(w["menu-group-seek"])
 	gbox.add_child(gcol)
 	_place(gbox, 569 - M - 150, 320 - M - 58, 150, 58)
 	gbox.visible = false
@@ -7444,7 +7470,7 @@ func _race_go() -> void:
 ## (0.80) Everyone ready (Prêt !): the start in five seconds, on every screen; one backing out stops it, and it
 ## starts again from five once all are ready again. At zero the host starts the race (_race_go).
 func _race_countdown(delta: float) -> void:
-	var go_ok = race != null and race.role != "" and race.in_lobby() and not race.running and race.all_ready() and state != "play"
+	var go_ok = race != null and race.role != "" and race.in_lobby() and not race.running and race.all_ready() and not (run != null and run.race and state == "play")   # (0.80: a run of my own goes on meanwhile)
 	if not go_ok:
 		if ready_left >= 0:
 			ready_left = -1.0
@@ -7463,6 +7489,77 @@ func _race_countdown(delta: float) -> void:
 		refresh_race()
 	if ready_left == 0.0 and race.role == "host":
 		_race_go()
+
+## (0.80) « Annuler » over a run of my own: I am no longer ready (the group's start stops); my run goes on.
+func _race_cancel_ready() -> void:
+	if race == null or not race.in_lobby():
+		return
+	race.set_ready(false)
+	Audio.sfx("click")
+	_race_hud()
+
+## (0.80) The group's race starts while I run alone (or am paused, or in the settings from the pause): my run
+## stops dead and nothing of it is kept (no coins, no record), then on to the race.
+func _drop_run() -> void:
+	if run == null or run.race or run.banked:
+		return
+	if not (state in ["play", "pause"] or in_run):
+		return
+	run.banked = true                                # (bank() does nothing with it now)
+	in_run = false
+	touches.clear()
+	input.hold = false
+	levels_due.clear()
+	Audio.duck(false)
+	if w.has("hud-race"):
+		w["hud-race"].visible = false
+
+## (0.80) While a group waits and I run alone: a small note at the top of the screen. The search going on, a
+## player found (3 s), the others ready and waiting for me, or the start coming (5 s, « Annuler »: no longer
+## ready, my run goes on). On the home screen, « Recherche... » in Ton groupe's panel.
+func _race_hud() -> void:
+	var n = race.count() if race != null and race.role != "" else 0
+	if n > race_seen_n and race_seen_n > 0:
+		race_found_t = time
+	race_seen_n = n
+	var dots = ".".repeat(1 + floori(time * 3.0) % 3)
+	if state == "menu" and w.has("menu-group-seek") and is_instance_valid(w["menu-group-seek"]):
+		var gs: Label = w["menu-group-seek"]
+		gs.visible = quick_on and n > 0
+		if gs.visible:
+			gs.text = "RECHERCHE" + dots
+			gs.modulate.a = 0.6 + 0.4 * absf(sin(time * 2.6))
+	var box: Control = w.get("hud-race")
+	if box == null or not is_instance_valid(box):
+		return
+	var text = ""
+	var cancel = false
+	var alone = state == "play" and run != null and not run.race and not run.coop and not run.dead
+	if alone and n > 0 and race.in_lobby() and not race.running:
+		var mine = race.my_seat()
+		var me_ready = bool(mine.get("ready", false))
+		var others = race.seats.keys().filter(func(k): return k != race.me)
+		var they_wait = not others.is_empty() and others.all(func(k): return race.seats[k].get("ready", false) and not race.seats[k].get("away", false))
+		if ready_left >= 0:
+			text = ("La partie va se lancer dans %d s" % ceili(ready_left)) if ready_left > 0 else "La partie se lance !"
+			cancel = ready_left > 0 and not (str(race.rules.get("score", "")) == "mystery" and me_ready)
+		elif they_wait and not me_ready:
+			text = "Des joueurs sont prêts. Ils t'attendent"
+		elif time - race_found_t < 3.0:
+			text = "Joueur trouvé !"
+		elif quick_on:
+			text = "Recherche de joueurs" + dots
+	box.visible = text != ""
+	if not box.visible:
+		return
+	var l: Label = w["hud-race-text"]
+	if l.text != text:
+		l.text = text
+		_set_colour(l, GOLD if ready_left >= 0 or text.begins_with("Joueur") else INK)
+	w["btn-race-cancel"].visible = cancel
+	var sz = box.get_combined_minimum_size()
+	box.size = sz
+	box.position = Vector2((W - sz.x) / 2, a(8))
 
 func _race_quit() -> void:
 	if race.running and not race.my_seat().get("done", false):
@@ -7490,6 +7587,7 @@ func _on_race(m: Dictionary) -> void:
 				"rule": str(m.get("rule", "")), "final": bool(m.get("final", false)), "sky": bool(m.get("sky", false))}
 			race_seen = false
 			race_note = ""
+			_drop_run()                              # (0.80) a run of my own going on: it stops here, not kept
 			if state != "race":
 				go("race")
 			refresh_race()
@@ -8229,7 +8327,7 @@ func press() -> void:
 
 ## Which of the HUD's buttons is under a spot, if any.
 func _hud_button_at(pos: Vector2) -> String:
-	for k in ["btn-pause", "btn-dash", "btn-slow", "btn-boots", "btn-tnt", "btn-monster"]:
+	for k in ["btn-pause", "btn-dash", "btn-slow", "btn-boots", "btn-tnt", "btn-monster", "btn-race-cancel"]:
 		var b: Control = w.get(k)
 		if b != null and is_instance_valid(b) and b.is_visible_in_tree() and b.get_global_rect().has_point(pos):
 			return k
@@ -8255,6 +8353,9 @@ func _input(event: InputEvent) -> void:
 
 			"btn-slow", "btn-boots", "btn-tnt", "btn-dash", "btn-monster":
 				_act(_hud_button_at(event.position).substr(4))
+				get_viewport().set_input_as_handled()
+			"btn-race-cancel":                           # (0.80) a second finger on « Annuler »
+				_race_cancel_ready()
 				get_viewport().set_input_as_handled()
 	var down = (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.device != InputEvent.DEVICE_ID_EMULATION)
 	if down and state == "menu" and w.has("menu-modes"):
@@ -8576,6 +8677,7 @@ func _process(delta: float) -> void:
 	elif quick_on and not quick_busy and not race.in_lobby() and race.role == "" and state != "race":
 		quick_on = false
 	_race_countdown(delta)
+	_race_hud()
 	if rebuild_due and state != "play" and state != "loading" and state != "pause":
 		rebuild_t -= delta
 		if rebuild_t <= 0:
