@@ -119,7 +119,11 @@ Ses retours du 01/12 (recherche en jouant, boss du niveau 2, lignes du niveau 2,
   `fm_y(k, true)` va de `FM_WIDE_LOW` (600) à `FM_WIDE_HIGH` (95) ; `Swarm.wide`. `tests/lily_074.gd` : la ligne 1
   touche la Sphère au sol (630 et la brume 648), la ligne 5 touche Pépito collé au plafond, les lignes 2 et 4 non.
 - **Tombe** : `assets/img/fall-tomb.png` (PixelLab, n° 14 de `assets/src/tombe-080/planche.png`), enfoncée de 3 px.
-- **Oiseau Tempête** (en attente de son choix) : 8 propositions `assets/src/boss2-tempete/`, `render.eagle_k`.
+- **Oiseau Tempête** : B4 choisi (01/12), « environ 1,5x plus grand » : redessiné à 240 px par PixelLab
+  (`image_to_pixelart` fidèle, 1 génération) plutôt qu'agrandi, puis animé (`animate_image`, 8 images, 8 générations).
+  `tools/make_storm_bird.py` → `assets/img/storm-fly.png`. `render._draw_eagle` : cette animation pour tous ses gestes
+  (`STORM_FPS` 8), `STORM_RUSH` 0.6 quand il fonce (240 px couvriraient les trois lignes), grisé une fois foudroyé,
+  ailes gardées dans l'écran. Les autres gestes (charge, ailes levées, rugissement, foudroyé) restent à faire.
 
 ## 0.80.0
 

@@ -4,4 +4,4 @@
 Joue pendant que ton groupe cherche des joueurs : une petite note en haut te tient au courant.
 Quand tout le monde est prêt, ta partie en cours laisse place à l'Affrontement (« Annuler » pour rester).
 Les nuées du niveau 2 : 5 lignes, de ton sol jusqu'au plafond.
-Nouvelle pierre tombale.
+Le boss du niveau 2 devient l'Oiseau Tempête ; nouvelle pierre tombale.

@@ -651,7 +651,7 @@ static func eagle(run: Run, d: float) -> void:
 				run.eagle = null
 				run.eagle_done = true
 				run.urns += 1                        # (an urn for it, as for Vorace)
-				run.urn_why.append("L'Aigle vaincu")
+				run.urn_why.append("L'Oiseau Tempête vaincu")
 				run.events.append("urn")
 				run.next_biome_at = run.dist         # on to the dungeon
 				p.ground = false

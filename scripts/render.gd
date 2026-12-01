@@ -92,6 +92,8 @@ class Clip extends Node2D:
 	func _draw() -> void:
 		draw_rect(rect, Color.WHITE)
 
+const STORM_FPS := 8.0                   # (0.81) the Oiseau Tempête's flap: 8 pictures a second (one flap a second)
+const STORM_RUSH := 0.6                  # (0.81) its size while it rushes along a line
 var eagle_k := 1.0                     # (0.80) the boss of level 2 drawn this much bigger (a try: bench --storm=)
 var run: Game.Run = null
 var view_w := 569.0
@@ -2218,15 +2220,30 @@ func _draw_eagle(c: CanvasItem) -> void:
 			return
 	if e.phase == "rush" and e.step in ["warn", "pause"]:
 		return                                       # (off the screen)
-	var tex: Texture2D = Art.tex.get(pic)
-	if tex == null:
-		return
 	var ex = e.sx / PIXEL
 	var ey = n(e.y) + (sin(t * 3) * 3 if e.phase in ["enter", "wings", "storm"] else 0.0)
 	var rot = 0.0
 	if e.phase == "crash":
 		rot = e.t * 6.0
 	var flash = Color(2, 2, 2) if (e.phase == "wings" and e.step == "slam") or (e.phase == "strike" and floori(e.t * 20) % 2 == 0) else Color.WHITE
+	var storm: Texture2D = Art.tex.get("storm-fly")
+	if storm != null and eagle_k == 1.0:             # (0.81) the Oiseau Tempête (tools/make_storm_bird.py): its flight
+		var fh = float(storm.get_height())           # in every pose for now (one flap, its bolts crackling, STORM_FPS),
+		var fr = floori(t * STORM_FPS) % roundi(storm.get_width() / fh)   # 240 art pixels; smaller as it rushes
+		var k = STORM_RUSH if e.phase == "rush" else 1.0                  # along a line (all of it would cover the
+		if e.phase in ["strike", "crash"]:                                # three), greyed once struck
+			fr = 0
+			if flash == Color.WHITE:
+				flash = Color(0.55, 0.55, 0.62)
+		elif e.phase != "rush":                      # its wings kept on the screen (hovering high, in the storm)
+			ey = maxf(ey, fh / 2 * k - 14)
+		c.draw_set_transform_matrix(Transform2D(rot, Vector2(snap(ex), snap(ey))).scaled_local(Vector2(k, k)))
+		c.draw_texture_rect_region(storm, Rect2(-fh / 2, -fh / 2, fh, fh), Rect2(fr * fh, 0, fh, fh), flash)
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
+		return
+	var tex: Texture2D = Art.tex.get(pic)
+	if tex == null:
+		return
 	sc *= eagle_k                                    # (0.80) the Oiseau Tempête tried out bigger (bench --storm=)
 	c.draw_set_transform_matrix(Transform2D(rot, Vector2(snap(ex), snap(ey))).scaled_local(Vector2(sc, sc)))
 	c.draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height() / 2.0), flash)

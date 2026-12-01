@@ -8579,7 +8579,7 @@ func _step(h: float) -> void:
 			"timber": banner("Ça tombe !")
 			"bossfall": banner("Écrasée !")
 			"bossdown": banner("Vorace est vaincue !")
-			"eagle": banner("L'Aigle !")             # (0.60) the heights' guardian
+			"eagle": banner("L'Oiseau Tempête !")    # (0.60) the heights' guardian (0.81: the Oiseau Tempête now)
 			"eaglefall": banner("Foudroyé !")
 			"eaglewon": banner("La tête d'ambre !")
 			"soar":                                 # (0.54) off the cliff, the crown's Vol takes him (Histoire)
