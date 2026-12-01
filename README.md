@@ -105,6 +105,20 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.80.0
+
+Ses retours du 01/12 (accueil, Affrontement). `bench.gd --tour80=home` (lignes des modes, Jouer en pierre, la salle :
+prêt, compte, retrait), `--tour80=go` (tous prêts : la course part seule).
+
+- **Lignes des modes** (`_mode_texts`) : Histoire et Sans fin « RECORD x M », Course du jour « PALIER n/4 », Affrontement
+  sans ligne ; « Partie rapide » retirée de la liste.
+- **Jouer doré** (`tools/make_ui_colours.py`, `plate_mask`) : la plaque prise jusqu'à la ligne sombre qui la sépare du
+  cadre (le point le plus sombre sur chaque axe, coins laissés au cadre) ; son bord clair ne passe plus à l'or.
+- **Affrontement** : « Lancer » retiré ; `_race_countdown` (dans `_process`) : tous prêts, `ready_left` part de
+  `READY_COUNT` (5 s), affiché en doré dans `rc-wait` ; un retrait le remet à -1 ; à 0, l'hôte appelle `_race_go`
+  (départ 1 s après au lieu de 3). « Rechercher des joueurs » (`rc-seek`, `_race_seek`, hôte seul, en ligne) : la boucle
+  de la Partie rapide (`_quick_loop`, sortie de `_race_quick`) sur le groupe déjà ouvert ; appuyé de nouveau, elle s'arrête.
+
 ## 0.79.0
 
 Ses retours du 30/11 (téléphone, accueil, assets, skins). `bench.gd --tour73=ui`, `--tour78=pepito` (les Skins).

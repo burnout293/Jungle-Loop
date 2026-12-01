@@ -43,6 +43,42 @@ def inner_mask(im):
     return seen
 
 
+def plate_mask(im):
+    """(0.80) The plate inside the frame, its light rim and bevel included: a rectangle, its top and bottom where
+    the middle column meets the dark line that parts plate and frame, its sides where the middle row does; its
+    rounded corners left to the frame (the knobs touch them). inner_mask alone stopped at the rim, which then
+    turned gold: his « le jaune déborde » of 01/12."""
+    w, h = im.size
+    px = im.load()
+    core = inner_mask(im)
+    xs = sorted({x for x, _ in core})
+    ys = sorted({y for _, y in core})
+    cy, cx = h // 2, w // 2
+
+    def stop(x, y, dx, dy):
+        """The last plate pixel going this way: just before the darkest one met on the way out (the line
+        between plate and frame; the button's own outer outline, its last 3 pixels, left out)."""
+        path = []
+        while 0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3] > 0:
+            x += dx
+            y += dy
+            path.append((x, y))
+        path = path[:-3]
+        k = min(range(len(path)), key=lambda i: (lum(px[path[i]]), i))
+        return path[k - 1] if k > 0 else (cx, cy)
+    top, bottom = stop(cx, cy, 0, -1)[1], stop(cx, cy, 0, 1)[1]
+    left = stop(cx, cy, -1, 0)[0]
+    right = w - 1 - left                 # (the button is symmetric; its right end has leaves in the way)
+    out = set(core)
+    for x in xs[4:-4]:                   # the plate's flat middle, top to bottom
+        for y in range(top, bottom + 1):
+            out.add((x, y))
+    for y in ys[4:-4]:                   # and side to side
+        for x in range(left, right + 1):
+            out.add((x, y))
+    return out
+
+
 def gmap(p, stops):
     l = lum(p)
     for i in range(len(stops) - 1):
@@ -61,7 +97,7 @@ RED = [(0.0, (34, 8, 6)), (0.2, (120, 34, 14)), (0.4, (196, 70, 26)), (0.6, (240
 def recolour(im, frame_stops, plate_stops, lift=0.0):
     out = im.copy()
     px = out.load()
-    plate = inner_mask(im)
+    plate = plate_mask(im) if frame_stops else inner_mask(im)   # (the gold frame: the whole plate kept slate)
     w, h = im.size
     for y in range(h):
         for x in range(w):

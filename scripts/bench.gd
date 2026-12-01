@@ -48,6 +48,9 @@ func _ready() -> void:
 			"tour74":                               # 0.74's: lilies, swarm, keys, fall, hills (run as the 0.73 ones)
 				opts["tour73"] = "74" + kv[1]
 				what73 = "74" + kv[1]
+			"tour80":                               # 0.80's: home (the modes' lines, Jouer in stone, the Versus' lobby)
+				opts["tour73"] = "80" + kv[1]
+				what73 = "80" + kv[1]
 			"tour79":                               # 0.79's: pyg (the pygmies at rest)
 				opts["tour73"] = "79" + kv[1]
 				what73 = "79" + kv[1]
@@ -653,6 +656,14 @@ func _tour73() -> void:
 				for k in 10:
 					steps73.append([at + k * 0.5, "shot", "78-run-%02d" % k])
 				steps73.append([at + 5.5, "quit", ""])
+			"80home":                                # (0.80) the modes' lines, Jouer in stone; the Versus: Prêt, 5 s, backed out
+				steps73 = [[0.5, "setup", ""], [0.6, "netfake", ""], [0.8, "stone", ""], [2.0, "go", "menu"], [2.8, "modes", ""],
+					[4.0, "shot", "80-modes-pierre"], [4.2, "nomodes", ""], [4.4, "racelobby", ""], [4.5, "go", "race"],
+					[5.6, "shot", "80-salle"], [5.8, "allready", ""], [7.0, "shot", "80-depart"], [7.3, "unready", ""],
+					[7.6, "shot", "80-annule"], [7.8, "quit", ""]]
+			"80go":                                  # (0.80) all ready, nobody backs out: the race starts by itself at 0
+				steps73 = [[0.5, "setup", ""], [0.8, "racelobby", ""], [0.9, "go", "race"], [1.5, "allready", ""],
+					[9.5, "shot", "80-partie"], [9.6, "quit", ""]]
 			"79pyg":                                 # (0.79) the pygmies at rest: each activity in turn (one every 7 s)
 				steps73 = [[0.5, "setup", ""], [0.7, "shop", "skin"], [0.8, "pick", "pygmies:"]]
 				for k in 4:
@@ -821,6 +832,14 @@ func _tour73() -> void:
 				main._prologue()
 			"pronext": main._prologue_next()
 			"talknext": main.press()
+			"netfake": Net.url = "http://127.0.0.1:9"   # (0.80) as if online (nothing listens there): the Versus shows
+			"allready":                               # (0.80) everyone ready: the 5 s count
+				for k in main.race.seats:
+					main.race.seats[k]["ready"] = true
+				main.refresh_race()
+			"unready":                                # (0.80) Léo backs out: the count stops
+				main.race.seats[1]["ready"] = false
+				main.refresh_race()
 			"stone":                                  # (0.77) the skin « Pierre du temple » worn: everything built again
 				main.save["skins"]["worn"]["buttons"] = "buttons-stone"
 				main._rebuild()
@@ -2020,7 +2039,7 @@ func _race_bench(delta: float) -> void:
 	if race_step == 4 and host and t - race_t > 3.0:
 		race_step = 5
 		print("RACE POT before start: ", rc.pot(), " seats=", rc._public_seats())
-		_press(main.w["rc-go"])
+		rc.set_ready(true)                       # (0.80: no more « Lancer »: all ready, the start comes in 5 s)
 	if main.state == "play" and main.run != null and main.run.race:
 		var r: Game.Run = main.run
 		if not race_said.has("run"):

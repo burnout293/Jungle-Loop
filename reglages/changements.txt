@@ -1,5 +1,10 @@
 # Jungle Loop — les changements montrés par le bouton « Changements » (Réglages, à côté de « Mettre à jour »).
 # La version la plus récente en premier ; une ligne « = 0.xx » ouvre chaque version. Lignes en # ignorées.
+= 0.80
+Affrontement : le bouton « Lancer » disparaît. Quand tout le monde est « Prêt ! », un compte à rebours de 5 secondes s'affiche en doré, puis la course part pour tous. Si un joueur repasse en « Plus prêt », le compte s'arrête ; il repart de 5 quand tout le monde est de nouveau prêt.
+Affrontement : à gauche, « Rechercher des joueurs » (pour l'hôte) ouvre ton groupe à d'autres joueurs en ligne, comme le faisait la Partie rapide ; les places libres affichent « RECHERCHE... ». Le même bouton (« Arrêter la recherche ») l'arrête.
+Accueil, liste des modes : Histoire et Sans fin montrent leur record, la Course du jour le palier atteint sur le total (PALIER 2/4), Affrontement seulement son nom. La ligne « Partie rapide » est retirée (sa recherche est dans la salle d'Affrontement).
+Bouton Jouer (skin « Pierre du temple ») : le bord clair de la plaque n'est plus coloré en or ; l'or reste sur le cadre.
 = 0.79
 Téléphone : quitter le plein écran (glisser deux fois vers le bas) le quitte pour de bon ; il ne revient plus au toucher suivant. Pour y retourner : Réglages → Affichage → Plein écran, qui s'affiche de nouveau sur téléphone.
 Réglages : le panneau garde sa largeur et se centre (sur téléphone, il dépassait à droite). Les petits boutons du jeu sont un peu plus larges et un peu moins hauts, leur texte plus grand. « Réinitialiser » devient « Effacer ».

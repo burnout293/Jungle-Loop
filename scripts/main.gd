@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.79.0"
+const VERSION := "0.80.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -150,6 +150,8 @@ var watch_res := false                 # (0.57) ... and the results shown over t
 var watch_done := false                # (0.57) ... the race decided while watching
 var look_cache := {}                   # (0.55) Pépito in each skin (the group's looks): skin id -> texture
 var race_note := ""                    # a word for the race screen (who left...)
+var ready_left := -1.0                 # (0.80) all ready: the seconds left before the start (-1: not counting)
+const READY_COUNT := 5.0               # (0.80) his wish of 01/12: it starts once all are ready, in 5 s
 var race_count := -1                   # the second of the count before the start last shown
 var board_cache: Array = []            # the friends' list as last heard: their records on the road (signs)
 var fr_sel := ""                       # Amis: the friend chosen in the list (his code), "" for my own card
@@ -1451,7 +1453,7 @@ func _build_menu() -> void:
 	modes.set_meta("still", true)
 	modes.size = Vector2(W, H)
 	modes.z_index = 3
-	for spec in [["story", "ico-relic", "HISTOIRE"], ["endless", "ico-leap", "SANS FIN"], ["daily", "ico-urn", "COURSE DU JOUR"], ["race", "ico-friends", "AFFRONTEMENT"], ["quick", "ico-friends", "PARTIE RAPIDE"]]:
+	for spec in [["story", "ico-relic", "HISTOIRE"], ["endless", "ico-leap", "SANS FIN"], ["daily", "ico-urn", "COURSE DU JOUR"], ["race", "ico-friends", "AFFRONTEMENT"]]:   # (0.80: « Partie rapide » left, its search is in the lobby)
 		var mode: String = spec[0]
 		var on_mode = func() -> void:
 			if tip_held:
@@ -1650,14 +1652,15 @@ func _mode_texts() -> void:
 	if not w.has("menu-modes"):
 		return
 	var subs = {
-		"story": "%d/4 MORCEAUX · %d VIES" % [int(save["relic"]) + 1, Game.STORY_HEARTS],   # (0.53: the jaw, stolen, counts)
+		"story": "RECORD %d M" % best_of("story"),          # (0.80: his wish of 01/12, the record only)
 		"endless": "RECORD %d M" % best_of("endless"),
-		"race": ("TON GROUPE · %d/4" % race.count()) if race.role != "" else "CRÉE TON GROUPE",
-		"daily": "PALIERS %d/4 · %s" % [Daily.won(save), str(Daily.of_day()["rule"]["name"]).to_upper()],
-		"quick": "CONTRE D'AUTRES JOUEURS",
+		"race": "",
+		"daily": "PALIER %d/%d" % [Daily.won(save), Daily.TIER_NAMES.size()],
 	}
 	for b in w["menu-modes"].get_children():
-		(b.get_meta("sub") as Label).text = subs[b.get_meta("mode")]
+		var sub: Label = b.get_meta("sub")
+		sub.text = subs[b.get_meta("mode")]
+		sub.visible = sub.text != ""                 # (0.80) Affrontement: its name alone
 
 ## 0.55, the home screen: the group's players (their look, their name, ready or not) right of JOUER.
 func _fill_group() -> void:
@@ -6579,20 +6582,14 @@ func _build_race() -> void:
 	w["rc-text"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(w["rc-text"], 18, 144, 166, 88)
 	s.add_child(w["rc-text"])
-	w["rc-ready"] = _button("Prêt", "go", _race_ready_toggle)
-	w["rc-go"] = _button("Lancer", "play", _race_go)
-	w["rc-go-note"] = _label("", roundi(ts("s") * 0.8), DIM, 0)   # (0.57) greyed: whom it waits for, very small
-	w["rc-go-note"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	w["rc-go-note"].set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	w["rc-go-note"].offset_top = -a(11)
-	w["rc-go-note"].offset_bottom = -a(2)
-	w["rc-go-note"].mouse_filter = Control.MOUSE_FILTER_IGNORE
-	w["rc-go"].add_child(w["rc-go-note"])
+	w["rc-ready"] = _button("Prêt", "go", _race_ready_toggle)   # (0.80: no more « Lancer »: all ready, 5 s, off)
+	w["rc-seek"] = _button("Rechercher des joueurs", "", _race_seek)   # (0.80) strangers into my group, on the left
+	w["rc-seek"].add_theme_font_size_override("font_size", ts("s"))   # (its long name: the three fit side by side)
 	w["rc-opt"] = _button("Options", "", _race_options)   # (0.76) the rules (each told) and the wins so far
-	var acts = _hbox(14)                                 # (0.58) « Prêt ! » and « Lancer », under the panels, apart
-	acts.alignment = BoxContainer.ALIGNMENT_CENTER       # (0.76) and « Options »
-	for b in [w["rc-ready"], w["rc-go"], w["rc-opt"]]:
-		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, a(130 if b != w["rc-go"] else 150))
+	var acts = _hbox(14)                                 # (0.58) under the panels, apart
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	for b in [w["rc-seek"], w["rc-ready"], w["rc-opt"]]:
+		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, a(130))
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		acts.add_child(b)
 	_place(acts, 0, 320 - 8 - 58, 569, 58)
@@ -7169,9 +7166,8 @@ func refresh_race() -> void:
 	w["rc-ready"].text = ("Validé" if my_ready else "Valider") if mystery else ("Plus prêt" if my_ready else "Prêt !")
 	w["rc-ready"].disabled = mystery and my_ready
 	_style_button(w["rc-ready"], "" if my_ready else "go")
-	w["rc-go"].visible = lobby and race.seats.has(race.me) and not recap   # (0.57: for all, greyed until it can go)
-	w["rc-go"].disabled = not (host and race.all_ready())
-	w["rc-go-note"].text = "" if not w["rc-go"].disabled else ("attente de l'hôte" if not host else "attente des joueurs")
+	w["rc-seek"].visible = lobby and host and not recap and race.count() < Race.SEATS and Net.enabled()   # (0.80)
+	w["rc-seek"].text = "Arrêter la recherche" if quick_on else "Rechercher des joueurs"
 	var wait = ""
 	if not race_seen and not race.history.is_empty():   # the race just run: who won, what I get
 		var last: Dictionary = race.history[0]
@@ -7187,12 +7183,15 @@ func refresh_race() -> void:
 		wait = "Invite au moins un ami (ou donne-lui les 4 lettres du groupe)."
 	elif lobby and not waiting.is_empty():
 		wait = "Pas encore prêt : %s." % ", ".join(waiting)
-	elif lobby and not host:
-		wait = "Tout le monde est prêt : %s lance la course." % str(race.seats.get(0, {}).get("name", "l'hôte"))
+	elif lobby and ready_left >= 0:                  # (0.80) all ready: the start in 5 s (anyone may still back out)
+		wait = "Départ dans %d…" % ceili(ready_left) if ready_left > 0 else "C'est parti !"
 	elif lobby:
 		wait = "Tout le monde est prêt !"
 	w["rc-wait"].text = wait
 	w["rc-wait"].visible = wait != ""
+	var counting = lobby and ready_left >= 0 and race_seen   # (0.80) the count: big and gold, seen at once
+	w["rc-wait"].label_settings.font_size = ts("m") if counting else ts("s")
+	_set_colour(w["rc-wait"], GOLD if counting else DIM)
 
 ## (0.56) The end screen of a race, for everyone: distance (the winner starred), coins picked up (kept), the
 ## bet and on whom, what the bet gave (twice it, or lost), and all of it together.
@@ -7349,6 +7348,27 @@ func _race_quick() -> void:
 	quick_busy = false
 	race_note = "Recherche d'adversaires..."
 	refresh_race()
+	await _quick_loop()
+
+## (0.80) « Rechercher des joueurs » (the group's lobby, its host): my room offered to strangers, as the quick
+## match does, until it is full or started; pressed again, it stops.
+func _race_seek() -> void:
+	if quick_on:
+		quick_on = false
+		race_note = ""
+		refresh_race()
+		return
+	if race.role != "host" or not race.in_lobby() or not Net.enabled():
+		return
+	quick_on = true
+	race_note = ""
+	refresh_race()
+	await _quick_loop()
+	if not quick_on and is_instance_valid(w.get("rc-seek")):
+		refresh_race()
+
+## (0.68) My room offered to strangers while I wait in it; alone in it, another room waiting is looked for.
+func _quick_loop() -> void:
 	var opened_at = -INF
 	while quick_on and race.role == "host" and race.in_lobby() and race.count() < 4 and race.room != "":
 		var now = Time.get_ticks_msec() / 1000.0
@@ -7419,7 +7439,30 @@ func _race_go() -> void:
 	elif pick != "":
 		up = Daily.of_day(pick)["kit"]
 	var biome = 0 if type == "gold" else endless_biome
-	race.start({"seed": randi() % 2147483647, "biome": biome, "tier": Coop.tier_of(up), "up": up, "rule": "" if final else pick, "final": final, "sky": type == "gold"}, 3.0)
+	race.start({"seed": randi() % 2147483647, "biome": biome, "tier": Coop.tier_of(up), "up": up, "rule": "" if final else pick, "final": final, "sky": type == "gold"}, 1.0)   # (0.80: 1 s, the 5 s count went before)
+
+## (0.80) Everyone ready (Prêt !): the start in five seconds, on every screen; one backing out stops it, and it
+## starts again from five once all are ready again. At zero the host starts the race (_race_go).
+func _race_countdown(delta: float) -> void:
+	var go_ok = race != null and race.role != "" and race.in_lobby() and not race.running and race.all_ready() and state != "play"
+	if not go_ok:
+		if ready_left >= 0:
+			ready_left = -1.0
+			refresh_race()
+		return
+	if ready_left < 0:
+		ready_left = READY_COUNT
+		Audio.sfx("click")
+		refresh_race()
+		return
+	if ready_left == 0.0:
+		return                                   # (said; the start comes from the host)
+	var before = ceili(ready_left)
+	ready_left = maxf(0.0, ready_left - delta)
+	if ceili(ready_left) != before:
+		refresh_race()
+	if ready_left == 0.0 and race.role == "host":
+		_race_go()
 
 func _race_quit() -> void:
 	if race.running and not race.my_seat().get("done", false):
@@ -8532,6 +8575,7 @@ func _process(delta: float) -> void:
 				lq.modulate.a = 0.55 + 0.45 * absf(sin(tq * 2.6 + i * 0.7))
 	elif quick_on and not quick_busy and not race.in_lobby() and race.role == "" and state != "race":
 		quick_on = false
+	_race_countdown(delta)
 	if rebuild_due and state != "play" and state != "loading" and state != "pause":
 		rebuild_t -= delta
 		if rebuild_t <= 0:

@@ -1,7 +1,6 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Téléphone : le plein écran ne revient plus tout seul quand tu le quittes.
-Réglages : panneau recentré, boutons plus lisibles, « Plein écran » de retour dans Affichage.
-Skins rangés par personnage (Pépito, P.I.F., Pygmées, Montures), Interface, Décor, Musiques.
-Les pygmées de l'accueil dorment, fument le calumet, jouent du tambour...
+Affrontement : plus de « Lancer » : quand tout le monde est prêt, la course part 5 secondes plus tard.
+Affrontement : « Rechercher des joueurs » fait venir d'autres joueurs dans ton groupe.
+Accueil : sous chaque mode, ton record ou ton palier du jour ; bouton Jouer redessiné.
