@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Course du jour : un titre par course, et des médailles à gagner sur la frise des paliers.
-Le rhinocéros et son pygmée filent au départ... et le rhino peut t'attendre plus loin.
-Nouvelles portes entre les décors : la cascade, la porte du donjon, le péage de la ville.
-Le donjon a son propre décor de premier plan, et les gardes te suivent de moins près.
+Course du jour : 6 objets de règle qui changent tout (Sol de lave, Bourse de vie, Compteur, Sursis...).
+5 nouvelles courses : Le Sol Brûlant, La Bourse ou la Vie, Plein Gaz, Haute Tension, Le Dernier Sprint.
+Un nouveau sol : la lave vivante, ses bulles, sa fumée et ses braises.
+Idole dorée ×2 et Sprint encore plus rapide, seulement dans certaines courses.
