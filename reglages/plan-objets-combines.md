@@ -1,6 +1,6 @@
 # Jungle Loop — Plan : objets combinables et Courses du jour
 
-Proposition du 05/12, **à valider avant de générer la moindre image**. Rien n'est codé.
+Proposition du 05/12, **validée le 05/12** (les 6 objets et les 5 courses ; les idées 7 à 13 restent à choisir). Rien n'est encore codé ni généré.
 
 ## Le principe
 
