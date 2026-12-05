@@ -40,20 +40,20 @@ prologue | P.I.F.      | Si j'éclaire, ils nous voient. S'ils nous voient, on m
 prologue | Pépito      | Tu fais toujours le calcul.
 prologue | P.I.F.      | Et il est toujours juste.
 prologue | Pépito      | ... Je l'ai ! La mâchoire de la relique !
-prologue | P.I.F.      | Bravo. Maintenant toute la jungle va essayé de nous tuer.
-prologue | Pépito      | Mais quel défétiste celui l...
+prologue | P.I.F.      | Bravo. Maintenant toute la jungle va essayer de nous tuer.
+prologue | Pépito      | Mais quel défaitiste celui l...
 prologue | BRUIT       | BOOOONG !
 prologue | Chef Massue | QUI VA LÀ ?!
-prologue | P.I.F.      | On va mourir..
+prologue | P.I.F.      | On va mourir...
 prologue | Pépito      | Pas encore. J'ai un plan !
 
 # --- 1er essai : la première rencontre. Pépito a la mâchoire de la relique, les gardes ont fait s'écrouler l'entrée... sur eux aussi.
 # (0.77 : juste après le prologue, au tout premier lancement : les gardes accourus au gong.)
 # (À deux, les répliques défilent seules : ce dialogue est joué à chaque partie, il reste court : 28 s, contre 21 s avant P.I.F.)
 départ | Chef Massue | Halte, voleur ! Rends-nous la relique sacrée !
-départ | P.I.F.      | Ils parlent notre langue ? C'est quoi se délire ?
-départ | Pépito      | Plus tard P.I.F. Trouve moi une sortie !
-départ | P.I.F.      | Trouve la toi même ta sortie.
+départ | P.I.F.      | Ils parlent notre langue ? C'est quoi ce délire ?
+départ | Pépito      | Plus tard P.I.F. Trouve-moi une sortie !
+départ | P.I.F.      | Trouve-la toi-même, ta sortie.
 départ | Chef Massue | Ha ! On a bloqué l'entrée : vous êtes pris au piège !
 départ | Pépito (clin d'œil) | Merci pour l'info.
 départ | P.I.F. (inquiet) | Non PÉPITO !!!

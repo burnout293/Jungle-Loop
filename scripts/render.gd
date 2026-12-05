@@ -977,12 +977,11 @@ const FOG_TINT := Color(0.62, 0.70, 0.72)
 # `base`: its row on the floor line. From the heights (no floor there), it stands GATE_AFTER_SKY further on,
 # on the floor come out of the mist, and a bank of mist hides where they meet.
 const GATES := {
-	3: {"pic": "trans-gate-dungeon-%s", "seam": 0.0, "base": 296.0},   # (05/12: two of them to choose from, Game.GATE)
+	3: {"pic": "trans-gate-dungeon-gothique", "seam": 45.0, "base": 296.0},   # (05/12: « gothique », his choice)
 	2: {"pic": "trans-gate-city", "seam": 38.0, "base": 278.0},       # (05/12: its left pylon nearer, he goes behind it)
 }
 
 const GATE_AFTER_SKY := 150.0
-const DUNGEON_SEAM := {"gothique": 45.0, "crypte": 64.0}   # (its left post nearer: tools/prep_dungeon_gates.py)
 
 ## What stands where the two sceneries meet now: « borne », « gate » or « brume » (by the scenery it leads to).
 func _trans_kind() -> String:
@@ -1004,9 +1003,6 @@ func _gate_at(edge: float, front: bool) -> Array:
 	var G: Dictionary = GATES[run.biome]
 	var pic: String = G["pic"]
 	var seam: float = G["seam"]
-	if run.biome == 3:                           # (0.83) the dungeon's: gothique or crypte
-		pic = pic % Game.GATE
-		seam = DUNGEON_SEAM.get(Game.GATE, 45.0)
 	var im: Texture2D = Art.tex.get(pic + ("-front" if front else ""))
 	if im == null:
 		return []

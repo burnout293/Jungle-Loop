@@ -1532,9 +1532,6 @@ static func next_biome(run: Run, b: int) -> int:
 # TRANS: "" (that choice), or one forced for a film (bench --trans=borne|brume|porte).
 # The meeting point is further ahead: what stands around it must come in from off screen, whole.
 static var TRANS := ""
-# (0.83) The dungeon's gate (his « c'est moche, fais moi 2 propositions » of 05/12): "gothique" (a gothic portal of
-# its own stone) or "crypte" (a crypt's door carved in the rock). Bench: --porte=gothique|crypte.
-static var GATE := "gothique"
 const TRANS_AHEAD := 1000.0
 const TRANS_CALM := 760.0           # only coins this far either side of it (what stands there must be seen whole)
 const TRANS_CALM_BEFORE := 500.0    # ... and this much more before it (a figure begun there runs on a while)

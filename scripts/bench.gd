@@ -39,7 +39,6 @@ func _ready() -> void:
 			"still": opts["still"] = true
 			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
-			"porte": Game.GATE = kv[1]             # (0.83) the dungeon's gate: gothique, crypte
 			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
 			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true

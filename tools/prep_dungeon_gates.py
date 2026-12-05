@@ -1,5 +1,6 @@
 """(0.83) The dungeon's two new gates (PixelLab, 05/12, « revois le portail, c'est moche, fais moi 2 propositions »):
-« gothique » (a gothic portal of the dungeon's own stone) and « crypte » (a crypt's door carved in the rock).
+« gothique » (a gothic portal of the dungeon's own stone, his choice of 05/12) and « crypte » (a crypt's door
+carved in the rock, refused: its source stays in assets/src).
 Made ready for the game:
   - the little runner PixelLab drew in each, painted out (its square filled from the stone next to it);
   - its empty rows on top taken away, then each column carried up (mirrored from its own top) so that it
@@ -29,7 +30,6 @@ GATES = {
     # floor: its floor line (row); runner: [col0, row0, col1, row1, dx, dy] the square, where to take its fill
     # from; front: the right post along its outline (gate_front.py, all right of it); seam: a column in the left post
     'gothique': {'floor': 274, 'runner': [[97, 248, 120, 275, 24, 0]], 'front': '0:157,100:162,258:157', 'seam': 45},
-    'crypte': {'floor': 263, 'runner': [[24, 238, 53, 264, 0, -24]], 'front': '0:157', 'seam': 64},
 }
 RUN_MIN = 10       # a column is carried up only if it is solid this far down from its top (not a lone spike)
 TOP_MAX = 45       # ... and if its top is this near the picture's (its sides, lower, keep their rocky outline)

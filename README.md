@@ -108,7 +108,7 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
 ## 0.83.0 (publiée le 05/12)
 
 Ses retours du 05/12 sur les transitions. Films : `--switch=1` avec `--trans=borne|brume|porte` (forcé),
-`--porte=gothique|crypte` (la porte du donjon).
+la porte du donjon : « gothique » (son choix du 05/12, « crypte » retirée).
 
 - **Choix par destination** (`render._trans_kind`) : vers le donjon et la ville, leur porte ; vers la forêt, la
   cascade ; sinon la brume. Forêt → pitons : la falaise (`lay_cliff`) et un banc de brume ; pitons → porte : un
