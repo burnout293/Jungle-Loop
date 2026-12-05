@@ -337,6 +337,12 @@ func _recipes() -> Dictionary:
 		# the escape: the knife out (a metal flick), a rope bitten through, a miss, free, the rope that held
 		"knife": [T(1800, 0.06, "square", 0.08, 0, 2600), T(2400, 0.12, "triangle", 0.1, 0.05, 1600)],
 		"held": [T(300, 0.5, "triangle", 0.18, 0, 110)],
+		# (0.84) the rule items: the coins a blow costs (Bourse de vie), the speed it takes (Compteur), the Sursis on
+		# (a heartbeat racing) and run out
+		"purse": arp([19, 16, 12, 7], 0.1, "square", 0.08, 0.04) + [N(0.2, 0.18, 6000)],
+		"speedo": [T(900, 0.35, "sawtooth", 0.12, 0, 260), N(0.15, 0.2, 2000)],
+		"reprieve": [T(60, 0.12, "sine", 0.55), T(60, 0.12, "sine", 0.5, 0.16), T(hz(24), 0.5, "square", 0.08, 0.3, hz(36))],
+		"reprieveEnd": [T(hz(19), 0.6, "triangle", 0.18, 0, 90)],
 	}
 
 ## Renders a list of voices into one sound, as Web Audio played them: each voice's volume falls

@@ -105,10 +105,10 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
-## 0.84 (en cours, rien de publié)
+## 0.84.0 (publiée le 05/12)
 
 - **Objets de règle** : les icônes choisies le 05/12 (`ico-purse`, `ico-speedo`, `ico-turbine`, `ico-battery`,
-  `ico-reprieve`, `ico-lavafloor`, PixelLab, essais dans `assets/src/objets-084`). Les objets ne sont pas codés.
+  `ico-reprieve`, `ico-lavafloor`, PixelLab, essais dans `assets/src/objets-084`), tous codés (ci-dessous).
 - **Kit du sol de lave** (sa règle du 05/12 : image profonde, pièces qui s'enchaînent, silhouettes d'avant-plan) :
   DA « orgues de basalte, lave dessus ». Pièces `lava-kit-*.png` (plat-1/2/3, trou, debut, fin, montee, descente)
   par `tools/prep_lava_kit.py` depuis `assets/src/lave-084/kit-*.png` : fond détouré, et chaque bout cousu sur
@@ -136,6 +136,26 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
 - **Mot de passe du debug** : l'archive `Archives/Jungle-Loop/mot-de-passe-debug.txt` donnait encore l'ancien mot
   fixe (retiré en 0.64) ; elle dit maintenant le mot du jour et comment créer sa clé (`tools/cle_debug.py`, jamais
   lancé : `reglages/cle-debug.txt` n'existe pas).
+- **Les 5 autres objets de règle** (sa demande du 05/12 : « code tous les objets en attente ») :
+  `reglages/plan-objets-combines.md`. Dans `Game.hit` : **Bourse de vie** (`purse`, un coup coûte `PURSE_COST`
+  500 pièces, envolées de pièces ; moins : KO ; compteur de pièces en rouge sous 500), **Compteur** (`speedo`, un
+  coup ôte `SPEEDO_HIT` 4 m/s à sa propre vitesse, `run.speedo_loss` ; sous `SPEEDO_MIN` 5 m/s : KO ; cadran en
+  km/h dans le bandeau, zone rouge où le prochain coup est le dernier, aiguille qui tremble près d'elle).
+  **Turbine à pièces** (`turbine`, +1 m/s par 100 pièces portées, 8 au plus, au-delà du plafond ; avec le
+  Compteur chaque pièce rend 0,1 m/s, un cœur ramassé rend un coup). **Pile survoltée** (`battery` : écarts entre
+  dangers ×0,5 sans passer sous ce qu'un atterrissage demande, gravité ×1,4, saut ×1,12, départ ×1,2).
+  **Sursis** (`reprieve`, niveaux 1-3 : `_knock_out` → `_reprieve_start` : 3/6/10 s à ×1,6, intouchable, halo rouge
+  au lieu du clignotement, « SURSIS 4,2 s » dans le bandeau ; puis `_ko_final`, la fin habituelle). Le trou fatal
+  passe par `Game.last_blow` (cœurs, ou la mesure de la règle).
+- **Objets existants, niveaux de course** : Idole dorée 4 = « ×2 » (`IDOL_MUL`), Sprint 2 et 3 (`SPRINT_K` :
+  ×1,7 et ×2,25 du bonus) ; Dernier élan après un Sursis : son rebond part à la vitesse du sursis ; Couteau
+  suisse après un Sursis : l'évasion se fait toute seule (`_capture`). Fenêtre du jour : objets reliés par « + »,
+  un niveau que seule une course donne en or.
+- **4 nouvelles courses** : « La Bourse ou la Vie » (Bourse de vie + Idole dorée 4 + Gemmes dispersées 3 +
+  Aimant 2), « Plein Gaz » (Compteur + Turbine + Sprint 2), « Haute Tension » (Pile survoltée + RedMonster 2 +
+  Esquive 1), « Le Dernier Sprint » (Sursis 3 + Couteau suisse 3 + Dernier élan 3). Debug → Prochaines courses :
+  une case par objet de règle (`Debug.RULE_OF`) ; banc : `--up=purse,...` (au plus haut niveau), `--gold=N`.
+  Sons : `purse`, `speedo`, `reprieve`, `reprieveEnd`. Les idées 7 à 13 du plan restent à choisir.
 
 ## 0.83.0 (publiée le 05/12)
 

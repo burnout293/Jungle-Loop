@@ -8,7 +8,7 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0}
 var t := 0.0
 var next_press := 0.6
 var hold_left := 0.0
@@ -42,6 +42,7 @@ func _ready() -> void:
 			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
 			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true
+			"gold": opts["gold"] = int(kv[1])       # (0.84) coins in hand at the start (the Bourse de vie, the Turbine)
 			"floor":                                # (0.84) the floor drawn everywhere: lave, jungle, city... (as the debug's « Sol »)
 				Art.forced_floor = kv[1]
 				Art.set_floor(Art.floor_kind)
@@ -133,10 +134,13 @@ func _start() -> void:
 	main.go("play")
 	var r: Game.Run = main.run
 	r.god = opts["god"]
-	for id in opts["up"]:                            # (0.84) a rule item (--up=lavaFloor): on the run itself
+	for id in opts["up"]:                            # (0.84) a rule item (--up=lavaFloor): on the run itself (its top level)
 		if SaveData.is_rule(id):
 			r.up = r.up.duplicate()
-			r.up[id] = 1
+			r.up[id] = SaveData.upgrade(id)["costs"].size()
+	Game.rules_setup(r)
+	r.gold = opts["gold"]
+	main._fill_hud()
 	if opts["bare"]:
 		main.ui.visible = false
 	main.render.hitbox = opts["hitbox"]

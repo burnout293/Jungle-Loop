@@ -399,7 +399,21 @@ static var URN_FROM := 600.0          # (unused since 0.65)
 static var URN_EVERY := 25000.0       # (0.65) a flying urn: extremely rare, one every this many metres, never in Histoire
 # 0.55, equipped (Run illimitée only): the Idole dorée adds IDOL_MUL[level] to every coin picked up; the Corne
 # de brousse: out of the temple on the rhino, for HORN_M[level] metres.
-const IDOL_MUL := [0.0, 0.25, 0.5, 0.75]
+const IDOL_MUL := [0.0, 0.25, 0.5, 0.75, 1.0]   # (0.84: level 4, « ×2 », only a Course du jour imposes it)
+# (0.84) The rule items (reglages/plan-objets-combines.md), only in a Course du jour:
+const PURSE_COST := 500                 # Bourse de vie: what a blow costs (no hearts; fewer coins: KO)
+const SPEEDO_HIT := 4.0 * PPM           # Compteur: the speed a blow takes off (no hearts) ...
+const SPEEDO_MIN := 5.0 * PPM           # ... under this, KO
+const SPEEDO_COIN := 0.1 * PPM          # ... with the Turbine, the speed a coin gives back
+const TURBINE_STEP := 100               # Turbine à pièces: +1 m/s every this many coins carried ...
+const TURBINE_MAX := 8                  # ... up to +8 m/s
+const BATTERY_SPEED := 1.2              # Pile survoltée: faster from the start ...
+const BATTERY_GRAV := 1.4               # ... falls harder ...
+const BATTERY_JUMP := 1.12              # ... jumps quicker (lower: 1.12² / 1.4) ...
+const BATTERY_GAP := 0.5                # ... and twice the dangers (the gaps halved, never under what a landing needs)
+const REPRIEVE_S := [0.0, 3.0, 6.0, 10.0]   # Sursis: the last sprint's seconds a level ...
+const REPRIEVE_MUL := 1.6               # ... at this times his speed
+const SPRINT_K := [0.0, 1.0, 1.7, 2.25] # (0.84) Sprint: SPEED_SPRINT times this a level (2 and 3: a Course du jour)
 const HORN_M := [0.0, 300.0, 500.0, 800.0]
 const BONUS_LOW := 60.0                 # (0.44: a much wider zigzag, BONUS_ZIG seconds each way)
 const BONUS_HIGH := 290.0
@@ -1141,6 +1155,11 @@ class Run:
 	var zone_k := 1.0              # (unused)
 	var mounts: Array = ["gorilla", "rhino", "dragonfly"]   # the animals that may wait on the road (Montures: on / off)
 	var brake := 0.0               # what the brakes picked up take off his speed, for good
+	var speedo_loss := 0.0         # (0.84) Compteur: the speed the blows took (coins and lives give it back)
+	var speedo_v := 0.0            # ... his own speed now, before any floor: what a blow is checked against
+	var reprieve_t := 0.0          # (0.84) Sursis: the last sprint's seconds left
+	var reprieved := false         # ... used (once a run)
+	var battery_on := false        # (0.84) the Pile survoltée's speed given (rules_setup, once)
 	var bonuses: Array = []        # the rare floating things (Item: kind "brake" or "urn")
 	var urn_laid := false          # an urn floated this run
 	var home_scene := -1           # (0.66) the temple's little scene (render.gd draw_home_scene): 0 the campfire, 1 the
@@ -1238,7 +1257,8 @@ class Run:
 
 	## (0.65) The gravity powers: Gravité augmentée (lower, quicker jumps), Gravité réduite (higher, slower).
 	func grav() -> float:
-		return (Game.GRAV_UP if int(up.get("gravUp", 0)) > 0 else 1.0) * (Game.GRAV_DOWN if int(up.get("gravDown", 0)) > 0 else 1.0)
+		return (Game.GRAV_UP if int(up.get("gravUp", 0)) > 0 else 1.0) * (Game.GRAV_DOWN if int(up.get("gravDown", 0)) > 0 else 1.0) \
+			* (Game.BATTERY_GRAV if int(up.get("battery", 0)) > 0 else 1.0)
 
 	func lvl(id: String) -> int:
 		if sky and id == "flight":               # (0.53) the heights: the Vol always on
@@ -1461,7 +1481,7 @@ static func new_run(upgrades: Dictionary, mode: String = "story", seed_: int = -
 	run.mode = mode
 	run.up = upgrades
 	run.sky_ok = mode == "story" or int(upgrades.get("flight", 0)) > 0   # (0.53) the heights: Histoire, or the Vol worn
-	run.base = SPEED_BASE + (SPEED_SPRINT if run.lvl("sprint") > 0 else 0.0)
+	run.base = SPEED_BASE + SPEED_SPRINT * SPRINT_K[mini(run.lvl("sprint"), SPRINT_K.size() - 1)]   # (0.84: 3 levels)
 	if mode == "story":                              # the guards' talks along the way: the road is empty there
 		run.talks = talks_for(STORY_TRY, STORY_CHAP)
 		run.chap = STORY_CHAP
@@ -1494,6 +1514,7 @@ static func new_run(upgrades: Dictionary, mode: String = "story", seed_: int = -
 		run.boss_at = INF
 		run.next_biome_at = ZONE_ENDLESS
 		run.by_mark = true
+	rules_setup(run)
 	return run
 
 # ---------- the floor ----------
@@ -2988,7 +3009,8 @@ static func spawn_pattern(run: Run) -> void:
 	# speed grows; only where a jump would no longer have room to land does it widen with the speed.
 	# 0.49: with the pressure, shorter gaps (never shorter than what a landing needs, `need`).
 	var need = lay_speed(run, x) * GAP_TIME * (1 - PRESS_NEED * press) + GAP_MARGIN
-	var gap = maxf(GAP_DIST * (1 - PRESS_GAP * press), need) * wrnd(0.85, 1.3 - 0.3 * press) * (1.3 if kind == "coins" else 1.0)
+	var dense = BATTERY_GAP if run.lvl("battery") > 0 and kind != "coins" else 1.0   # (0.84) Pile survoltée: twice the dangers
+	var gap = maxf(GAP_DIST * (1 - PRESS_GAP * press) * dense, need) * wrnd(0.85, 1.3 - 0.3 * press) * (1.3 if kind == "coins" else 1.0)
 	if kind == "spiders":
 		gap = maxf(gap, spider_gap(run, x))           # as much room after the row as within it
 	var clear = run.fm == null and not run.fm_due and not boss_road(run, x) and kind != "wave"
@@ -3676,10 +3698,26 @@ static func hit(run: Run, o: Obs) -> void:
 		return
 	if o != null:
 		o.gone = true
+	if run.reprieve_t > 0:                           # (0.84) the Sursis: nothing touches him any more
+		return
 	if run.mount != null:
 		dismount(run)
 		return
-	if not run.god:                                  # the debug menu's invincibility
+	if run.god:                                      # the debug menu's invincibility
+		pass
+	elif run.lvl("purse") > 0:                       # (0.84) Bourse de vie: a blow costs PURSE_COST coins, KO without them
+		if run.gold >= PURSE_COST:
+			run.gold -= PURSE_COST
+			_purse_spill(run)
+		else:
+			run.hearts = 0
+	elif run.lvl("speedo") > 0:                      # (0.84) Compteur: a blow costs speed, KO under SPEEDO_MIN
+		if run.speedo_v - SPEEDO_HIT >= SPEEDO_MIN:
+			run.speedo_loss += SPEEDO_HIT
+			run.events.append("speedo")
+		else:
+			run.hearts = 0
+	else:
 		run.hearts -= 1
 	run.shake = 0.6
 	run.flash = 1
@@ -3688,6 +3726,10 @@ static func hit(run: Run, o: Obs) -> void:
 		burst(run, run.cam + run.sx, run.p.y - 40, Color("#ff4d6d"), 12, 300)
 		run.events.append("hurt")
 		return
+	_knock_out(run)
+
+## (0.84) The last blow: the Rembobinage first, then the Sursis (a last sprint, the end after it), then the end.
+static func _knock_out(run: Run) -> void:
 	if run.rewind_left > 0:
 		run.rewind_left -= 1
 		run.hearts = run.max_hearts
@@ -3700,6 +3742,14 @@ static func hit(run: Run, o: Obs) -> void:
 			run.next_fm = run.dist + rnd(170, 300)
 		run.events.append("rewind")
 		return
+	if run.lvl("reprieve") > 0 and not run.reprieved and not (run.coop and not run.race) and biome_at(run, run.cam + run.sx) != SKY:
+		_reprieve_start(run)
+		return
+	_ko_final(run)
+
+## The end of a run (after the Sursis too): the bubble for two, the long fall from the heights, Dernier élan's
+## bounce (at the speed he has then: after a Sursis, much further), or thrown ahead head first.
+static func _ko_final(run: Run) -> void:
 	if run.coop and not run.race:                    # two players: he floats after the other, who can bring him back
 		to_bubble(run)
 		return
@@ -3757,6 +3807,65 @@ static func _lava_touch(run: Run, px: float, fl: float, mounted: bool) -> void:
 	for i in 22:                                     # a splash of lava, big enough to be read at speed
 		part(run, px + rnd(-24, 24), fl - 2, rnd(-220, 220), rnd(-560, -200), rnd(0.45, 0.85), colour_of(["#ff7a1a", "#ffb43a", "#fff0a0", "#c8320e"]), rnd(7, 14), 1400)
 	run.events.append_array(["bounce", "lava"])
+
+## (0.84) The Bourse de vie's blow: the coins it costs fly out of him (a few big ones, read at speed).
+static func _purse_spill(run: Run) -> void:
+	var x = run.cam + run.sx
+	for i in 18:
+		part(run, x + rnd(-16, 16), run.p.y - 40 + rnd(-16, 16), rnd(-320, 220), rnd(-620, -240), rnd(0.5, 0.9), colour_of(["#ffd35c", "#ffe9a0", "#e0a020"]), rnd(6, 11), 1500)
+	run.events.append("purse")
+
+## (0.84) The Sursis: knocked out, he runs on REPRIEVE_MUL times faster for REPRIEVE_S[level] seconds, untouchable;
+## what he picks up counts; then the end (_ko_final), at the speed he has then.
+static func _reprieve_start(run: Run) -> void:
+	run.reprieved = true
+	run.reprieve_t = REPRIEVE_S[mini(run.lvl("reprieve"), REPRIEVE_S.size() - 1)]
+	run.hearts = 0
+	run.p.inv = run.reprieve_t + 0.2
+	run.shake = 0.6
+	run.flash = 1
+	run.glitch = 0.6
+	burst(run, run.cam + run.sx, run.p.y - 40, Color("#ff4d6d"), 16, 340)
+	run.events.append_array(["hurt", "reprieve"])
+
+static func _reprieve_step(run: Run, dt: float) -> void:
+	if run.reprieve_t <= 0:
+		return
+	run.reprieve_t = maxf(0.0, run.reprieve_t - dt)
+	run.p.inv = maxf(run.p.inv, run.reprieve_t + 0.2)
+	if randf() < 0.6:                                # red sparks behind him: the time running out
+		part(run, run.cam + run.sx - 20, run.p.y - rnd(10, 60), rnd(-260, -120), rnd(-80, 40), rnd(0.2, 0.4), colour_of(["#ff4d6d", "#ffb0a0", "#c8320e"]), rnd(4, 8), 0)
+	if run.reprieve_t == 0 and run.leap == null and not run.dead:
+		run.p.inv = 0
+		run.events.append("reprieveEnd")
+		_ko_final(run)
+
+## (0.84) Whether the next blow ends the run (the hole's « fatal moment »): the hearts, or the rule's own measure.
+static func last_blow(run: Run) -> bool:
+	if run.god or run.rewind_left > 0 or run.reprieve_t > 0 or (run.lvl("reprieve") > 0 and not run.reprieved):
+		return false
+	if run.lvl("purse") > 0:
+		return run.gold < PURSE_COST
+	if run.lvl("speedo") > 0:
+		return run.speedo_v - SPEEDO_HIT < SPEEDO_MIN
+	return run.hearts == 1
+
+## (0.84) Turbine à pièces: what the coins carried add to his speed (px/s).
+static func turbine_bonus(run: Run) -> float:
+	if run.lvl("turbine") <= 0:
+		return 0.0
+	return mini(TURBINE_MAX, floori(run.gold / float(TURBINE_STEP))) * PPM
+
+## (0.84) What the rule items change at the start (new_run, and the debug menu after it): the Pile survoltée's speed,
+## a single « heart » for the Bourse de vie and the Compteur (their own measure is the life).
+static func rules_setup(run: Run) -> void:
+	if run.lvl("battery") > 0 and not run.battery_on:
+		run.battery_on = true
+		run.base *= BATTERY_SPEED
+	if run.lvl("purse") > 0 or run.lvl("speedo") > 0:
+		run.hearts = 1
+		run.max_hearts = 1
+	run.speedo_v = run.base                          # (the dial before the first step: his starting speed)
 
 ## What the road may ask of him: 2 with the Vol, 1 with Double saut, 0 on foot (in coop: road_tier).
 static func tier_of(run: Run) -> int:
@@ -3994,6 +4103,10 @@ static func _capture(run: Run, d: float, px: float, fl: float) -> bool:
 			part(run, px + rnd(-60, 60), fl - rnd(0, 40), rnd(-200, 200), rnd(-200, -40), rnd(0.4, 0.7), colour_of(["#e8dcc0", "#c9b89a"]), rnd(6, 11), 500)
 		c.phase = "offer" if run.knives + run.free_knives > 0 or story_revive_ok(run) else "gone"   # a Couteau suisse (or 0.59: Histoire's one chance a level): offered (main.gd)
 		c.timer = ESC_OFFER
+		if c.phase == "offer" and run.reprieved and run.lvl("swiss") > 0 and run.free_knives > 0 and escape_start(run):
+			run.events.append("cut")                 # (0.84) Couteau suisse + Sursis: the escape goes by itself
+			_release(run)
+			return true
 	if t0 < CATCH_FIGHT + 0.6 and c.t >= CATCH_FIGHT + 0.6:
 		run.events.append("snap")                    # (the photo: him on the spit)
 	match c.phase:
@@ -4319,6 +4432,8 @@ static func die(run: Run) -> void:
 
 static func jump(run: Run, v: float) -> void:
 	var p = run.p
+	if run.lvl("battery") > 0 and run.mount == null:   # (0.84) Pile survoltée: a quicker, shorter jump
+		v *= BATTERY_JUMP
 	p.vy = v
 	p.ground = false
 	p.plat = null
@@ -4737,6 +4852,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		run.events.append("dash")
 	var monster_was = run.monster.t                  # RedMonster: twice his speed for a few seconds
 	run.monster.t = maxf(0, run.monster.t - dt)
+	_reprieve_step(run, dt)
 	run.monster.cd = maxf(0, run.monster.cd - dt)
 	if monster_was > 0 and run.monster.t == 0:
 		run.events.append("monsterend")
@@ -4785,13 +4901,16 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		own = run.base + ZONE_SPEED.get(run.biome, SPEED_BASE) - SPEED_BASE + (run.pace_t - run.zone_t) * STORY_GAIN
 	else:
 		own = run.base + run.pace_t * SPEED_GAIN * run.gain_mul
-	own = minf(own, speed_cap(run))
+	own = minf(own, speed_cap(run)) + turbine_bonus(run)   # (0.84: the Turbine à pièces beyond the cap)
 	var raw = maxf(SPEED_BASE * 0.6, own)           # without the hourglasses picked up: what the road is laid for
-	own = maxf(SPEED_BASE * 0.6, own - run.brake)
+	run.speedo_v = own - run.brake - run.speedo_loss   # (0.84) the Compteur's measure: his own speed, no floor
+	own = maxf(SPEED_BASE * 0.6, own - run.brake - run.speedo_loss)
 	var pace = own
 	var road_pace = raw
 	if run.monster.t > 0:                            # RedMonster: twice his speed; the road stays laid for his own
 		pace *= MONSTER_MUL
+	if run.reprieve_t > 0:                           # (0.84) the Sursis: the last sprint (the road laid for his own)
+		pace *= REPRIEVE_MUL
 	if run.boss != null:
 		pace = BOSS_SPEED * (DEATH_PACE if run.boss.phase == "fall" else 1.0)
 		road_pace = pace
@@ -5449,7 +5568,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		if run.coop and run.mate != null and run.mate.get("b", false):
 			_rescue_check(run, px, box, d, move)        # the partner's bubble: jump into it to bring him back
 		# sinking into a hole on his last heart, with nothing to save him: that is the fatal moment
-		if p.y > GROUND + 24 and not p.ground and run.hearts == 1 and not run.god and run.rewind_left == 0 and run.mount == null and (not run.coop or run.race):
+		if p.y > GROUND + 24 and not p.ground and last_blow(run) and run.mount == null and (not run.coop or run.race):
 			for hp in run.pits:
 				if px > hp.x0 - 60 and px < hp.x1 + 60:
 					_fatal(run)
@@ -5649,7 +5768,9 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		if caught:
 			c.gone = true
 			if c.heart:                              # a life back, or its worth in gold when none is missing
-				if run.hearts < run.max_hearts:
+				if run.lvl("speedo") > 0 and run.speedo_loss > 0:   # (0.84) Compteur: a blow's speed back
+					run.speedo_loss = maxf(0.0, run.speedo_loss - SPEEDO_HIT)
+				elif run.hearts < run.max_hearts:
 					run.hearts += 1
 				else:
 					add_gold(run, HEART_GOLD)
@@ -5663,6 +5784,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			else:
 				add_gold(run, 1)
 				run.events.append("coin")
+				if run.speedo_loss > 0 and run.lvl("turbine") > 0:   # (0.84) Compteur + Turbine: picking up heals
+					run.speedo_loss = maxf(0.0, run.speedo_loss - SPEEDO_COIN)
 				burst(run, c.x, c.y, Color("#fff3a8"), 4, 150)
 			continue
 		if dist < reach:

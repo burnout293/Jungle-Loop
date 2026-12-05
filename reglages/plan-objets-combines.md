@@ -1,6 +1,6 @@
 # Jungle Loop — Plan : objets combinables et Courses du jour
 
-Proposition du 05/12, **validée le 05/12** (les 6 objets et les 5 courses ; les idées 7 à 13 restent à choisir). Icônes générées par PixelLab et choisies le 05/12 (`assets/img/ico-purse`, `ico-speedo`, `ico-turbine`, `ico-battery`, `ico-reprieve`, `ico-lavafloor` ; les essais dans `assets/src/objets-084`). Rien n'est encore codé.
+Proposition du 05/12, **validée le 05/12** (les 6 objets et les 5 courses ; les idées 7 à 13 restent à choisir). Icônes générées par PixelLab et choisies le 05/12 (`assets/img/ico-purse`, `ico-speedo`, `ico-turbine`, `ico-battery`, `ico-reprieve`, `ico-lavafloor` ; les essais dans `assets/src/objets-084`). **Tous codés en 0.84.0 (05/12)** : les 6 objets, les niveaux de course, les 5 courses (voir le README).
 
 ## Le principe
 

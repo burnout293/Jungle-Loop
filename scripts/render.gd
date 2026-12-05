@@ -2700,7 +2700,11 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 	var oy = n(p.y)
 	if dashing:                                      # the relic's aura
 		glow(c, ox, oy - 18 * SIZE, (30 + sin(t * 30) * 2) * SIZE, Color(1, 211 / 255.0, 92 / 255.0, 0.6))
-	if me and p.inv > 0 and leap == null and not (st != null and st["k"] < 1) and floori(t * 14) % 2 == 1:
+	var reprieve = me and run.reprieve_t > 0
+	if reprieve:                                     # (0.84) the Sursis: a red aura beating faster as it runs out
+		var beat = 7.0 if run.reprieve_t > 2.0 else 16.0
+		glow(c, ox, oy - 18 * SIZE, (28 + sin(t * beat) * 4) * SIZE, Color(1, 0.3, 0.36, 0.5))
+	if me and p.inv > 0 and leap == null and not reprieve and not (st != null and st["k"] < 1) and floori(t * 14) % 2 == 1:
 		return                                       # blinking while invincible
 	if p.ball != null or (me and run.ball_on and leap == null):   # the Sphère (0.65: or its mode): a ball of leaves
 		var base: Texture2D = Art.tex.get("hero-ball")

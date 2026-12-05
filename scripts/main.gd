@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.83.0"
+const VERSION := "0.84.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -934,6 +934,38 @@ func _check_turn() -> void:
 		var win = Vector2(get_window().size)
 		w["turn"].visible = win.x < win.y * 0.75
 
+## (0.84) The Compteur's dial: a cream half-disc, its red zone on the left (the speeds where the next blow is the
+## last), the needle at his speed (0 to DIAL_KMH), shaking in the red.
+const DIAL_KMH := 140.0
+func _speedo_draw(c: Control) -> void:
+	if run == null:
+		return
+	var sz = c.size
+	var ctr = Vector2(sz.x / 2, sz.y - a(1.5))
+	var r = minf(sz.x / 2, sz.y) - a(1.5)
+	var arc = func(f0: float, f1: float, rr: float) -> PackedVector2Array:
+		var pts = PackedVector2Array()
+		for i in 17:
+			var t = PI - PI * lerpf(f0, f1, i / 16.0)
+			pts.append(ctr + Vector2(cos(t), -sin(t)) * rr)
+		return pts
+	var face: PackedVector2Array = arc.call(0.0, 1.0, r)
+	face.append(ctr)
+	c.draw_colored_polygon(face, Color("#f3e6c4"))
+	var red_kmh = (Game.SPEEDO_MIN + Game.SPEEDO_HIT) / Game.PPM * 3.6
+	var red: PackedVector2Array = arc.call(0.0, red_kmh / DIAL_KMH, r)
+	red.append(ctr)
+	c.draw_colored_polygon(red, Color("#e0503a"))
+	var rim: PackedVector2Array = arc.call(0.0, 1.0, r)
+	rim.append(rim[0])
+	c.draw_polyline(rim, LINE, a(1.5))
+	var kmh = maxf(0.0, run.speedo_v) / Game.PPM * 3.6
+	var t = PI - PI * clampf(kmh / DIAL_KMH, 0.0, 1.0)
+	if kmh < red_kmh * 1.25:                         # near the red: the needle trembles
+		t += sin(time * 47.0) * 0.07
+	c.draw_line(ctr, ctr + Vector2(cos(t), -sin(t)) * (r - a(2)), Color("#c0141c"), a(1.5))
+	c.draw_circle(ctr, a(2), LINE)
+
 func _fill_hud() -> void:
 	hud_state = {"dist": -1, "gold": -1, "hearts": -1}
 	var hearts: HBoxContainer = w["hud-hearts"]
@@ -967,6 +999,9 @@ func _fill_hud() -> void:
 	w["hud-watch"].visible = run.spectating
 	w["hud-res-btn"].visible = run.spectating
 	w["hud-daily"].visible = run.daily
+	w["hud-speedo"].visible = run.lvl("speedo") > 0
+	w["hud-reprieve"].visible = false
+	w["hud-coins"].label_settings.font_color = GOLD
 	w["hud-res"].visible = run.spectating and watch_res
 
 func _build_hud() -> void:
@@ -981,6 +1016,19 @@ func _build_hud() -> void:
 	top.add_child(pill)
 	w["hud-dist"] = _label("0 m", ts("l"))
 	top.add_child(w["hud-dist"])
+	var sp = _hbox(4)                                # (0.84) the Compteur: his speed on a dial, in km/h
+	var dial = Control.new()
+	dial.custom_minimum_size = Vector2(a(40), a(20))
+	dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dial.draw.connect(func() -> void: _speedo_draw(dial))
+	sp.add_child(dial)
+	w["hud-kmh"] = _label("0 km/h", ts("l"))
+	sp.add_child(w["hud-kmh"])
+	w["hud-speedo"] = sp
+	w["hud-speedo-dial"] = dial
+	top.add_child(sp)
+	w["hud-reprieve"] = _label("", ts("l"), Color("#ff6b6b"))   # (0.84) the Sursis: its seconds left
+	top.add_child(w["hud-reprieve"])
 	var spacer = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1793,10 +1841,15 @@ func _daily_panel() -> void:
 	col.add_child(rl)
 	var kit = _hbox(8)
 	kit.add_child(_label("ÉQUIPEMENT", ts("s"), RELIC, 0))
+	var first = true
 	for id in d["kit"]:
 		var u = SaveData.upgrade(id)
 		if u.is_empty():
 			continue
+		if not first:                                # (0.84) a combination: the items joined by « + »
+			kit.add_child(_label("+", ts("s"), DIM, 0))
+		first = false
+		var lv = int(d["kit"][id])
 		var it = _hbox(3)
 		if u.get("rule", false):                     # (0.84) a rule item: in a gold frame, no level, its name in gold
 			var fr = PanelContainer.new()
@@ -1809,10 +1862,12 @@ func _daily_panel() -> void:
 			fr.add_theme_stylebox_override("panel", sb)
 			fr.add_child(_icon_rect(icon("ico-" + u["icon"]), 16))
 			it.add_child(fr)
-			it.add_child(_label(u["name"], ts("s"), GOLD, 0))
+			it.add_child(_label(u["name"] + (" %d" % lv if u["costs"].size() > 1 else ""), ts("s"), GOLD, 0))
 		else:
 			it.add_child(_icon_rect(icon("ico-" + u["icon"]), 16))
-			it.add_child(_label("%s %d" % [u["name"], int(d["kit"][id])], ts("s"), INK, 0))
+			var past = lv > u["costs"].size()            # (0.84) a level only a Course du jour gives: in gold
+			var nm = "%s ×2" % u["name"] if id == "idol" and lv >= 4 else "%s %d" % [u["name"], lv]
+			it.add_child(_label(nm, ts("s"), GOLD if past else INK, 0))
 		kit.add_child(it)
 	col.add_child(kit)
 	col.add_child(_daily_tiers(d, st))
@@ -8358,9 +8413,21 @@ func hud() -> void:
 	if d != hud_state["dist"]:
 		hud_state["dist"] = d
 		w["hud-dist"].text = "%d m" % d
+	if w["hud-speedo"].visible:                      # (0.84) the Compteur
+		var kmh = roundi(maxf(0.0, run.speedo_v) / Game.PPM * 3.6)
+		w["hud-kmh"].text = "%d km/h" % kmh
+		w["hud-kmh"].label_settings.font_color = Color("#ff6b6b") if Game.last_blow(run) else INK
+		w["hud-speedo-dial"].queue_redraw()
+	var rp = run.reprieve_t > 0                      # (0.84) the Sursis: its seconds, blinking at the end
+	w["hud-reprieve"].visible = rp
+	if rp:
+		w["hud-reprieve"].text = "SURSIS %.1f s" % run.reprieve_t
+		w["hud-reprieve"].modulate.a = 1.0 if run.reprieve_t > 1.5 or fmod(time, 0.3) < 0.18 else 0.35
 	if run.gold != hud_state["gold"]:
 		hud_state["gold"] = run.gold
 		w["hud-coins"].text = str(run.gold)
+		if run.lvl("purse") > 0:                     # (0.84) Bourse de vie: the coins are the life, red under a blow's cost
+			w["hud-coins"].label_settings.font_color = Color("#ff5a5a") if run.gold < Game.PURSE_COST else GOLD
 		var c: Label = w["hud-coins"]
 		c.pivot_offset = c.size / 2
 		c.scale = Vector2(1.35, 1.35)                # the little bounce

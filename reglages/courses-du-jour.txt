@@ -17,7 +17,10 @@
 #                                           compte pas). Leur nom en français, comme dans la boutique : Aimant,
 #                                           Double saut, Ressort, Esquive, Brise-tout, Sablier, Bottes de métal,
 #                                           Gemmes dispersées, Dernier élan, Vol, Trèfle, Vitalité, Fana de TNT…
-#                                           Objets de règle (seulement ici, sans niveau) : Sol de lave.
+#                                           Objets de règle (seulement ici, cadre doré) : Sol de lave, Bourse de
+#                                           vie, Compteur, Turbine à pièces, Pile survoltée, Sursis (niveaux 1 à 3).
+#                                           Niveaux que seule une course donne : Idole dorée 4 (« ×2 »), Sprint 2
+#                                           et 3 (encore plus vite).
 #   paliers   | 300 / 800 / 1600 / 2800     Bronze / Argent / Or / Légende, en mètres. Une course dure a des
 #                                           paliers plus courts ; repère d'une journée normale : 400/1000/2000/3500.
 #   vitesse   | 1.3                         départ et accélération multipliés (1 = normal, 1.3 = 30 % plus vite)
@@ -109,6 +112,30 @@ titre     | Le Sol Brûlant
 texte     | Le sol est de la lave : le toucher coûte un cœur. Vole, et ne redescends que sur les plates-formes.
 objets    | Sol de lave, Vol 2, Gravité augmentée
 paliers   | 250 / 600 / 1200 / 2200
+
+[course] L'argent c'est la vie
+titre     | La Bourse ou la Vie
+texte     | Plus de cœurs : chaque coup coûte 500 pièces, et sans elles c'est fini. Les pièces comptent double.
+objets    | Bourse de vie, Idole dorée 4, Gemmes dispersées 3, Aimant 2
+paliers   | 300 / 800 / 1600 / 3000
+
+[course] Pied au plancher
+titre     | Plein Gaz
+texte     | Plus de cœurs : chaque coup te ralentit, et sous 5 m/s c'est fini. Les pièces te font remonter.
+objets    | Compteur, Turbine à pièces, Sprint 2
+paliers   | 350 / 900 / 1800 / 3200
+
+[course] Survolté
+titre     | Haute Tension
+texte     | Tout va plus vite, deux fois plus d'obstacles : casse-les pour passer.
+objets    | Pile survoltée, RedMonster 2, Esquive 1
+paliers   | 250 / 600 / 1200 / 2200
+
+[course] Increvable
+titre     | Le Dernier Sprint
+texte     | KO ? Tu fonces encore 10 s, intouchable. Capturé après : tu t'évades tout seul.
+objets    | Sursis 3, Couteau suisse 3, Dernier élan 3
+paliers   | 450 / 1100 / 2200 / 3800
 
 # ─── Récompenses (les mêmes pour toutes les courses) ──────────────────────────────────────────────────────
 # « pieces N », « urne commune », « urne rare », « urne legendaire », et « + objet du jour » (un skin ou un

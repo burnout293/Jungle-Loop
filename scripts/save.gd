@@ -138,6 +138,11 @@ static func upgrade(id: String) -> Dictionary:
 ## imposes them (« objets | Sol de lave »), never in the shop. Drawn in the day's window with a gold frame.
 const RULES := [
 	{"id": "lavaFloor", "icon": "lavafloor", "kind": "regle", "rule": true, "power": true, "name": "Sol de lave", "desc": "Le sol est de la lave : le toucher coûte un cœur et te renvoie en l'air. Seuls les plates-formes et les montures portent.", "costs": [0]},
+	{"id": "purse", "icon": "purse", "kind": "regle", "rule": true, "power": true, "name": "Bourse de vie", "desc": "Plus de cœurs : chaque coup coûte 500 pièces. Moins de 500 pièces au moment du coup : KO.", "costs": [0]},
+	{"id": "speedo", "icon": "speedo", "kind": "regle", "rule": true, "power": true, "name": "Compteur", "desc": "Plus de cœurs : chaque coup te fait perdre 4 m/s. Sous 5 m/s : KO. Ta vitesse s'affiche en km/h.", "costs": [0]},
+	{"id": "turbine", "icon": "turbine", "kind": "regle", "rule": true, "power": true, "name": "Turbine à pièces", "desc": "Chaque tranche de 100 pièces portées ajoute 1 m/s, jusqu'à 8. Avec le Compteur : chaque pièce rend un peu de vitesse.", "costs": [0]},
+	{"id": "battery", "icon": "battery", "kind": "regle", "rule": true, "power": true, "name": "Pile survoltée", "desc": "Deux fois plus d'obstacles, des sauts plus courts et plus vifs, une chute plus lourde, 20 % plus vite.", "costs": [0]},
+	{"id": "reprieve", "icon": "reprieve", "kind": "regle", "rule": true, "power": true, "name": "Sursis", "desc": "KO : tu fonces encore, 1,6 fois plus vite et intouchable, pendant 3 s, 6 s ou 10 s (niveaux 1 à 3), puis tu tombes. Ce que tu ramasses compte.", "costs": [0, 0, 0]},
 ]
 
 static func is_rule(id: String) -> bool:
