@@ -119,7 +119,7 @@ static var MAGNET := [0.0, 110.0, 170.0, 240.0]
 static var DRUNK := [0.0, 0.06, 0.1, 0.15]   # Relique altérée: share of the creatures that are harmless
 # Relique altérée also stops the sceneries from changing: where one would begin, a strip of the next
 # one RELIC_STRIP long goes by, and the scenery comes back.
-static var RELIC_STRIP := 480.0
+static var RELIC_STRIP := 1600.0          # (0.83: was 480; between its two banks of mist it must be seen)
 static var SPRING_K := 0.1              # Ressort: this much more push per level
 # The Vol: how fast the leaf rotor climbs, by level (12, 13.5, 15 m/s); once released the climb stops
 # (VOL_STOP: 1 at once, 0 not at all) and gravity is VOL_DROP times stronger until he lands.
@@ -1073,7 +1073,7 @@ class Run:
 	var split_end := -INF          # (0.69) the dungeon in two: where its last cycle ended (a new stretch past it)
 	var split_hard := 0            # ... which part is the hard one in this stretch: 0 below, 1 above
 	var split_next := [0.0, 0.0]   # ... where each part's next danger may stand (kept from one cycle to the next)
-	var split_starts: Array = []   # (0.70) where each stretch began (render.gd hangs there which part is the hard one)
+	var split_starts: Array = []   # (0.70) where each stretch began (its banners taken away in 0.83, his wish)
 	var easy_until := 0.0
 	var dash := Active.new()
 	var slow := Active.new()
@@ -1517,11 +1517,20 @@ static func next_biome(run: Run, b: int) -> int:
 		nb = NEXT_BIOME[nb]
 	return nb
 
-# (0.83) How one scenery gives way to the next (render.gd draws it): « mosaic » (tiles turning, until he picks
-# one), « borne » (a landmark where they meet), « brume » (a bank of mist), « passage » (a dark way under rock),
-# « porte » (into the dungeon through its gate, into the city through its toll gate, into the forest « borne »).
-# Any but the mosaic needs the meeting point further ahead: what stands around it must come in from off screen.
-static var TRANS := "mosaic"
+# (0.83) How one scenery gives way to the next (render.gd draws it), his choice of 05/12: by the one it leads
+# to. Into the forest, its great waterfall (« borne »); into the dungeon, its gate; into the city, its toll gate;
+# into the heights from the forest, their cliff (with a bank of mist behind it); any other way, and both ends of
+# Relique altérée's strip, a bank of mist (« brume »). No more tiles turning (the mosaic), no dark way (refused).
+# TRANS: "" (that choice), or one forced for a film (bench --trans=borne|brume|porte).
+# The meeting point is further ahead: what stands around it must come in from off screen, whole.
+static var TRANS := ""
+# (0.83) What holds up the dungeon's deck (his remark of 05/12: it floated): "piliers" (its skull pillars, from
+# the floor up to it, tools/make_deck_pillar.py) or "chaines" (hung from heavy chains up out of sight).
+# Bench: --deck=piliers|chaines.
+static var DECK := "piliers"
+# (0.83) The dungeon's gate (his « c'est moche, fais moi 2 propositions » of 05/12): "gothique" (a gothic portal of
+# its own stone) or "crypte" (a crypt's door carved in the rock). Bench: --porte=gothique|crypte.
+static var GATE := "gothique"
 const TRANS_AHEAD := 1000.0
 const TRANS_CALM := 760.0           # only coins this far either side of it (what stands there must be seen whole)
 const TRANS_CALM_BEFORE := 500.0    # ... and this much more before it (a figure begun there runs on a while)
@@ -2581,7 +2590,8 @@ static func spawn_pattern(run: Run) -> void:
 		if not cliff:                                # the mark, the same on both phones (alone: update(), when
 			run.prev_biome = run.biome               # he reaches the mark, just off screen)
 			run.biome = next_biome(run, run.biome)
-			run.biome_x = x
+			run.biome_x = x + TRANS_CALM + 200.0     # (0.83: what stands where they meet comes in whole, coins
+			run.trans_calm = Vector2(x, run.biome_x + TRANS_CALM)   # only around it)
 		if run.mode == "story":
 			run.coop_biome_x = coop_next_mark(run.coop_biome_x - COOP_AHEAD) + COOP_AHEAD
 		else:
@@ -5476,10 +5486,9 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 	if run.dist >= run.next_biome_at:
 		run.by_mark = true                           # from now on the changes come with the distance marks
 		run.next_biome_at = maxf(2 * Z, (floorf(run.dist / Z) + 1) * Z) if run.mode != "endless" else (floorf(run.dist / Z) + 1) * Z
-		var at = run.cam + run.view_w + 400 + (TRANS_AHEAD if TRANS != "mosaic" else 0.0)   # the new scenery starts ahead, off screen, and scrolls in
-		if TRANS != "mosaic":                         # (past what is laid already: a stretch of the dungeon in two
-			at = maxf(at, run.next_x + TRANS_CALM + 200.0)   # ran on behind the city's gate)
-			run.trans_calm = Vector2(at - TRANS_CALM - TRANS_CALM_BEFORE, at + TRANS_CALM)
+		var at = run.cam + run.view_w + 400 + TRANS_AHEAD   # the new scenery starts ahead, off screen, and scrolls in
+		at = maxf(at, run.next_x + TRANS_CALM + 200.0)   # (past what is laid already: a stretch of the dungeon in
+		var calm = Vector2(at - TRANS_CALM - TRANS_CALM_BEFORE, at + TRANS_CALM)   # two ran on behind the city's gate)
 		if run.coop:
 			pass                                     # (for two, spawn_pattern changed it already, at a place on the road)
 		elif run.lvl("drunk") > 0:                   # Relique altérée: the next scenery only goes by, and this one comes back
@@ -5487,12 +5496,14 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			run.strip_biome = NEXT_BIOME[sb] if sb == SKY else sb   # (never the heights: no floor to run on)
 			run.strip_x0 = at
 			run.strip_x1 = at + RELIC_STRIP
+			run.trans_calm = Vector2(calm.x, at + RELIC_STRIP + TRANS_CALM)   # (0.83: mist at both its ends)
 		elif run.biome == 0 and next_biome(run, run.biome) == SKY:
 			_cliff_begin(run)                        # (0.54) from the forest to the heights: a cliff, laid ahead
 		else:
 			run.prev_biome = run.biome
 			run.biome = next_biome(run, run.biome)
 			run.biome_x = at
+			run.trans_calm = calm
 		if run.mode == "story":                      # a new place: its own speed (ZONE_SPEED), gaining STORY_GAIN
 			run.zone_t = run.pace_t
 			run.brake = 0.0                          # (the hourglasses picked up count for one place)

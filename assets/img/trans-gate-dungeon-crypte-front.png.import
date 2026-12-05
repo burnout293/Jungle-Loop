@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6bki3sssbo5k"
-path="res://.godot/imported/trans-gate-dungeon.png-e39a6a7e7044788a0ba9400507bea1e5.ctex"
+uid="uid://c22oi7ptpmlgf"
+path="res://.godot/imported/trans-gate-dungeon-crypte-front.png-4f2958b88d1bcd67369f091c332326a1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/img/trans-gate-dungeon.png"
-dest_files=["res://.godot/imported/trans-gate-dungeon.png-e39a6a7e7044788a0ba9400507bea1e5.ctex"]
+source_file="res://assets/img/trans-gate-dungeon-crypte-front.png"
+dest_files=["res://.godot/imported/trans-gate-dungeon-crypte-front.png-4f2958b88d1bcd67369f091c332326a1.ctex"]
 
 [params]
 

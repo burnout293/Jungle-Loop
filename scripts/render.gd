@@ -34,8 +34,6 @@ const CLIFF_TOP_ROW := 28               # on this row (tools: assets/src/falaise
 const CLIFF_A_ROW := 14                 # (0.72) cliff-a.png (« falaise A », 8 pictures): its moss's top on this row,
 const CLIFF_A_LIP := 79                 # its edge (where the floor ends) on this column
 const SLICE := 4
-const TILE := 16.0
-const SPREAD := 120.0
 const LOG_CUT := 12
 const LOG_ROOF := 30.0
 const LOG_FLOOR := 68.0 - 12.0
@@ -931,46 +929,13 @@ func paint(c: CanvasItem, S: Dictionary, clip: Rect2, sky: bool) -> void:
 	if base.has_area():
 		c.draw_rect(base, S["base"])
 
-## Two sceneries meet at `edge` (screen x). The far scenery changes tile by tile, like a picture loading:
-## each tile has its own moment, up to SPREAD pixels before or after the edge, and flashes as it turns.
-func mosaic(c: CanvasItem, edge: float) -> void:
-	var A: Dictionary = Art.scene[run.prev_biome]
-	var B: Dictionary = Art.scene[run.biome]
-	var whole = Rect2(0, -8, view_w, VH + 16)
-	if run.prev_biome == run.biome or edge <= -SPREAD:
-		paint(c, B, whole, false)
-		return
-	if edge - SPREAD >= view_w:
-		paint(c, A, whole, false)
-		return
-	paint(c, A, whole, false)
-	var left = maxf(0, floorf((edge - SPREAD) / TILE) * TILE)
-	var right = minf(ceilf(view_w / TILE) * TILE, ceilf((edge + SPREAD) / TILE) * TILE)
-	if right < view_w:
-		paint(c, B, Rect2(right, 0, view_w - right, VH), true)
-	var lit: Array = []
-	var x = left
-	while x < right:
-		var y = 0.0
-		while y < VH:
-			var at = edge + (h01(x / TILE + 31 * (y / TILE), 2) - 0.5) * 2 * SPREAD
-			if x > at:
-				paint(c, B, Rect2(x, y, TILE, TILE), true)
-			elif x > at - 14:
-				lit.append(Vector2(x, y))
-			y += TILE
-		x += TILE
-	for p in lit:
-		rect(c, p.x, p.y, TILE, TILE, Color(210 / 255.0, 1, 250 / 255.0, 0.8))
-
 # ---------- (0.83) from one scenery to the next ----------
-# His wish of 01/12: no more tiles turning (the mosaic above). Three ways, filmed for him to pick one (bench
-# --trans=; the pictures are placeholders drawn by tools/make_trans_proto.py, but the waterfall):
-#   « borne »: the forest's great waterfall stands where they meet; the far sceneries meet behind its rock,
-#     its foam over the floors' meeting;
-#   « brume »: a bank of mist stands there, a low one lies on the path;
-#   « passage »: a mountain the path goes through; the sceneries meet in the dark way, his own light around
-#     him, the floor still seen (half as dark).
+# His wish of 01/12: no more tiles turning; his choice of 05/12 (Game.TRANS), by the scenery it leads to:
+#   « borne » (into the forest): its great waterfall stands where they meet; the far sceneries meet behind its
+#     rock, its spray over the floors' meeting;
+#   « gate » (into the dungeon, into the city): their gate, he goes in through it;
+#   « brume » (any other way, Relique altérée's strip): a bank of mist stands there, a low one lies on the path.
+# (The mist pictures are drawn by tools/make_trans_proto.py.)
 const BORNE_SEAM := 188.0          # the waterfall's column where they meet (rock from its 40th row down)
 const BORNE_LIGHT := 0.5           # its full colours over the veiled one, this much
 const SPRAY_FRAMES := 8            # trans-spray.png: its spray on the path where the floors meet
@@ -978,38 +943,49 @@ const LYING_ROW := 52.0            # trans-spray.png, trans-fog-low.png: their f
 const FOG_FRAMES := 12
 const FOG_FPS := 8.0
 const FOG_TINT := Color(0.62, 0.70, 0.72)
-const MOUNT_TINT := Color(0.66, 0.70, 0.76)   # (veiled a little, as the waterfall: behind the action)
-const MOUNT_FLOOR := 330.0         # trans-mountain.png (tools/make_trans_proto.py): its floor line's row, the way
-const MOUTH_IN := 92.0             # through it from this column to MOUTH_OUT
-const MOUTH_OUT := 508.0
-const PASS_RAMP := 84.0            # the dark deepening from a mouth, in PASS_STEPS steps
-const PASS_STEPS := 7
-const PASS_DEEP := 0.97
-const PASS_FLOOR := 0.6            # the floor in the dark: this much of it (he must see where he runs)
-const PASS_DARK := Color("#07040c")
 
 # (0.83) « porte », his idea of 01/12: the dungeon entered through its gate, the city through a high-tech toll
 # gate (PixelLab, tools/fix_gate.py). Each stands whole from under the floor to above the screen, opaque where
-# the sceneries meet (`seam`: a column of its, in a side post); its back drawn behind him, its front (all but
-# the way through, trans-gate-*-front.png) in front: he goes in through it. `base`: its row on the floor line.
+# the sceneries meet (`seam`: a column of its, in the near post); drawn whole behind him, then its near post
+# again in front of him (trans-gate-*-front.png, tools/gate_front.py): he goes IN through it (05/12).
+# `base`: its row on the floor line. From the heights (no floor there), it stands GATE_AFTER_SKY further on,
+# on the floor come out of the mist, and a bank of mist hides where they meet.
 const GATES := {
-	3: {"pic": "trans-gate-dungeon", "seam": 30.0, "base": 300.0},
-	2: {"pic": "trans-gate-city", "seam": 38.0, "base": 278.0},
+	3: {"pic": "trans-gate-dungeon-%s", "seam": 0.0, "base": 296.0},   # (05/12: two of them to choose from, Game.GATE)
+	2: {"pic": "trans-gate-city", "seam": 38.0, "base": 278.0},       # (05/12: its left pylon nearer, he goes behind it)
 }
 
-## What stands where the two sceneries meet now: « borne », « brume », « passage », or a gate.
+const GATE_AFTER_SKY := 150.0
+const DUNGEON_SEAM := {"gothique": 45.0, "crypte": 64.0}   # (its left post nearer: tools/prep_dungeon_gates.py)
+
+## What stands where the two sceneries meet now: « borne », « gate » or « brume » (by the scenery it leads to).
 func _trans_kind() -> String:
-	if Game.TRANS == "porte":
-		return "gate" if GATES.has(run.biome) else "borne"
-	return Game.TRANS
+	var forced = Game.TRANS
+	if forced == "porte" or forced == "":
+		if GATES.has(run.biome):
+			return "gate"
+		if run.biome == 0 or forced == "porte":
+			return "borne"
+		return "brume"
+	return forced
+
+## A bank of mist where they meet: from the heights to a gate, or (Relique altérée) either end of its strip.
+func _mist_too(edge: float) -> bool:
+	return _trans_kind() == "brume" or (_trans_kind() == "gate" and run.prev_biome == Game.SKY)
 
 ## The gate's picture (« -front »: its front) and where it stands on the screen.
 func _gate_at(edge: float, front: bool) -> Array:
 	var G: Dictionary = GATES[run.biome]
-	var im: Texture2D = Art.tex.get(G["pic"] + ("-front" if front else ""))
+	var pic: String = G["pic"]
+	var seam: float = G["seam"]
+	if run.biome == 3:                           # (0.83) the dungeon's: gothique or crypte
+		pic = pic % Game.GATE
+		seam = DUNGEON_SEAM.get(Game.GATE, 45.0)
+	var im: Texture2D = Art.tex.get(pic + ("-front" if front else ""))
 	if im == null:
 		return []
-	return [im, snap(edge - float(G["seam"])), minf(floor_px(edge), GN) + 6 - float(G["base"])]
+	var x = edge + (GATE_AFTER_SKY if run.prev_biome == Game.SKY else 0.0)
+	return [im, snap(x - seam), minf(floor_px(x), GN) + 6 - float(G["base"])]
 
 ## Its back, over what stands behind the path there (mounds, props, chains: none inside its way through), under
 ## the floor.
@@ -1031,46 +1007,29 @@ func _trans_front(c: CanvasItem) -> void:
 	if not g.is_empty():
 		blit(c, g[0], g[1], g[2])
 
-## A change on screen (not the mosaic), `half` its reach either side of where they meet.
+## A change on screen, `half` its reach either side of where they meet.
 func _trans_on(edge: float, half: float) -> bool:
-	return Game.TRANS != "mosaic" and run.prev_biome != run.biome and edge + half > -CULL and edge - half < view_w + CULL
+	return run.prev_biome != run.biome and edge + half > -CULL and edge - half < view_w + CULL
 
-## The two far sceneries side by side, each with its sky: the old one left of `edge`, the new one right of it.
+## The far sceneries side by side, each with its sky (Relique altérée's strip too); where they meet, a ragged
+## line (what stands there hides it, but over its top the skies would show a straight one).
+const FAR_ROW := 4.0
+
 func split(c: CanvasItem, edge: float) -> void:
-	var A: Dictionary = Art.scene[run.prev_biome]
-	var B: Dictionary = Art.scene[run.biome]
-	if run.prev_biome == run.biome or edge <= 0:
-		paint(c, B, Rect2(0, -8, view_w, VH + 16), true)
-	elif edge >= view_w:
-		paint(c, A, Rect2(0, -8, view_w, VH + 16), true)
-	else:
-		paint(c, A, Rect2(0, -8, edge, VH + 16), true)
-		paint(c, B, Rect2(edge, -8, view_w - edge, VH + 16), true)
+	_by_pieces(edge, func(S, x0, x1, y0, y1): paint(c, S, Rect2(x0, maxf(y0, -8.0), x1 - x0, minf(y1, VH + 8.0) - maxf(y0, -8.0)), true), func(_A, _B, _e): return [[-8.0, VH + 8.0]], FAR_ROW, 2)
 
 ## (0.83) His rule of 01/12: never anything cut straight in sight. The two floors meet along a ragged line, as
 ## stones fitted into each other (SEAM_W either side, row by row), under the spray or the mist.
 const SEAM_W := 26.0
 const SEAM_ROW := 2.0
 
-func _floors_meet(c: CanvasItem, A: Dictionary, B: Dictionary, edge: float, bottom: float) -> void:
-	draw_ground(c, A, 0, edge - SEAM_W, bottom)
-	draw_ground(c, B, edge + SEAM_W, view_w, bottom)
-	var seed = floori(run.biome_x / 100.0)
-	var y = minf(floor_px(edge), GN) - 40
-	var row = 0
-	while y < VH + 8:
-		var k = 0.6 * sin(row * 0.31 + seed) + 0.25 * sin(row * 0.87 + seed * 1.7) + 0.15 * (h01(floori(row / 3.0), seed) - 0.5)
-		var jx = snap(edge + k * SEAM_W)
-		draw_ground(c, A, edge - SEAM_W, jx, bottom, y, y + SEAM_ROW)
-		draw_ground(c, B, jx, edge + SEAM_W, bottom, y, y + SEAM_ROW)
-		y += SEAM_ROW
-		row += 1
-
 func _borne_foot(edge: float) -> float:
 	return minf(floor_px(edge), GN) + FALLS_SINK
 
 ## Behind the hills: the landmark, or the bank of mist.
 func _trans_back(c: CanvasItem, edge: float) -> void:
+	for end in _strip_ends():                        # Relique altérée: mist at both ends of its strip
+		_fog_bank(c, end, 3)
 	match _trans_kind():
 		"borne":
 			var tc: Texture2D = Art.tex.get("forest-falls")
@@ -1089,17 +1048,99 @@ func _trans_back(c: CanvasItem, edge: float) -> void:
 				var w_: Texture2D = Art.tex.get("forest-falls-wing" + layer[0])
 				region(c, w_, ww * fw, 0, ww, w_.get_height(), x0 - ww + FALLS_OVERLAP, foot - w_.get_height(), ww, w_.get_height(), mod)
 				region(c, c_, cw * fc, 0, cw, c_.get_height(), x0, foot - c_.get_height(), cw, c_.get_height(), mod)
-		"brume":
-			var fog: Texture2D = Art.tex.get("trans-fog")
-			if fog == null or not _trans_on(edge, 300):
-				return
-			var w = fog.get_width() / float(FOG_FRAMES)
-			var fr = floori(t * FOG_FPS) % FOG_FRAMES
-			var foot = minf(floor_px(edge), GN) + 14
-			region(c, fog, w * fr, 0, w, fog.get_height(), snap(edge - w / 2), foot - fog.get_height(), w, fog.get_height(), FOG_TINT)
+		_:
+			if _mist_too(edge) and _trans_on(edge, 300):
+				_fog_bank(c, edge, 0)
 
-## Over the floors' meeting (behind the dangers and him): the waterfall's foam, the low mist, or the dark way.
+## A bank of mist standing at `x` (screen), from the floor up past the top of the screen; `ph`: its own beat.
+func _fog_bank(c: CanvasItem, x: float, ph: int) -> void:
+	var fog: Texture2D = Art.tex.get("trans-fog")
+	if fog == null or x < -200 or x > view_w + 200:
+		return
+	var w = fog.get_width() / float(FOG_FRAMES)
+	var fr = (floori(t * FOG_FPS) + ph) % FOG_FRAMES
+	var foot = minf(floor_px(x), GN) + 14
+	region(c, fog, w * fr, 0, w, fog.get_height(), snap(x - w / 2), foot - fog.get_height(), w, fog.get_height(), FOG_TINT)
+
+## Mist lying on the path at `x` (screen).
+func _fog_low(c: CanvasItem, x: float, ph: int) -> void:
+	var low: Texture2D = Art.tex.get("trans-fog-low")
+	if low == null or x < -300 or x > view_w + 300:
+		return
+	var w = low.get_width() / float(FOG_FRAMES)
+	var fr = (floori(t * FOG_FPS) + ph) % FOG_FRAMES
+	region(c, low, w * fr, 0, w, low.get_height(), snap(x - w / 2), floor_px(x) - LYING_ROW, w, low.get_height(), FOG_TINT)
+
+## Relique altérée: its strip's two ends on screen (screen x), where the sceneries meet.
+func _strip_ends() -> Array:
+	if run == null or run.strip_biome < 0:
+		return []
+	return [snap(sx(run.strip_x0)), snap(sx(run.strip_x1))]
+
+## (0.83) The sceneries along the screen, left to right: [from (screen x), scenery, its seed], each to the
+## next one's start. Where two meet, never a straight cut (his rule of 01/12): see _by_pieces.
+func _pieces(edge: float) -> Array:
+	var seed = floori(run.biome_x / 100.0)
+	var out: Array = [[-INF, run.prev_biome if run.prev_biome != run.biome and edge > 0 else run.biome, 0]]
+	if run.prev_biome != run.biome and edge > 0 and edge < view_w:
+		out.append([edge, run.biome, seed])
+	var ends = _strip_ends()
+	if not ends.is_empty() and ends[1] > 0 and ends[0] < view_w:
+		var back: int = run.biome if ends[1] >= edge else run.prev_biome
+		var keep: Array = []
+		for p in out:
+			if p[0] < ends[0]:
+				keep.append(p)
+		keep.append([ends[0], run.strip_biome, floori(run.strip_x0 / 100.0)])
+		keep.append([ends[1], back, floori(run.strip_x1 / 100.0)])
+		out = keep
+	return out
+
+## Each scenery's own layer (`draw.call(S, x0, x1, y0, y1)`, S its scenery) in its stretch of the screen;
+## where two meet, SEAM_W either side, a ragged line row by row (rows of `row` pixels, in the bands
+## `bands.call(A, B, x)` gives: [[y0, y1], ...]).
+func _by_pieces(edge: float, draw: Callable, bands: Callable, row: float, salt: int) -> void:
+	var P = _pieces(edge)
+	for i in P.size():
+		var x0: float = P[i][0] + (SEAM_W if i > 0 else 0.0)
+		var x1: float = (P[i + 1][0] - SEAM_W) if i + 1 < P.size() else INF
+		x0 = maxf(x0, 0.0)
+		x1 = minf(x1, view_w)
+		if x1 > x0:
+			draw.call(Art.scene[P[i][1]], x0, x1, -400.0, 800.0)
+	for i in range(1, P.size()):
+		var e: float = P[i][0]
+		if e < -SEAM_W or e > view_w + SEAM_W:
+			continue
+		var A: Dictionary = Art.scene[P[i - 1][1]]
+		var B: Dictionary = Art.scene[P[i][1]]
+		var seed: int = P[i][2] + salt * 7
+		for band in bands.call(A, B, e):
+			var y: float = band[0]
+			var k_row = 0
+			while y < band[1]:
+				var k = 0.6 * sin(k_row * 0.31 + seed) + 0.25 * sin(k_row * 0.87 + seed * 1.7) + 0.15 * (h01(floori(k_row / 3.0), seed) - 0.5)
+				var jx = snap(e + k * SEAM_W)
+				draw.call(A, e - SEAM_W, jx, y, y + row)
+				draw.call(B, jx, e + SEAM_W, y, y + row)
+				y += row
+				k_row += 1
+
+## The leaves' rows (top, bottom) of two sceneries' edges: where they meet, only these are drawn row by row.
+func _fore_bands(A: Dictionary, B: Dictionary, _e: float) -> Array:
+	var hi = 0
+	var lo = 0
+	for S in [A, B]:
+		for im in S["fore"]["high"]:
+			hi = maxi(hi, im.get_height())
+		for im in S["fore"]["low"]:
+			lo = maxi(lo, im.get_height())
+	return [[-8.0, hi - 2.0], [VH - lo, VH + 8.0]]
+
+## Over the floors' meeting (behind the dangers and him): the waterfall's spray, or the low mist.
 func _trans_floor(c: CanvasItem, edge: float) -> void:
+	for end in _strip_ends():
+		_fog_low(c, end, 8)
 	match _trans_kind():
 		"borne":                                     # the waterfall's spray over the floors' meeting
 			var sp: Texture2D = Art.tex.get("trans-spray")
@@ -1108,70 +1149,9 @@ func _trans_floor(c: CanvasItem, edge: float) -> void:
 			var w = sp.get_width() / float(SPRAY_FRAMES)
 			var fr = floori(t * 10.0) % SPRAY_FRAMES
 			region(c, sp, w * fr, 0, w, sp.get_height(), snap(edge - w / 2), floor_px(edge) - LYING_ROW, w, sp.get_height())
-		"brume":
-			var low: Texture2D = Art.tex.get("trans-fog-low")
-			if low == null or not _trans_on(edge, 300):
-				return
-			var w = low.get_width() / float(FOG_FRAMES)
-			var fr = (floori(t * FOG_FPS) + 5) % FOG_FRAMES
-			region(c, low, w * fr, 0, w, low.get_height(), snap(edge - w / 2), floor_px(edge) - LYING_ROW, w, low.get_height(), FOG_TINT)
-		"passage":
-			var mt: Texture2D = Art.tex.get("trans-mountain")
-			if mt == null or not _trans_on(edge, mt.get_width() / 2.0 + 60):
-				return
-			var left = snap(edge - mt.get_width() / 2.0)
-			var x_in = left + MOUTH_IN
-			var x_out = left + MOUTH_OUT
-			var step = PASS_RAMP / PASS_STEPS
-			var x = x_in
-			while x < x_out:                         # the dark over the way, in steps from each mouth
-				var into = minf(x - x_in, x_out - x - step)
-				var col = PASS_DARK
-				col.a = PASS_DEEP * minf(1.0, (floorf(into / step) + 1) / PASS_STEPS)
-				var fy = floor_px(x + step / 2)
-				rect(c, x, -8, step, fy + 8, col)
-				col.a *= PASS_FLOOR
-				rect(c, x, fy, step, VH + 8 - fy, col)
-				x += step
-			var hx = n(run.sx)                       # his own light, where it is dark
-			var k_ = clampf(minf(hx - x_in, x_out - hx) / PASS_RAMP, 0.0, 1.0)
-			if k_ > 0:
-				glow(c, hx, n(run.p.y) - 16, 62, Color(1, 0.82, 0.5, 0.18 * k_))
-				glow(c, hx, n(run.p.y) - 16, 32, Color(1, 0.86, 0.6, 0.14 * k_))
-			blit(c, mt, left, minf(floor_px(edge), GN) - MOUNT_FLOOR, false, MOUNT_TINT)
-
-## Relique altérée: where on screen the strip of the scenery that only goes by is (empty if none).
-func strip_clip() -> Rect2:
-	if run == null or run.strip_biome < 0:
-		return Rect2()
-	var x0 = clampf(sx(run.strip_x0), 0, view_w)
-	var x1 = clampf(sx(run.strip_x1), 0, view_w)
-	return Rect2(x0, -8, x1 - x0, VH + 16) if x1 > x0 else Rect2()
-
-## The strip, its two ends changing tile by tile like a scenery coming and going (mosaic, closer).
-func ghost_mosaic(c: CanvasItem, clip: Rect2) -> void:
-	var G: Dictionary = Art.scene[run.strip_biome]
-	var a = sx(run.strip_x0)
-	var b = sx(run.strip_x1)
-	var spread = 28.0
-	var inner = Rect2(a + spread, -8, b - a - 2 * spread, VH + 16).intersection(clip)
-	if inner.has_area():
-		paint(c, G, inner, true)
-	for end in [a, b]:
-		var left = maxf(0, floorf((end - spread) / TILE) * TILE)
-		var right = minf(view_w, ceilf((end + spread) / TILE) * TILE)
-		var x = left
-		while x < right:
-			var y = 0.0
-			while y < VH:
-				var at = end + (h01(x / TILE + 31 * (y / TILE), 5) - 0.5) * 2 * spread
-				var inside = x > at if end == a else x + TILE < at
-				if inside and x + TILE > a - spread and x < b + spread:
-					paint(c, G, Rect2(x, y, TILE, TILE), true)
-				elif absf(x - at) < 10:
-					rect(c, x, y, TILE, TILE, Color(210 / 255.0, 1, 250 / 255.0, 0.7))
-				y += TILE
-			x += TILE
+		_:
+			if _mist_too(edge) and _trans_on(edge, 300):
+				_fog_low(c, edge, 5)
 
 ## Fana de TNT: a red stick turning in the air, its fuse burning.
 func _draw_shots(c: CanvasItem) -> void:
@@ -1312,7 +1292,9 @@ func draw_hills(c: CanvasItem) -> void:
 		while at < w - 30:
 			var im: Texture2D = pics[(hl.seed + k * 7 + k * k) % pics.size()]
 			var flip = (hl.seed >> (k % 8)) & 1 == 1 and hl.biome != 2
-			if x + at + im.get_width() >= 0 and x + at <= view_w:   # (only the pictures on the screen)
+			var wx = hl.x + at * PIXEL                   # (0.83) a stretch runs up to 1400 long: past the next
+			var inside = Game.biome_at(run, wx) == hl.biome and Game.biome_at(run, wx + im.get_width() * PIXEL) == hl.biome
+			if inside and x + at + im.get_width() >= 0 and x + at <= view_w:   # scenery's edge its pictures are left out
 				var foot = _hill_foot(hl.x + at * PIXEL, im.get_width() * PIXEL)
 				blit(c, im, x + snap(at), foot - im.get_height(), flip)
 			at += im.get_width() * (0.82 + 0.12 * h01(hl.seed % 997 + k, 13))
@@ -2872,13 +2854,7 @@ func _draw_back(c: CanvasItem) -> void:
 	rect(c, 0, -8, view_w, VH + 16, now["sky"])
 	if run.skyfall != null and float(run.skyfall.get("dy", 0.0)) > 0:
 		_draw_skyfall_above(c)                       # (0.73) what he falls past, above the forest
-	if Game.TRANS == "mosaic":
-		mosaic(c, edge)
-	else:
-		split(c, edge)                               # (0.83) side by side, what stands there hides where they meet
-	var ghost = strip_clip()                         # Relique altérée: the scenery that only goes by
-	if ghost.has_area():
-		ghost_mosaic(c, ghost)
+	split(c, edge)                                   # (0.83) side by side, what stands there hides where they meet
 	Ambient.draw_sky(c, t, view_w)
 
 	draw_falls(c)                                    # (0.76) the forest's great waterfall, behind the hills
@@ -2918,21 +2894,13 @@ func _draw_back(c: CanvasItem) -> void:
 	if not run.signs.is_empty():                     # (0.73) behind the floor: their post comes out of the ground
 		_draw_signs(c)
 	_trans_gate_back(c, edge)                        # (0.83) a gate's back, over the props, under the floor
-	var cut = clampf(edge, 0, view_w)               # the floor changes exactly where the new place begins
-	var changing = run.prev_biome != run.biome
-	if changing and Game.TRANS != "mosaic" and edge > -SEAM_W and edge < view_w + SEAM_W:
-		_floors_meet(c, Art.scene[run.prev_biome]["ground"], now["ground"], edge, VH + 8 + lift)
-	else:
-		if changing:
-			draw_ground(c, Art.scene[run.prev_biome]["ground"], 0, cut, VH + 8 + lift)
-		draw_ground(c, now["ground"], cut if changing else 0.0, view_w, VH + 8 + lift)
+	var bottom = VH + 8 + lift                       # each floor in its stretch, meeting along a ragged line
+	_by_pieces(edge, func(S, x0, x1, y0, y1): draw_ground(c, S["ground"], x0, x1, bottom, y0, y1), func(_A, _B, e): return [[minf(floor_px(e), GN) - 40, VH + 8.0]], SEAM_ROW, 0)
 	if lift > 0:                                     # (0.68) the earth shown under the lifted floor, sinking into the dark
 		var k = lift / HOME_LIFT
 		for band in 4:
 			var y0 = GN + 18 + band * 12
 			rect(c, 0, y0, view_w, VH + lift - y0, Color(10 / 255.0, 6 / 255.0, 24 / 255.0, 0.16 * k))
-	if ghost.has_area():
-		draw_ground(c, Art.scene[run.strip_biome]["ground"], ghost.position.x, ghost.end.x, VH + 8 + lift)
 	var cliff: Texture2D = Art.tex.get("cliff")
 	var cliff_a: Texture2D = Art.tex.get("cliff-a")
 	if cliff_a != null:                              # (0.72) « falaise A », alive: there and back through its pictures
@@ -2956,7 +2924,7 @@ func _draw_back(c: CanvasItem) -> void:
 			blit(c, cliff, ex - CLIFF_FACE, n(Game.GROUND - Game.CLIFF_H) - CLIFF_TOP_ROW)
 	Ambient.draw_life(c, cam, t, view_w, floor_px)
 	draw_dirt(c)
-	_trans_floor(c, edge)                            # (0.83) over the floors' meeting: foam, mist, or the dark way
+	_trans_floor(c, edge)                            # (0.83) over the floors' meeting: spray or mist
 
 	if in_temple:                                    # the porch, on the floor
 		var boulders: Texture2D = Art.tex.get("temple-mid")
@@ -3119,26 +3087,6 @@ func _draw_tube(c: CanvasItem, z, S: Dictionary) -> void:
 ## (0.69) The ends of the pipes of the dungeon in two, over the deck: the mouth (a dark round opening, a gold
 ## glint and arrows over it while he is rolled up: roll over it to go in) and the way out.
 func _draw_tube_ends(c: CanvasItem) -> void:
-	for x0 in run.split_starts:                      # (0.70) as a stretch begins: which part is the hard one (a red
-		var bx = sx(float(x0) + 60.0)                # banner, two bars) and which the calm one (a green banner, a leaf)
-		if bx < -CULL or bx > view_w + 40:
-			continue
-		var fl = floor_px(bx)
-		var deck = fl - Game.DECK_H / PIXEL
-		for part in 2:
-			var hard = part == run.split_hard
-			var top = deck + Game.SLAB_T / PIXEL + 2 if part == 0 else deck - 52
-			var cloth = Color("#c0303a") if hard else Color("#3f8f3a")
-			var sway = sin(t * 2.4 + part) * 1.5
-			rect(c, snap(bx - 10), top - 4, 2, (deck - top + 4) if part == 1 else 28, INK)   # its pole (on the deck above)
-			rect(c, snap(bx - 9), top + 2, 18, 22, INK)
-			rect(c, snap(bx - 8 + sway * 0.3), top + 3, 16, 20, cloth)
-			rect(c, snap(bx - 8 + sway * 0.3), top + 3, 16, 2, cloth.lightened(0.3))
-			if hard:
-				rect(c, snap(bx - 4), top + 7, 2, 10, Color.WHITE)
-				rect(c, snap(bx + 2), top + 7, 2, 10, Color.WHITE)
-			else:
-				c.draw_circle(Vector2(bx, top + 13), 4, Color("#b8f08a"))
 	for z in run.zones:
 		if z.tube == 0 or z.path.is_empty():
 			continue
@@ -3199,6 +3147,79 @@ func _sloped(pic: String, fall: int, w: float) -> Dictionary:
 	sloped[key] = {"tex": Art.make(im), "up": up}
 	return sloped[key]
 
+## (0.83) The dungeon's deck held up all along (his remark of 05/12: it floated), as Game.DECK says: its skull
+## pillars standing on the floor (the tall one of tools/make_deck_pillar.py: its base on the floor, its skull panel
+## just under the deck, as many courses of stones as the room between), or heavy chains up out of sight. On a
+## grid of the world (the same places whatever the slabs), and under the deck's own two ends.
+const DECK_PILLAR_EVERY := 420.0  # world pixels between two pillars
+const DECK_CHAIN_EVERY := 360.0   # ... two chains
+const DECK_END_ROOM := 150.0      # no grid one this near the deck's own end (one stands there already)
+
+func _deck_holds(c: CanvasItem, pl, x: float, y: float, w: float, S: Dictionary) -> void:
+	var open_l = true                            # its own ends (not where two of its slabs meet)
+	var open_r = true
+	for o in run.plats:
+		if o != pl and o.kind == "slab" and absf(o.y - pl.y) < 2.0:
+			if absf(o.x + o.w - pl.x) < 2.0:
+				open_l = false
+			if absf(pl.x + pl.w - o.x) < 2.0:
+				open_r = false
+	var every = DECK_CHAIN_EVERY if Game.DECK == "chaines" else DECK_PILLAR_EVERY
+	var wxs: Array = []
+	for k in range(ceili(pl.x / every), ceili((pl.x + pl.w) / every)):
+		var wx = k * every
+		if (open_l and wx < pl.x + DECK_END_ROOM) or (open_r and wx > pl.x + pl.w - DECK_END_ROOM):
+			continue
+		wxs.append(wx)
+	if Game.DECK == "chaines":
+		var ends: Array = []
+		if open_l:
+			ends.append(pl.x + 50.0)
+		if open_r:
+			ends.append(pl.x + pl.w - 50.0)
+		var top: float = y - S["slab_top"]
+		for wx in wxs + ends:
+			var cx = snap(sx(wx))
+			if cx < -CULL or cx > view_w + 20:
+				continue
+			chain(c, cx, top + 2)
+			rect(c, cx - 5, top - 3, 11, 5, INK)          # its iron ring, bolted on the deck
+			rect(c, cx - 4, top - 2, 9, 3, Color("#5c5a6c"))
+			rect(c, cx - 4, top - 2, 9, 1, Color("#9a98aa"))
+		return
+	var tall: Texture2D = S.get("pillar_tall")
+	if tall == null:
+		return
+	var pw = float(tall.get_width())
+	var th = float(tall.get_height())
+	var xs: Array = []
+	if open_l:
+		xs.append(x + 2)
+	if open_r:
+		xs.append(x + w - pw - 2)
+	for wx in wxs:
+		xs.append(snap(sx(wx) - pw / 2))
+	var cap = 62.0                                 # its cap and skull panel (rows of the tall picture)
+	var base = 20.0                                # its base
+	var top = y + 8                                # its top under the deck
+	for px in xs:
+		if px > view_w + 20 or px + pw < -CULL:
+			continue
+		var h = floor_px(px + pw / 2) + 2 - top     # (its foot sunk 2 px in the floor)
+		if h <= 0:
+			continue
+		if h < cap + base:                           # too low for all of it: its bottom only
+			region(c, tall, 0, th - h, pw, h, px, top, pw, h)
+			continue
+		region(c, tall, 0, 0, pw, cap, px, top, pw, cap)
+		var mid = h - cap - base
+		var at = 0.0
+		while at < mid:                              # its courses (as many as the room asks)
+			var part = minf(mid - at, th - cap - base)
+			region(c, tall, 0, cap, pw, part, px, top + cap + at, pw, part)
+			at += part
+		region(c, tall, 0, th - base, pw, base, px, top + h - base, pw, base)
+
 func _draw_plats(c: CanvasItem) -> void:
 	for pl in run.plats:
 		var x = sx(pl.x)
@@ -3216,7 +3237,9 @@ func _draw_plats(c: CanvasItem) -> void:
 					rect(c, x + k, y + 18, minf(SLICE, w - k), f - y - 18, Color(12 / 255.0, 8 / 255.0, 30 / 255.0, 0.4))
 				k += SLICE
 			var pillar: Texture2D = S["pillar"]
-			if pillar != null:
+			if Game.floor_at(run, pl.x) - pl.y > Game.DECK_H * 0.8:   # (0.83) the dungeon's deck: held up all along
+				_deck_holds(c, pl, x, y, w, S)
+			elif pillar != null:
 				for px in [x + 2, x + w - pillar.get_width() - 2]:   # a pillar under each end, down to the floor
 					var h = minf(pillar.get_height(), floor_px(px + pillar.get_width() / 2.0) - y - 12)
 					if h > 0:
@@ -3607,16 +3630,8 @@ func _draw_front(c: CanvasItem) -> void:
 	var fast = clampf((run.speed - 480) / 380, 0, 1)
 	var mod = Color(1, 1, 1, (1 - 0.7 * fast) * (1 - lift / HOME_LIFT))   # (0.73: none on the home screen, where the
 	# lifted floor brought the bottom ones into the earth between the panels: dark shapes there)
-	var edge = snap(run.biome_x / PIXEL - cam)
-	if run.prev_biome != run.biome and edge > 0 and edge < view_w:
-		edges(c, Art.scene[run.prev_biome]["fore"], Rect2(0, -8, edge, VH + 16), mod)
-		edges(c, Art.scene[run.biome]["fore"], Rect2(edge, -8, view_w - edge, VH + 16), mod)
-	else:
-		var S: Dictionary = Art.scene[run.prev_biome] if edge >= view_w else Art.scene[run.biome]
-		edges(c, S["fore"], Rect2(0, -8, view_w, VH + 16), mod)
-	var ghost = strip_clip()
-	if ghost.has_area():
-		edges(c, Art.scene[run.strip_biome]["fore"], Rect2(ghost.position.x, -8, ghost.size.x, VH + 16), mod)
+	var edge = snap(run.biome_x / PIXEL - cam)       # (0.83) each scenery's leaves in its stretch, a ragged line
+	_by_pieces(edge, func(S, x0, x1, y0, y1): edges(c, S["fore"], Rect2(x0, y0, x1 - x0, y1 - y0), mod), _fore_bands, 2.0, 1)   # where they meet
 	_draw_shots(c)                                   # Fana de TNT: the sticks in the air
 	if hitbox and not run.dead:
 		_draw_hitboxes(c)

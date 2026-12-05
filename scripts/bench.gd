@@ -39,7 +39,9 @@ func _ready() -> void:
 			"still": opts["still"] = true
 			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
-			"trans": Game.TRANS = kv[1]            # (0.83) how: mosaic, borne, brume, passage
+			"porte": Game.GATE = kv[1]             # (0.83) the dungeon's gate: gothique, crypte
+			"deck": Game.DECK = kv[1]              # (0.83) the dungeon's deck: piliers, chaines
+			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true
 			"tour": opts["tour"] = true
 			"tour48": opts["tour48"] = true        # 0.48's: friends, the race for four, the signs, the debug lock

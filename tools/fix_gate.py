@@ -3,12 +3,15 @@ in the game: whole from the floor to above the screen, opaque everywhere (the sc
 never cut straight at its sides (his rule of 01/12).
 
   python tools/fix_gate.py <in.png> <out.png> [--fill=#2c3155,#373b5f,#232846] [--edge=14] [--stone=...]
+                           [--tone=0.95,0.88,0.72]
 
 --fill: PixelLab's background removal took out the faces of the stones (the colour it took for the
 background): every hole is filled again, stone by stone (each hole one stone: its top row lit, its bottom
 rows in shadow).
 --edge: each side cut by the canvas gets a finished corner: quoins (corner stones, long and short in turn),
 outlined, covering that many columns.
+--tone: each channel (red, green, blue) times this, to sit in its scenery (05/12: the dungeon gate seen at an
+angle came far bluer than the dungeon: 0.95,0.88,0.72).
 """
 import sys
 import pathlib
@@ -88,6 +91,9 @@ if __name__ == '__main__':
     stone = opt.get('stone', '#2c3155,#3d4268,#20243f').split(',')
     if 'fill' in opt:
         img = fill_stones(img, opt['fill'].split(','))
+    if 'tone' in opt:
+        k = np.array([float(v) for v in opt['tone'].split(',')])
+        img[:, :, :3] = np.clip(img[:, :, :3] * k, 0, 255).astype(np.uint8)
     if int(opt.get('edge', 0)) > 0:
         img = quoins(img, int(opt['edge']), stone, opt.get('ink', '#0d0f20'))
     pathlib.Path(args[1]).parent.mkdir(parents=True, exist_ok=True)

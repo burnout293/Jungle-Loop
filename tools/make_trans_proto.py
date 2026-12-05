@@ -9,8 +9,7 @@ picked, the one kept gets real pictures. (The « borne » needs none: it is the 
   trans-spray.png     the waterfall's spray on the path where the floors meet (« borne »), 8 pictures
                       (both lie on the floor line at FLOOR_ROW and thin out in a dither on every side: his rule
                       of 01/12, never anything cut straight in sight)
-  trans-mountain.png  a mountain the path goes through (« passage »): rock above the screen down to an arch over
-                      the way, its two flanks; the way itself left empty (the game darkens it)
+  (mountain(): the mountain of « passage », refused on 01/12 (« juste du noir »): no longer made nor used)
 
 The mist is drawn the pixel-art way: no soft alpha, only opaque pixels thinned out in an ordered dither. Its
 colours are the heights' (heights-mist.png), tinted by the game; the rock's are the waterfall cliff's.
@@ -234,5 +233,4 @@ if __name__ == '__main__':
     Image.fromarray(fog_column()).save(OUT / 'trans-fog.png')
     Image.fromarray(fog_floor()).save(OUT / 'trans-fog-low.png')
     Image.fromarray(spray()).save(OUT / 'trans-spray.png')
-    Image.fromarray(mountain()).save(OUT / 'trans-mountain.png')
     print('ok')
