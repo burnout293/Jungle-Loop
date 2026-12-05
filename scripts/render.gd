@@ -124,6 +124,9 @@ var over: Layer
 
 func _ready() -> void:
 	back = _layer(_draw_back, false, self)
+	var lm = ShaderMaterial.new()                    # (0.84) the lava floor's life; nothing else drawn there changes
+	lm.shader = load("res://shaders/lava_layer.gdshader")
+	back.material = lm
 	hero_clip = Clip.new()
 	hero_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	add_child(hero_clip)
@@ -176,6 +179,8 @@ func show_run(r: Game.Run, time: float, q_: int) -> void:
 	var fall_dy = roundf(float(r.skyfall.get("dy", 0.0))) if r.skyfall != null else 0.0   # (0.73) the long fall
 	for l in [back, hero_clip, front]:
 		l.position = off + Vector2(0, -lift + fall_dy)
+	if Art.lava_on():
+		back.material.set_shader_parameter("cam", r.cam / PIXEL)
 	seat = _seat()
 	# he steps out of the doorway: hidden while still inside
 	var in_temple = TEMPLE_X - r.cam / PIXEL > -_w("temple")
@@ -1694,6 +1699,32 @@ func draw_blast(c: CanvasItem, x: float) -> void:
 		rect(c, x + s[0] - 1, GN - s[1] - 1, s[2] + 2, s[3] + 2, INK)
 		rect(c, x + s[0], GN - s[1], s[2], s[3], Color(s[4]))
 
+## (0.84) The lava floor's pieces are drawn with this modulate: the back layer's shader (lava_layer.gdshader)
+## knows them by it (no other draw has a red of 2) and makes their lava alive.
+const LAVA_MARK := Color(2, 1, 1, 1)
+var lava_fx := LavaFx.new()
+var lava_t := -1.0
+
+## (0.84) What lives over the lava floor (lava_fx.gd), stepped by the drawing's own clock.
+func _lava_life(c: CanvasItem, cam: float) -> void:
+	var dt = clampf(t - lava_t, 0.0, 0.1) if lava_t >= 0 else 0.0
+	lava_t = t
+	if dt > 0:
+		lava_fx.step(dt, cam, view_w, func(wx: float) -> float: return lava_top(wx - cam))
+	lava_fx.draw(c, cam)
+
+## (0.84) The lava's surface (screen y) at screen x, -1 where there is no lava (its piece's crust, off the floor).
+func lava_top(x: float) -> float:
+	var G: Dictionary = Art.scene[Game.biome_at(run, (run.cam / PIXEL + x) * PIXEL)]["ground"]
+	if not G.get("lava", false):
+		return -1.0
+	var pos = fposmod(run.cam / PIXEL + x, G["len"])
+	for g in G["pieces"]:
+		if pos >= g["x"] and pos < g["x"] + g["w"]:
+			var v: int = g["tops"][int(pos - g["x"])]
+			return -1.0 if v < 0 else floor_px(x) - float(G["top"]) + v
+	return -1.0
+
 ## The floor follows the path's relief: every column of every piece sits at the height floor_at gives,
 ## with plain earth underneath down to the bottom of the picture. Only x0..x1 is drawn.
 func draw_ground(c: CanvasItem, G: Dictionary, x0: float, x1: float, bottom: float, y0: float = -400.0, y1: float = 800.0) -> void:
@@ -1704,6 +1735,7 @@ func draw_ground(c: CanvasItem, G: Dictionary, x0: float, x1: float, bottom: flo
 	var clip = Rect2(x0, y0, x1 - x0, y1 - y0)       # (0.83: and between two heights, for the floors' ragged meeting)
 	var top: float = G["top"]
 	var soil: Color = G["soil"]
+	var mod = LAVA_MARK if G.get("lava", false) else Color.WHITE   # (0.84) alive, by the layer's shader
 	var base = -fposmod(cam, L)
 	while base < x1:
 		for g in G["pieces"]:
@@ -1738,11 +1770,11 @@ func draw_ground(c: CanvasItem, G: Dictionary, x0: float, x1: float, bottom: flo
 				if has_ya:
 					var cw = float(mini(k, w) - a)
 					var x = px + a
-					region_clip(c, g["tex"], Rect2(a, 0, cw, h), Rect2(x, ya, cw, h), clip)
+					region_clip(c, g["tex"], Rect2(a, 0, cw, h), Rect2(x, ya, cw, h), clip, false, mod)
 					# under a raised stretch: the earth of the piece's lower half again, as often as needed
 					var yy = ya + h - 1
 					while yy < VH + lift:            # (0.68: lower still while the world is lifted)
-						region_clip(c, g["tex"], Rect2(a, h - EARTH - 2, cw, EARTH), Rect2(x, yy, cw, EARTH), clip)
+						region_clip(c, g["tex"], Rect2(a, h - EARTH - 2, cw, EARTH), Rect2(x, yy, cw, EARTH), clip, false, mod)
 						yy += EARTH
 					if ya + h < bottom and ya + h >= VH + lift:
 						var fill = Rect2(x, ya + h, cw, bottom - ya - h).intersection(clip)
@@ -2932,6 +2964,8 @@ func _draw_back(c: CanvasItem) -> void:
 	_trans_gate_back(c, edge)                        # (0.83) a gate's back, over the props, under the floor
 	var bottom = VH + 8 + lift                       # each floor in its stretch, meeting along a ragged line
 	_by_pieces(edge, func(S, x0, x1, y0, y1): draw_ground(c, S["ground"], x0, x1, bottom, y0, y1), func(_A, _B, e): return [[minf(floor_px(e), GN) - 40, VH + 8.0]], SEAM_ROW, 0)
+	if Art.lava_on():                                # (0.84) bubbles, smoke and embers over the lava floor
+		_lava_life(c, cam)
 	if lift > 0:                                     # (0.68) the earth shown under the lifted floor, sinking into the dark
 		var k = lift / HOME_LIFT
 		for band in 4:

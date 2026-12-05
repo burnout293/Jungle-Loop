@@ -172,11 +172,13 @@ def main():
         Image.fromarray(a).save(OUT / f'lava-kit-{name}.png')
         extra = ('  falls ' + str(falls(a))) if name == 'trou' else ''
         print(f'{name:9s} {w}x{h}  edge left {left} right {right}{extra}')
+    # (the game's own silhouettes' heights, art.gd: 22 and 30 low, 24 and 30 high; taller, the low ones hid
+    # the floor line, 40 pixels over the bottom of the screen)
     rows = {
-        'low-far': mock.low_row((36, 13, 13, 255), (160, 52, 18, 255), 11, 38),
-        'low-near': mock.low_row((12, 6, 8, 255), (255, 122, 26, 255), 31, 54),
-        'high-far': mock.high_row((36, 13, 13, 255), 5, 40),
-        'high-near': mock.high_row((12, 6, 8, 255), 9, 52),
+        'low-far': mock.low_row((36, 13, 13, 255), (160, 52, 18, 255), 11, 22),
+        'low-near': mock.low_row((12, 6, 8, 255), (255, 122, 26, 255), 31, 30),
+        'high-far': mock.high_row((36, 13, 13, 255), 5, 24),
+        'high-near': mock.high_row((12, 6, 8, 255), 9, 30),
     }
     for k, im in rows.items():
         im.save(OUT / f'lava-fore-{k}.png')

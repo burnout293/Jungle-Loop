@@ -60,6 +60,15 @@ static var hill_order: Array = []
 static var ready := false
 static var look := 5          # how the dangers stand out: 5 = lit edge in a dark outline, scenery darker
 static var rim_on := false    # the red outline around everything that hurts (a setting)
+# (0.84) The floor drawn, whatever the scenery (the debug menu's « Sol »): "" each scenery its own, else a
+# scenery's id ("jungle", "heights", "city", "dungeon") or "lave", the lava floor's kit (tools/prep_lava_kit.py).
+# Its silhouettes in front come with it (his rule of 05/12: every floor with silhouettes of its own theme).
+static var floor_kind := ""
+static var forced_floor := ""        # (the bench's --floor=: it wins over the debug's)
+static var own_floor: Array = []     # each scenery's own {ground, fore}, as build_scene made them
+static var lava := {}                # the lava floor: {ground, fore}; its ground has "lava": true
+const LAVA_PIECES := ["lava-kit-plat-1", "lava-kit-plat-2", "lava-kit-plat-3"]
+const LAVA_TOP := 24                 # the lava's surface on the pieces' edges: this row stands on the floor line
 
 static func h01(i: float, s: float) -> float:
 	var x = sin(i * 127.1 + s * 311.7) * 43758.5453
@@ -131,6 +140,11 @@ static func load_all() -> void:
 	scene = []
 	for b in BIOMES:
 		scene.append(build_scene(b))
+	own_floor = []
+	for S in scene:
+		own_floor.append({"ground": S["ground"], "fore": S["fore"]})
+	build_lava()
+	apply_floor()
 	build_haz()
 	# the forest's big crate, the ruins' jar, the city's crates, the dungeon's barrel: a little darker
 	# (0.72: the city's, three crates in a heap, city-crates; one of them alone, city-crate-a, as render.gd lays
@@ -363,7 +377,7 @@ static func hill(biome: int, w: int, h: int, seed: int) -> Texture2D:
 	var key = "%d-%d-%d-%d" % [biome, w, h, seed]
 	if hills.has(key):
 		return hills[key]
-	var g: Image = scene[biome]["ground"]["pieces"][0]["img"]
+	var g: Image = (own_floor[biome] if biome < own_floor.size() else scene[biome])["ground"]["pieces"][0]["img"]   # (0.84: never the debug's floor)
 	var gw = g.get_width()
 	var ey = g.get_height() - EARTH - 2
 	var c = blank(w, h + 2)
@@ -652,6 +666,73 @@ static func warn_sign(h: int) -> Texture2D:
 	return signs[h]
 
 # ---------- per scenery ----------
+
+## (0.84) The lava floor: its three flats in a long fixed sequence, never mirrored and never overlapping (every
+## piece ends and starts on the same strip of basalt, tools/prep_lava_kit.py: side by side they show no seam),
+## each column's lava surface (`tops`, -1 where there is none) for the bubbles; its silhouettes.
+static func build_lava() -> void:
+	lava = {}
+	var kinds: Array = []
+	for n in LAVA_PIECES:
+		load_one(n)
+		if img.has(n):
+			var im: Image = img[n]
+			var tops := PackedInt32Array()
+			for x in im.get_width():
+				var v = -1
+				for y in im.get_height() - 4:
+					if im.get_pixel(x, y).a > 0.5:
+						var below = im.get_pixel(x, y + 3)
+						v = y if below.r - below.b > 0.3 and below.r > 0.6 else -1
+						break
+				tops.append(v)
+			kinds.append({"img": im, "tex": tex[n], "w": im.get_width(), "h": im.get_height(), "tops": tops})
+	if kinds.is_empty():
+		return
+	var pieces: Array = []
+	var ln = 0
+	var last = -1
+	for i in 24:
+		var k = floori(h01(i, 5) * kinds.size())
+		if k == last:
+			k = (k + 1) % kinds.size()
+		last = k
+		var pc: Dictionary = kinds[k].duplicate()
+		pc["x"] = ln
+		pieces.append(pc)
+		ln += kinds[k]["w"]
+	var fore := {"low": [], "high": []}
+	for k in ["low-far", "low-near", "high-far", "high-near"]:
+		load_one("lava-fore-" + k)
+		if not tex.has("lava-fore-" + k):
+			return
+		fore["low" if k.begins_with("low") else "high"].append(tex["lava-fore-" + k])
+	lava = {"ground": {"pieces": pieces, "len": ln, "soil": row_colour(kinds[0]["img"], -2, Color("#1a0806")), "top": LAVA_TOP, "lava": true}, "fore": fore}
+
+## (0.84) The floor kind to draw everywhere ("" each scenery its own).
+static func set_floor(kind: String) -> void:
+	floor_kind = kind
+	if ready or own_floor.size() > 0:
+		apply_floor()
+
+static func apply_floor() -> void:
+	var kind = shown_floor()
+	for i in mini(scene.size(), own_floor.size()):
+		var f: Dictionary = own_floor[i]
+		if kind == "lave" and not lava.is_empty():
+			f = lava
+		else:
+			for j in BIOMES.size():
+				if BIOMES[j]["id"] == kind and j < own_floor.size():
+					f = own_floor[j]
+		scene[i]["ground"] = f["ground"]
+		scene[i]["fore"] = f["fore"]
+
+static func shown_floor() -> String:
+	return forced_floor if forced_floor != "" else floor_kind
+
+static func lava_on() -> bool:
+	return shown_floor() == "lave" and not lava.is_empty()
 
 static func build_scene(b: Dictionary) -> Dictionary:
 	# The floor is a long fixed sequence of the ground pieces, some mirrored, repeated only every few

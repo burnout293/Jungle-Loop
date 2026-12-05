@@ -1,7 +1,7 @@
 extends Node
 ## A bench for trying the game without playing it by hand (the web version's ?bac and its bot):
 ##   Godot --path . -- --bac --test [--seconds=30] [--shots=<dir>] [--start=1900] [--god]
-##                     [--up=flight,dash] [--mode=endless] [--mount=rhino]
+##                     [--up=flight,dash] [--mode=endless] [--mount=rhino] [--floor=lave]
 ## A bot presses now and then, the run is printed every second, a picture is saved every 2 seconds
 ## (not with --headless, which draws nothing). Always with --bac: the real save is never touched.
 
@@ -42,6 +42,9 @@ func _ready() -> void:
 			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
 			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true
+			"floor":                                # (0.84) the floor drawn everywhere: lave, jungle, city... (as the debug's « Sol »)
+				Art.forced_floor = kv[1]
+				Art.set_floor(Art.floor_kind)
 			"tour": opts["tour"] = true
 			"tour48": opts["tour48"] = true        # 0.48's: friends, the race for four, the signs, the debug lock
 			"mock": opts["mock"] = true            # (with --tour48: only the pictures the mock-ups are drawn on)

@@ -8,7 +8,7 @@ extends RefCounted
 ## shown in red; « Stopper le débogage » puts every field back.
 
 const PATH := "user://jungle-loop-debug.json"
-const SETTINGS := ["info", "hitbox", "god", "start", "biome", "mount", "fm"]
+const SETTINGS := ["info", "hitbox", "god", "start", "biome", "mount", "fm", "floor"]
 const RED := Color("#ff5a6a")
 const PALE := Color("#e8ecf4")
 
@@ -24,7 +24,7 @@ static var host = null            # main.gd
 
 static func setup() -> void:
 	ORIGIN = {"base": Game.SPEED_BASE, "gain": Game.SPEED_GAIN, "sprint": Game.SPEED_SPRINT, "boss": Game.BOSS_AT, "from_low": Game.FROM_LOW, "from_mid": Game.FROM_MID}
-	BLANK = {"info": false, "hitbox": false, "god": false, "start": 0.0, "biome": 0, "mount": "", "fm": false, "edits": []}
+	BLANK = {"info": false, "hitbox": false, "god": false, "start": 0.0, "biome": 0, "mount": "", "fm": false, "floor": "", "edits": []}
 	BLANK.merge(ORIGIN)
 	dbg = BLANK.duplicate(true)
 	if FileAccess.file_exists(PATH) and Lock.unlocked():   # (a locked device keeps no debug settings, even edited by hand)
@@ -63,6 +63,7 @@ static func apply(store: bool = true) -> void:
 	Game.BOSS_AT = dbg["boss"]
 	Game.FROM_LOW = dbg["from_low"]
 	Game.FROM_MID = dbg["from_mid"]
+	Art.set_floor(dbg["floor"])                      # (0.84) the floor drawn, whatever the scenery
 	if store:
 		var out = dbg.duplicate(true)
 		out["changed"] = tuned.keys()
@@ -286,6 +287,13 @@ static func panel(main) -> Control:
 	_head(box, "Affichage")
 	_row(box, "Mesures en jeu", func() -> bool: return differs("info"), [_check("info"), _label("vitesse, vitesse propre, distance, hauteur, hauteur max", 18, Color("#9fb0c4"))])
 	_row(box, "Hitbox", func() -> bool: return differs("hitbox"), [_check("hitbox"), _label("rouge : Pépito ; orange : dangers (pâle : pas encore) ; bleu : inoffensifs ; jaune : pièces ; vert : plateformes ; cyan : sol", 18, Color("#9fb0c4"))])
+	# (0.84) the floor drawn everywhere, at once: to see a floor before it has its place
+	# (the lava's: its look only, it does not burn yet)
+	var floors = [["", "Celui du décor"]]
+	for b in Art.BIOMES:
+		floors.append([b["id"], b["name"]])
+	floors.append(["lave", "Lave (0.84, aspect seul)"])
+	_row(box, "Sol", func() -> bool: return differs("floor"), [_pick("floor", floors)])
 	box.add_child(_label("Les images par seconde sont dans les Réglages (Affichage).", 18, Color("#9fb0c4")))
 
 	_head(box, "Calculs")

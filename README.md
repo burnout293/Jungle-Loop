@@ -115,8 +115,18 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   une même bande de basalte (coupe de moindre écart), donc aucune ligne de raccord ; silhouettes
   `lava-fore-*.png`. Animation lente : `shaders/lava_floor.gdshader` (taches qui remontent, cascades du trou
   qui tombent) ; bulles qui éclatent, fumée, braises dans `scripts/lava_kit.gd`. Banc :
-  `Godot --path . res://scenes/lava_kit.tscn -- --speed=85 --from=-100 --seconds=44`. Pas encore branché
-  au relief du jeu.
+  `Godot --path . res://scenes/lava_kit.tscn -- --speed=85 --from=-100 --seconds=44`.
+- **Sol de lave branché au jeu** (sa demande du 05/12) : menu de debug → Affichage → « Sol » (celui du décor,
+  Jungle, Pitons, Cité, Donjon, Lave), appliqué tout de suite partout (`Art.set_floor`, `Art.own_floor`) ; banc :
+  `--floor=lave`. La lave : les trois plats en suite fixe, jamais retournés ni chevauchés (`Art.build_lava`),
+  posés sur le relief par les colonnes de `draw_ground` comme tout sol ; vivante par le matériau du calque du fond
+  (`shaders/lava_layer.gdshader`), qui ne touche que ce qui est dessiné avec `Render.LAVA_MARK` (rouge à 2) ;
+  bulles, fumée, braises partagées avec le banc (`scripts/lava_fx.gd`) ; ses silhouettes à la hauteur de celles du
+  jeu (22/30 et 24/30). Aspect seul : la lave ne brûle pas encore (objet « Sol de lave » pas codé). Pas de trou
+  dans le jeu (le relief : corniches, creux) : la pièce « trou » et le début/fin attendent leur usage.
+- **Mot de passe du debug** : l'archive `Archives/Jungle-Loop/mot-de-passe-debug.txt` donnait encore l'ancien mot
+  fixe (retiré en 0.64) ; elle dit maintenant le mot du jour et comment créer sa clé (`tools/cle_debug.py`, jamais
+  lancé : `reglages/cle-debug.txt` n'existe pas).
 
 ## 0.83.0 (publiée le 05/12)
 
