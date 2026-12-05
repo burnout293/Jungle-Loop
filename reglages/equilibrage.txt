@@ -46,7 +46,7 @@ aimant                        | 2.75 / 4.25 / 6  # m de portée, par niveau
 gemmes dispersees             | 1.2 / 2.2 / 3.5  # % des pièces qui deviennent des gemmes
 valeur des gemmes             | 5 / 10 / 20      # pièces : jaune / rouge / bleue
 relique alteree, creatures etherees | 6 / 10 / 15   # % des créatures, inoffensives
-relique alteree, decor fantome      | 12       # m : le décor qui passe sans rester
+relique alteree, decor fantome      | 40       # m : le décor qui passe sans rester (0.83 : 12 → 40, vu entre ses deux brumes)
 ami de la nature              | 25       # % : les montures arrivent plus tôt, par niveau
 esquive, vitesse en plus      | 200      # m/s
 esquive, duree                | 0.2      # s (200 m/s pendant 0,2 s : 40 m)

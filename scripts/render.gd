@@ -1052,6 +1052,18 @@ func _trans_back(c: CanvasItem, edge: float) -> void:
 			if _mist_too(edge) and _trans_on(edge, 300):
 				_fog_bank(c, edge, 0)
 
+## (0.83) Where the waterfall stands (screen, its trees to its cliff's right side), or nothing: no mound picture
+## there (one of the city stood in front of its cliff, 05/12 film).
+func _borne_span() -> Vector2:
+	if run == null or _trans_kind() != "borne":
+		return Vector2(1, 0)
+	var tc: Texture2D = Art.tex.get("forest-falls")
+	var tw: Texture2D = Art.tex.get("forest-falls-wing")
+	if tc == null or tw == null:
+		return Vector2(1, 0)
+	var x0 = snap(run.biome_x / PIXEL - run.cam / PIXEL) - BORNE_SEAM
+	return Vector2(x0 - tw.get_width() / float(FALLS_FRAMES) + FALLS_OVERLAP, x0 + tc.get_width() / float(FALLS_FRAMES))
+
 ## A bank of mist standing at `x` (screen), from the floor up past the top of the screen; `ph`: its own beat.
 func _fog_bank(c: CanvasItem, x: float, ph: int) -> void:
 	var fog: Texture2D = Art.tex.get("trans-fog")
@@ -1273,6 +1285,7 @@ func warn_mark(c: CanvasItem, x: float, y: float, age: float) -> void:
 
 func draw_hills(c: CanvasItem) -> void:
 	var cam = run.cam / PIXEL
+	var borne = _borne_span()
 	for hl in run.hills:
 		var x = snap(hl.x / PIXEL - cam)
 		var w = roundi(hl.w / PIXEL)
@@ -1294,6 +1307,7 @@ func draw_hills(c: CanvasItem) -> void:
 			var flip = (hl.seed >> (k % 8)) & 1 == 1 and hl.biome != 2
 			var wx = hl.x + at * PIXEL                   # (0.83) a stretch runs up to 1400 long: past the next
 			var inside = Game.biome_at(run, wx) == hl.biome and Game.biome_at(run, wx + im.get_width() * PIXEL) == hl.biome
+			inside = inside and (x + at + im.get_width() <= borne.x or x + at >= borne.y)   # (none on the waterfall)
 			if inside and x + at + im.get_width() >= 0 and x + at <= view_w:   # scenery's edge its pictures are left out
 				var foot = _hill_foot(hl.x + at * PIXEL, im.get_width() * PIXEL)
 				blit(c, im, x + snap(at), foot - im.get_height(), flip)
