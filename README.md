@@ -105,6 +105,19 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.84 (en cours, rien de publié)
+
+- **Objets de règle** : les icônes choisies le 05/12 (`ico-purse`, `ico-speedo`, `ico-turbine`, `ico-battery`,
+  `ico-reprieve`, `ico-lavafloor`, PixelLab, essais dans `assets/src/objets-084`). Les objets ne sont pas codés.
+- **Kit du sol de lave** (sa règle du 05/12 : image profonde, pièces qui s'enchaînent, silhouettes d'avant-plan) :
+  DA « orgues de basalte, lave dessus ». Pièces `lava-kit-*.png` (plat-1/2/3, trou, debut, fin, montee, descente)
+  par `tools/prep_lava_kit.py` depuis `assets/src/lave-084/kit-*.png` : fond détouré, et chaque bout cousu sur
+  une même bande de basalte (coupe de moindre écart), donc aucune ligne de raccord ; silhouettes
+  `lava-fore-*.png`. Animation lente : `shaders/lava_floor.gdshader` (taches qui remontent, cascades du trou
+  qui tombent) ; bulles qui éclatent, fumée, braises dans `scripts/lava_kit.gd`. Banc :
+  `Godot --path . res://scenes/lava_kit.tscn -- --speed=85 --from=-100 --seconds=44`. Pas encore branché
+  au relief du jeu.
+
 ## 0.83.0 (publiée le 05/12)
 
 Ses retours du 05/12 sur les transitions. Films : `--switch=1` avec `--trans=borne|brume|porte` (forcé),
