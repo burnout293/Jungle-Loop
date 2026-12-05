@@ -65,6 +65,7 @@ static func load_config(text: String) -> void:
 			continue
 		match key:
 			"texte": cur["text"] = val
+			"titre": cur["title"] = val
 			"vitesse": cur["speed"] = clampf(float(val), 0.5, 2.5)
 			"decor":
 				var b = BIOME_WORDS.get(Tune.key(val).strip_edges(), -1)
@@ -158,7 +159,7 @@ static func of_day(day: String = "") -> Dictionary:
 		if pick.is_empty():
 			pick = races[0]
 	var gift = _gift_of(seed_)
-	return {"day": d, "seed": seed_, "race": pick, "rule": {"name": pick["name"], "desc": pick["text"]}, "kit": pick["kit"].duplicate(),
+	return {"day": d, "seed": seed_, "race": pick, "rule": {"name": pick["name"], "desc": pick["text"], "title": str(pick.get("title", pick["name"]))}, "kit": pick["kit"].duplicate(),
 		"tiers": pick["tiers"].duplicate(), "gift": gift}
 
 ## The « objet du jour » of a seed: a rare or legendary cosmetic of the urns, drawn from the day (none: "").

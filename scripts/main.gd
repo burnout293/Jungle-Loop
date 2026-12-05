@@ -1775,17 +1775,24 @@ func _daily_panel() -> void:
 	p.add_theme_stylebox_override("panel", _kit_panel("shop-preview-wide", 3))
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	_place(p, 569 / 2.0 - 215, 12, 430, 296)
-	var col = _vbox(5)
+	var col = _vbox(6)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var parts = str(d["day"]).split("-")
-	var title = _label("COURSE DU JOUR · %s/%s" % [parts[2], parts[1]] if parts.size() == 3 else "COURSE DU JOUR", ts("l"), GOLD, 1.5)
+	var rule: Dictionary = d["rule"]
+	var sub = _label("COURSE DU JOUR · %s/%s" % [parts[2], parts[1]] if parts.size() == 3 else "COURSE DU JOUR", ts("s"), DIM, 0)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(sub)
+	var title = _label(str(rule.get("title", rule["name"])).to_upper(), ts("l"), GOLD, 1.5)   # (0.83) its own title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
-	var rule: Dictionary = d["rule"]
-	var rl = _label("RÈGLE DU JOUR : %s" % str(rule["name"]).to_upper(), ts("s"), RELIC, 0)
+	var rl = _hbox(6)
+	rl.add_child(_label("RÈGLE", ts("s"), RELIC, 0))
+	var rd = _wrap(str(rule["desc"]), INK)
+	rd.custom_minimum_size.x = a(330)
+	rl.add_child(rd)
 	col.add_child(rl)
-	col.add_child(_wrap(str(rule["desc"]) + " La même route pour tous aujourd'hui ; rejoue-la autant que tu veux.", INK))
-	col.add_child(_label("ÉQUIPEMENT IMPOSÉ", ts("s"), RELIC, 0))
 	var kit = _hbox(8)
+	kit.add_child(_label("ÉQUIPEMENT", ts("s"), RELIC, 0))
 	for id in d["kit"]:
 		var u = SaveData.upgrade(id)
 		if u.is_empty():
@@ -1795,33 +1802,19 @@ func _daily_panel() -> void:
 		it.add_child(_label("%s %d" % [u["name"], int(d["kit"][id])], ts("s"), INK, 0))
 		kit.add_child(it)
 	col.add_child(kit)
-	col.add_child(_label("PALIERS (chacun une fois par jour ; l'Or donne aussi le Bronze et l'Argent)", ts("s"), RELIC, 0))
-	var tl = GridContainer.new()
-	tl.columns = 4
-	tl.add_theme_constant_override("h_separation", roundi(a(12)))
-	tl.add_theme_constant_override("v_separation", roundi(a(2)))
-	for i in 4:
-		var got: bool = st["got"][i]
-		var colr = Color("#9dff7a") if got else Color(Daily.TIER_COLOURS[i])
-		tl.add_child(_label(Daily.TIER_NAMES[i].to_upper(), ts("s"), colr, 0))
-		tl.add_child(_label("%d m" % int(d["tiers"][i]), ts("s"), INK if not got else DIM, 0))
-		tl.add_child(_label(Daily.reward_text(i), ts("s"), GOLD if not got else DIM, 0))
-		tl.add_child(_label("gagné" if got else "", ts("s"), colr, 0))
-	col.add_child(tl)
-	var gift = Skins.skin(str(d.get("gift", "")))
+	col.add_child(_daily_tiers(d, st))
 	var more: Array = []
-	if not gift.is_empty():
-		more.append("Objet du jour : %s · %s%s" % [Skins.TARGETS[gift["target"]]["name"], gift["name"], " (déjà à toi : des pièces)" if gift["id"] in save["skins"]["owned"] else ""])
-	more.append("L'Or cette semaine : %d / %d jours (une urne %s)" % [st["golds"].size(), int(Daily.week["days"]), Treasure.NAMES[str(Daily.week["urn"])].to_lower()])
+	more.append("L'Or cette semaine : %d / %d jours" % [st["golds"].size(), int(Daily.week["days"])])
 	if int(st["best"]) > 0:
-		more.append("Ton meilleur aujourd'hui : %d m" % int(st["best"]))
-	col.add_child(_wrap("\n".join(more), DIM))
+		more.append("Ton meilleur : %d m" % int(st["best"]))
+	var ml = _label("   ·   ".join(more), ts("s"), DIM, 0)
+	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(ml)
 	var row = _hbox(12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var close = func() -> void:
 		layer.queue_free()
 		modal = null
-	row.add_child(_button("Fermer", "small plain", close))
 	var go_b = _button("Courir", "small gold", func() -> void:
 		close.call()
 		daily_on = true
@@ -1829,9 +1822,125 @@ func _daily_panel() -> void:
 	go_b.custom_minimum_size.x = a(110)
 	row.add_child(go_b)
 	col.add_child(row)
+	var back = _button("Retour", "tab", close)       # (0.83, his wish of 05/12) back, top left, as everywhere
+	_shop_skin(back, "back", false)
+	back.add_theme_font_size_override("font_size", roundi(6.5 * U))
+	_place(back, 6, 6, 54, 36)
+	root.add_child(back)
 	p.add_child(col)
 	root.add_child(p)
 	Audio.sfx("click")
+
+## (0.83, his wish of 05/12) The tiers at a glance: a medal per tier, its distance, what it gives (pictures,
+## few words); won today: dimmed, « GAGNÉ ». Three looks to choose from (daily_look): « colonnes » (a table, a
+## tier per column), « cartes » (a card per tier, its colour round it), « frise » (the medals on a track, lit as
+## far as today's best).
+const MEDALS := ["medal-bronze", "medal-silver", "medal-gold", "medal-legend"]
+var daily_look := "colonnes"
+
+func _daily_reward(i: int, h: float) -> HBoxContainer:
+	var r: Dictionary = Daily.rewards[i]
+	var box = _hbox(2)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	if r.has("coins"):
+		box.add_child(_icon_rect(icon("coin-icon"), h * 0.8))
+		box.add_child(_label("%d" % int(r["coins"]), ts("s"), GOLD, 1))
+	if r.has("urn"):
+		box.add_child(_icon_rect(icon("urn-" + str(r["urn"])), h))
+	if r.get("gift", false):
+		box.add_child(_label("+", ts("s"), INK, 1))
+		box.add_child(_icon_rect(icon("ico-star"), h * 0.8))
+	return box
+
+func _daily_tiers(d: Dictionary, st: Dictionary) -> Control:
+	var cells: Array = []                            # per tier: [medal, distance, reward]
+	for i in 4:
+		var got: bool = st["got"][i]
+		var m = _icon_rect(icon(MEDALS[i]), 40 if daily_look != "frise" else 36)
+		var dl = _label("%d m" % int(d["tiers"][i]), ts("s"), Color(Daily.TIER_COLOURS[i]), 1)
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var rw = _daily_reward(i, 22)
+		if got:
+			for n in [m, rw]:
+				n.modulate = Color(1, 1, 1, 0.45)
+			dl.text = "GAGNÉ"
+			_set_colour(dl, Color("#9dff7a"))
+		cells.append([m, dl, rw])
+	match daily_look:
+		"cartes":
+			var row = _hbox(6)
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			for i in 4:
+				var card = PanelContainer.new()
+				var sb = StyleBoxFlat.new()
+				sb.bg_color = Color(0.05, 0.06, 0.12, 0.72)
+				sb.border_color = Color(Daily.TIER_COLOURS[i])
+				sb.set_border_width_all(roundi(a(1.5)))
+				sb.set_corner_radius_all(roundi(a(4)))
+				sb.set_content_margin_all(a(4))
+				card.add_theme_stylebox_override("panel", sb)
+				card.custom_minimum_size.x = a(88)
+				card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var v = _vbox(2)
+				v.alignment = BoxContainer.ALIGNMENT_CENTER
+				for n in cells[i]:
+					n.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+					v.add_child(n)
+				card.add_child(v)
+				row.add_child(card)
+			return row
+		"frise":
+			var best = int(st["best"])
+			var v = _vbox(2)
+			var track = _hbox(0)
+			track.alignment = BoxContainer.ALIGNMENT_CENTER
+			for i in 4:
+				if i > 0:
+					var bar = ColorRect.new()                # the track between two medals: lit once the second is reached
+					var lit = st["got"][i]
+					bar.color = Color(Daily.TIER_COLOURS[i]) if lit else Color(1, 1, 1, 0.18)
+					bar.custom_minimum_size = Vector2(a(56), a(3))
+					bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					track.add_child(bar)
+				var c = CenterContainer.new()
+				c.custom_minimum_size.x = a(40)
+				c.add_child(cells[i][0])
+				track.add_child(c)
+			v.add_child(track)
+			for k in [1, 2]:
+				var r = _hbox(0)
+				r.alignment = BoxContainer.ALIGNMENT_CENTER
+				for i in 4:
+					var c = CenterContainer.new()
+					c.custom_minimum_size.x = a(96)
+					c.add_child(cells[i][k])
+					r.add_child(c)
+				v.add_child(r)
+			return v
+	var g = GridContainer.new()                      # « colonnes »: a table, a tier per column
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 0)
+	g.add_theme_constant_override("v_separation", roundi(a(1)))
+	for k in 3:
+		for i in 4:
+			var c = PanelContainer.new()
+			var sb = StyleBoxFlat.new()
+			sb.bg_color = Color(Daily.TIER_COLOURS[i]).darkened(0.75) if k == 0 else Color(0.05, 0.06, 0.12, 0.55)
+			sb.bg_color.a = 0.6 if k == 0 else 0.55
+			sb.border_color = Color(1, 1, 1, 0.12)
+			sb.border_width_left = 0 if i == 0 else 1
+			sb.set_content_margin_all(a(2))
+			c.add_theme_stylebox_override("panel", sb)
+			c.custom_minimum_size.x = a(98)
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var cc = CenterContainer.new()
+			cc.add_child(cells[i][k])
+			c.add_child(cc)
+			g.add_child(c)
+	var wrapc = CenterContainer.new()
+	wrapc.add_child(g)
+	return wrapc
 
 ## (0.70) The objectives on the home screen: each one line, outlined to read over the scene, no panel.
 func _quest_lite() -> void:

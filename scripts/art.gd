@@ -459,6 +459,91 @@ static func high_row(colour: Color, seed: int, peak: int) -> Image:
 		disc.call(cx + 1, ln, 2)
 	return c
 
+## (0.83, his wish of 05/12: « les silhouettes avant plan du donjon sont toujours celles de la forêt ») The
+## dungeon's foreground, two depths like the others: along the bottom, rubble, broken column stumps and
+## stalagmites; along the top, the vault's rough underside, stalactites and chains hanging from it.
+static func dungeon_fore(shade: Color) -> Dictionary:
+	var black = Color("#0b0916")
+	return {
+		"low": [make(crypt_low(shade, 11, 22)), make(crypt_low(black, 31, 30))],
+		"high": [make(crypt_high(shade, 51, 24)), make(crypt_high(black, 71, 30))],
+	}
+
+static func crypt_low(colour: Color, seed: int, peak: int) -> Image:
+	var c = blank(FORE_W, peak)
+	var put = func(x: int, y: int, w: int, h: int) -> void:   # (wrapped: the row tiles)
+		for dx in [0, -FORE_W, FORE_W]:
+			c.fill_rect(Rect2i(x + dx, y, w, h), colour)
+	var prof = PackedFloat32Array()                          # rubble all along (a band: the edge never shows through)
+	prof.resize(FORE_W)
+	for i in 40:
+		var cx = h01(i, seed) * FORE_W
+		var r = 3.0 + h01(i, seed + 1) * peak * 0.3
+		for x in range(floori(cx - r), ceili(cx + r) + 1):
+			var dx = x - cx
+			if absf(dx) <= r:
+				var xx = posmod(x, FORE_W)
+				prof[xx] = maxf(prof[xx], sqrt(r * r - dx * dx) * 0.7)
+	for x in FORE_W:
+		var h = mini(peak, maxi(5, roundi(prof[x])))
+		if x % 3 == 0 and h > 6:                                 # blocky, like stones
+			h -= 1
+		c.fill_rect(Rect2i(x, peak - h, 1, h), colour)
+	for i in 6:                                              # broken column stumps: a base, a shaft, a jagged top
+		var cx = roundi((i + 0.2 + h01(i, seed + 2) * 0.6) * FORE_W / 6.0)
+		var w = 7 + roundi(h01(i, seed + 3) * 5)
+		var h = roundi(peak * (0.55 + 0.45 * h01(i, seed + 4)))
+		put.call(cx - w / 2 - 2, peak - 3, w + 4, 3)
+		put.call(cx - w / 2, peak - h, w, h)
+		for k in w:                                          # its break, uneven
+			var cut = roundi(h01(k + i * 13, seed + 5) * 4)
+			if cut > 0:
+				c.fill_rect(Rect2i(posmod(cx - w / 2 + k, FORE_W), peak - h, 1, cut), Color(0, 0, 0, 0))
+	for i in 9:                                              # stalagmites
+		var cx = roundi(h01(i, seed + 6) * FORE_W)
+		var h = roundi(peak * (0.35 + 0.5 * h01(i, seed + 7)))
+		var w = 3 + roundi(h01(i, seed + 8) * 4)
+		for y in h:
+			var half = maxi(0, roundi(w * (y + 1) / float(h)))
+			put.call(cx - half, peak - h + y, half * 2 + 1, 1)
+	return c
+
+static func crypt_high(colour: Color, seed: int, peak: int) -> Image:
+	var c = blank(FORE_W, peak)
+	var put = func(x: int, y: int, w: int, h: int) -> void:
+		for dx in [0, -FORE_W, FORE_W]:
+			c.fill_rect(Rect2i(x + dx, y, w, h), colour)
+	for x in FORE_W:                                         # the vault's rough underside, blocky
+		var h = 7 + roundi(2.5 + 2.5 * sin(x * 0.05 + seed) + h01(floorf(x / 6.0), seed) * 3)   # (drawn 3-5 above the top)
+		c.fill_rect(Rect2i(x, 0, 1, h), colour)
+	for i in 22:                                             # stalactites, long and short
+		var cx = roundi(h01(i, seed + 1) * FORE_W)
+		var ln = 6 + roundi(h01(i, seed + 2) * (peak - 8))
+		var w = 2 + roundi(h01(i, seed + 3) * 4)
+		for y in ln:
+			var half = roundi(w * (1.0 - y / float(ln)))
+			put.call(cx - half, y, half * 2 + 1, 1)
+	for i in 5:                                              # chains: links, one flat, one edge on; a ring at the end
+		var cx = roundi((i + 0.5 + (h01(i, seed + 4) - 0.5) * 0.5) * FORE_W / 5.0)
+		var ln = roundi(peak * (0.55 + 0.4 * h01(i, seed + 5)))
+		var y = 4
+		var k = 0
+		while y < ln - 3:
+			if k % 2 == 0:
+				put.call(cx - 1, y, 3, 1)
+				put.call(cx - 1, y + 3, 3, 1)
+				put.call(cx - 2, y + 1, 1, 2)
+				put.call(cx + 2, y + 1, 1, 2)
+			else:
+				put.call(cx, y, 1, 4)
+			y += 3
+			k += 1
+		put.call(cx - 2, ln - 3, 5, 1)
+		put.call(cx - 3, ln - 2, 1, 2)
+		put.call(cx + 3, ln - 2, 1, 2)
+		put.call(cx - 2, ln, 5, 1)
+	return c
+
 ## (0.70) The heights' foreground: rows of clouds along the bottom and the top (no plants, no creepers), pale,
 ## two depths like the other sceneries' silhouettes.
 static func clouds() -> Dictionary:
@@ -638,7 +723,7 @@ static func build_scene(b: Dictionary) -> Dictionary:
 		"ground": {"pieces": pieces, "len": ln, "soil": Color("#dfeeea") if b["id"] == "heights" else row_colour(kinds[0] if kinds.size() > 0 else null, -2, Color("#2a1c2c")), "top": top},   # (0.71: under the heights' mist, mist, not a dark band)
 		"props": props,
 		"glows": glows,
-		"fore": clouds() if b["id"] == "heights" else silhouettes(shade),   # (0.70) the heights: clouds only
+		"fore": clouds() if b["id"] == "heights" else (dungeon_fore(shade) if b["id"] == "dungeon" else silhouettes(shade)),   # (0.70) the heights: clouds only; (0.83) the dungeon: its own
 		"falls": falls(b["mid"], mid) if b["id"] == "heights" else {},       # (0.70) its waterfalls, flowing
 		"falls_bg": falls(b["bg"], bg) if b["id"] == "heights" else {},
 		"sky": row_colour(img.get(b["bg"]), 0, Color("#7fb9ec")),

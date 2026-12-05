@@ -10,6 +10,8 @@
 # Seules « texte », « objets » et « paliers » sont obligatoires ; les autres changent les règles.
 #
 #   [course] Pressé                         le nom affiché (« RÈGLE DU JOUR : PRESSÉ »)
+#   titre     | La Ruée Folle               (0.83) le grand titre de la fenêtre du jour, un par course (sans
+#                                           cette ligne : son nom)
 #   texte     | Tu pars plus vite...        la phrase de la fenêtre du jour
 #   objets    | Esquive 1, Ressort 1        les équipements imposés, avec leur niveau (ce que le joueur porte ne
 #                                           compte pas). Leur nom en français, comme dans la boutique : Aimant,
@@ -33,58 +35,68 @@
 # ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 [course] Classique
+titre     | Le Tour de la Jungle
 texte     | La course de tous les jours, sans surprise.
 objets    | Aimant 2, Double saut 1
 paliers   | 400 / 1000 / 2000 / 3500
 
 [course] Pressé
+titre     | La Ruée Folle
 texte     | Tu pars plus vite et tu accélères 30 % plus vite.
 vitesse   | 1.3
 objets    | Esquive 1, Ressort 1
 paliers   | 300 / 800 / 1600 / 2800
 
 [course] Nuit dans la cité
+titre     | Néons de Minuit
 texte     | Toute la course dans la cité du futur, ses nuées et ses lasers.
 decor     | cite
 objets    | Aimant 2, Sablier 1
 paliers   | 350 / 900 / 1800 / 3200
 
 [course] Au fond du donjon
+titre     | Les Profondeurs Maudites
 texte     | Toute la course dans le donjon.
 decor     | donjon
 objets    | Brise-tout 1, Bottes de métal 1
 paliers   | 350 / 900 / 1800 / 3200
 
 [course] Un seul cœur
+titre     | Sans Filet
 texte     | Un seul cœur : pas de faute permise.
 coeurs    | 1
 objets    | Esquive 1, Aimant 2
 paliers   | 250 / 600 / 1200 / 2200
 
 [course] À pied
+titre     | Les Pieds Nus
 texte     | Aucune monture ne vient : tes jambes, rien d'autre.
 montures  | non
 objets    | Double saut 1, Gemmes dispersées 2
 paliers   | 350 / 900 / 1800 / 3000
 
 [course] Ailé
+titre     | Les Ailes de Pépito
 texte     | Le Vol pour tout le monde, même ceux qui ne l'ont pas encore.
 objets    | Vol 2, Aimant 2
 paliers   | 500 / 1200 / 2400 / 4000
 
 [course] Nid d'araignées
+titre     | La Toile Infernale
 texte     | Rien que des araignées : jaunes, rouges, en files et en nids.
 obstacles | araignees
 objets    | Brise-tout 1, Sablier 1
 paliers   | 300 / 800 / 1600 / 2800
 
 [course] Ciel de volants
+titre     | Le Ciel Hérissé
 texte     | Des volants et des hérissons, rien d'autre.
 obstacles | volants, herissons
 objets    | Double saut 1, Esquive 1
 paliers   | 300 / 800 / 1600 / 2800
 
 [course] Grand prix
+titre     | La Coupe du Feu
 texte     | Plus vite, et deux cœurs seulement.
 vitesse   | 1.15
 coeurs    | 2

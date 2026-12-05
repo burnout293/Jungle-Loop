@@ -216,14 +216,19 @@ const PLANT_TIME := 1.4
 # GUARD_GAP behind him (the second GUARD_STEP further), never touching him. Only to be looked at.
 const EXIT_LEAD := 0.24
 const EXIT_CATCH := 1.0
+# (0.83, his wish of 05/12) The run starting while the rhino chases a pygmy to the right: they run off the screen;
+# the pygmy is found head first in the ground CHASE_PLANT_M on; then, one time in four (CHASE_RHINO[0]), the rhino
+# waits on the road within CHASE_RHINO[1] metres after him (if the rhino is not turned off in Montures).
+const CHASE_PLANT_M := 200.0
+const CHASE_RHINO := [0.25, 300.0]
 const DOOR_X := 108.0              # the temple's doorway, in the world (render: TEMPLE_X + 233 art pixels)
 const TEMPLE_PAN := 416.0          # 0.52: how far left the camera stands at the start, on the whole temple (render
                                    # TEMPLE_X, in world pixels); it slides to the doorway while the temple rumbles
 const GUARD_OUT := 0.7
 const GUARD_NEXT := 0.4
-const GUARD_GAP := 150.0            # (0.82: 117 before; his wish of 01/12, « trop près ») ...
+const GUARD_GAP := 200.0            # (0.83: 150 before, his line of 05/12: the spear tip never past it; 0.82: 117) ...
 const GUARD_STEP := 80.0
-const GUARD_SHIFT := 0.05           # (0.82) ... and while they are after him he runs this much of the screen further
+const GUARD_SHIFT := 0.12           # (0.82) ... and while they are after him he runs this much of the screen further
                                     # right (room behind him for them, both seen)
 # (0.82) The heights: the pygmies on their gliders keep GLIDE_BACK behind him (the second GLIDE_BACK_STEP more), one
 # above, one below (GLIDE_DY each way of his middle; at the ceiling or the mist, on his other side): never over him.
@@ -1138,6 +1143,9 @@ class Run:
 	var urn_laid := false          # an urn floated this run
 	var home_scene := -1           # (0.66) the temple's little scene (render.gd draw_home_scene): 0 the campfire, 1 the
 	                               # ledges, 2 the rhino; -1 none (Histoire, races, for two)
+	var chase_fled := false        # (0.83) the rhino and its pygmy ran off the screen to the right as the run began
+	                               # (render.gd _scene_chase says so): the pygmy is found head first CHASE_PLANT_M on
+	var chase_due := -2.0          # ... then the rhino's chance: -2 not drawn yet, -1 none, else the metre it waits at
 	var no_coins := false          # (0.65) Affrontement « Trésor », its last race: no coins
 	var sky_only := false          # (0.65) Affrontement « Pièces »: the misty heights, early and for good
 	var ball_on := false           # (0.65) the Sphère's mode: rolled up for good, until pressed again
@@ -2650,12 +2658,17 @@ static func spawn_pattern(run: Run) -> void:
 		opts = ["coins"]
 	elif x < run.easy_until:
 		opts = ["spiky", "coins", "coins", "plat", "ledge", "hollow"]
+	if run.chase_fled and run.chase_due == -2.0 and x / PPM >= CHASE_PLANT_M:   # (0.83) past the planted pygmy
+		var lucky = W.randf() < float(CHASE_RHINO[0]) and "rhino" in run.mounts
+		run.chase_due = CHASE_PLANT_M + 30.0 + W.randf() * (float(CHASE_RHINO[1]) - 30.0) if lucky else -1.0
 	if run.coop and x >= run.coop_xb - COOP_CALM and x < run.coop_xb + COOP_VIEW:
 		opts = ["coins"]                             # for two: nothing but coins as Vorace comes
 	if run.fm != null or run.fm_due:
 		opts = ["coins"]
 	elif boss_road(run, x):
 		opts = ["plat", "plat", "steps", "padchain", "coins"]
+	elif not riding and run.chase_due > 0 and x / PPM >= run.chase_due:
+		opts = ["mount"]                             # (0.83) the rhino of the start, after its pygmy
 	elif not riding and x > 70 * PPM and x / PPM >= run.next_mount and run.mounts.size() > 0:
 		opts = ["mount"]
 	if sky:                                          # (0.53) the heights: in the air only, pinnacles out of the mist
@@ -2957,7 +2970,11 @@ static func spawn_pattern(run: Run) -> void:
 			coin_line(run, x, G - 40, 5)
 			var it = Item.new()
 			it.x = x + 330
-			it.kind = wpick(run.mounts)
+			if run.chase_due > 0 and x / PPM >= run.chase_due:
+				it.kind = "rhino"                    # (0.83) the rhino of the start
+				run.chase_due = -1.0
+			else:
+				it.kind = wpick(run.mounts)
 			it.ph = wrnd(0, ZIG_PERIOD * 2)
 			it.y = G - ZIG_LOW
 			run.items.append(it)

@@ -264,10 +264,14 @@ func draw_home_scene(c: CanvasItem) -> void:
 	if run.home_scene < 0:
 		return
 	if hs_run != run:
+		# (0.83) Jouer from the home screen: its scene goes on as it was (it began again from the start: the rhino
+		# and its pygmy vanished all at once). The home's scene never blows up; a run's that did, starts afresh.
+		var goes_on = hs_run != null and hs_run.home_scene == run.home_scene and not hs_run.exploded and not run.exploded
 		hs_run = run
-		hs_t0 = t
 		hs_blast = -1.0
-		hs_cam0 = run.cam / PIXEL
+		if not goes_on:
+			hs_t0 = t
+			hs_cam0 = run.cam / PIXEL
 	if run.exploded and hs_blast < 0:
 		hs_blast = t
 	var cam = run.cam / PIXEL
@@ -339,21 +343,43 @@ func _scene_ledges(c: CanvasItem, cam: float, bt: float) -> void:
 ## catches him in the middle and tosses him in an arc we see whole, spinning, head first into the ground ahead;
 ## the rhino skids to a stop, walks up to him, snorts at him (its head lowered, puffs, a hoof stamping, a shake)
 ## and goes back the way it came, slowly.
+const CHASE_CROSS := 2.6         # (seconds) a pass across the screen
+const CHASE_BOOST := 2.4          # (0.83) the run begun as they cross to the right: this much faster, off the screen
+
 func _scene_chase(c: CanvasItem, cam: float, lt: float) -> void:
 	var period = 5.0
 	var toss_n = 2 + (run.seed % 2)                   # the pass on which the rhino tosses him
 	var n_ = floori(lt / period)
 	var p = fmod(lt, period)
 	var blast_at = hs_blast - hs_t0 if hs_blast >= 0 else INF
-	if n_ * period > blast_at:
-		return                                       # (nothing new once the run is under way)
 	var left = hs_cam0 - 60
 	var right = hs_cam0 + view_w + 60
+	if run.chase_fled:                               # (0.83) found again further on: head first in the ground
+		_planted(c, 1, (Game.DOOR_X + Game.CHASE_PLANT_M * Game.PPM) / PIXEL - cam, lt)
+		return
+	var nb = floori(blast_at / period) if blast_at < INF else -1
+	if nb >= 0 and nb < toss_n and nb % 2 == 0:
+		# (0.83) the run begins on a pass to the right: on they go, faster, out by the right side of the screen
+		# (already gone: found further on all the same)
+		var v = (right - left) / CHASE_CROSS
+		var b = blast_at - nb * period
+		var q = lt - nb * period
+		var px = left + v * minf(q, b) + v * CHASE_BOOST * maxf(0.0, q - b)
+		if px - 110 - cam > view_w + 40:
+			run.chase_fled = true                    # (Game lays the rhino's chance after the planted pygmy)
+			return
+		_scene_rhino(c, px - 110 - cam, 1, floori(t * 16), 0.0, -absf(sin(t * 16 * PI / 2)) * 1.5)
+		if not _pyg(c, "flee", px - cam, floor_px(px - cam), false, 0.0, absf(sin(t * 18 * PI / 4)) * 2):
+			guard_at(c, 1, px - cam, floor_px(px - cam), false, floori(t * 20), absf(sin(t * 20)) * 4)
+		return
+	if n_ * period > blast_at:
+		return                                       # (nothing new once the run is under way)
 	if n_ < toss_n:
-		if p < 2.6:                                  # across, the rhino at his heels
-			var dir = 1 if n_ % 2 == 0 else -1
-			var k = p / 2.6
-			var px = lerpf(left, right, k) if dir > 0 else lerpf(right, left, k)
+		var dir = 1 if n_ % 2 == 0 else -1
+		var k = p / CHASE_CROSS
+		var px = left + (right - left) * k if dir > 0 else lerpf(right, left, k)
+		# (0.83) across, the rhino at his heels; to the right, on until off the screen (the camera may have moved on)
+		if p < CHASE_CROSS or (dir > 0 and px - 110 - cam < view_w + 40 and p < period - 0.2):
 			_scene_rhino(c, px - dir * 110 - cam, dir, floori(t * 13), 0.0, -absf(sin(t * 13 * PI / 2)) * 1.5)
 			if not _pyg(c, "flee", px - cam, floor_px(px - cam), dir < 0, 0.0, absf(sin(t * 14 * PI / 4)) * 2):
 				guard_at(c, 1, px - cam, floor_px(px - cam), dir < 0, floori(t * 16), absf(sin(t * 16)) * 4)

@@ -8,7 +8,7 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0}
 var t := 0.0
 var next_press := 0.6
 var hold_left := 0.0
@@ -40,6 +40,7 @@ func _ready() -> void:
 			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
 			"porte": Game.GATE = kv[1]             # (0.83) the dungeon's gate: gothique, crypte
+			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
 			"deck": Game.DECK = kv[1]              # (0.83) the dungeon's deck: piliers, chaines
 			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true
@@ -220,6 +221,9 @@ func _process(delta: float) -> void:
 		return
 	if opts["tour66"]:
 		await _tour66()
+		return
+	if opts["chase"] >= 0:
+		await _chase83()
 		return
 	if opts["tour60"]:
 		await _tour60()
@@ -770,6 +774,8 @@ func _tour73() -> void:
 				for k in 30:
 					steps73.append([2.0 + k * 0.5, "shot", "74-collines-%02d" % k])
 				steps73.append([17.5, "quit", ""])
+			"83daily":                               # (0.83) the Course du jour's window, its three tiers' looks
+				steps73 = [[0.5, "dailylook", "colonnes"], [2.0, "dailylook", "cartes"], [3.5, "dailylook", "frise"], [5.0, "quit", ""]]
 			"story1":
 				steps73 = [[0.5, "story", ""]]
 				for k in 20:
@@ -974,6 +980,10 @@ func _tour73() -> void:
 				r.hearts = 1
 				r.p.inv = 0
 				Game.hit(r, null)
+			"dailylook":                              # (0.83) Bronze won, 1240 m today: the window in that look
+				main.save["daily"] = {"day": Daily.today(), "got": [true, true, false, false], "best": 1240, "golds": []}
+				main.daily_look = arg
+				main._daily_panel()
 			"story":
 				main.save["seenIntro"] = true
 				main.save["mode"] = "story"
@@ -1311,6 +1321,28 @@ func _tour66() -> void:
 				main.run.god = true
 			"go": main.go(arg)
 			"quit": get_tree().quit()
+
+## (0.83) --chase=<s>: the home screen with the rhino after its pygmy, Jouer pressed <s> seconds into it (0.8: as
+## they cross to the right); then the run, until --seconds (films: the two off the screen, the pygmy planted 200 m on).
+var chase_step := 0
+
+func _chase83() -> void:
+	if chase_step == 0 and t >= 0.3:
+		chase_step = 1
+		main.save["seenIntro"] = true
+		main.endless_biome = 0
+		main.still.biome = 0
+		main.still.prev_biome = 0
+		main.still.home_scene = 2
+		main.render.hs_run = null
+		main.refresh_menu()
+	elif chase_step == 1 and t >= 0.3 + opts["chase"]:
+		chase_step = 2
+		main.save["mode"] = "endless"
+		main.go("play")
+		main.run.god = true
+	elif t >= opts["seconds"]:
+		get_tree().quit()
 
 ## --tour60: the eagle in pictures (Histoire, the heights, untouchable): one picture a little after each of its
 ## moments begins (enter, a line flashing, a rush, wings raised, wings slammed, the storm, the lightning, the

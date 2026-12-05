@@ -127,6 +127,21 @@ Ses retours du 05/12 sur les transitions. Films : `--switch=1` avec `--trans=bor
   vers le haut, anneau sur la dalle, tous les `DECK_CHAIN_EVERY`) ; `render._deck_holds`. Les fanions rouge et vert
   (partie dure / calme) retirés.
 - Plan des objets combinables : `reglages/plan-objets-combines.md` (à valider, rien de codé ni généré).
+- **Départ avec la poursuite du rhinocéros** (il disparaissait d'un coup) : la scène continue quand la course
+  démarre ; s'ils courent vers la droite, ils accélèrent et sortent de l'écran (`CHASE_CROSS`, `CHASE_BOOST`) ; le
+  pygmée planté tête en bas `CHASE_PLANT_M` (200 m) plus loin, puis une fois sur quatre Rhino dans les 300 m
+  (`CHASE_RHINO`, jamais s'il est retiré des Montures). `--chase=<s>`, `tests/chase_083.gd` Vers la droite, ils
+  courent jusqu'à sortir de l'écran même si la caméra a avancé (ils s'arrêtaient au milieu).
+- **Gardes plus loin** (sa ligne rouge) : `GUARD_GAP` 150 → 200, `GUARD_SHIFT` 0.05 → 0.12 ; la pointe de lance reste
+  à plus de 1,05 hauteur de Pépito derrière lui, les deux gardes visibles.
+- **Silhouettes de devant du donjon** (c'étaient celles de la forêt) : `Art.dungeon_fore` — éboulis, fûts brisés,
+  stalagmites en bas ; voûte, stalactites et chaînes en haut.
+- **Arbres de la grande cascade** coupés en haut : `tools/extend_falls_wing.py` prolonge `forest-falls-wing.png` de
+  48 lignes (son feuillage reflété, bord gauche irrégulier ; l'original dans `assets/src/forest-falls-wing-0.82.png`).
+- **Fenêtre de la Course du jour** : un titre par course (clé `titre` de `reglages/courses-du-jour.txt`), la règle
+  sans « même route pour tous », plus d'explication des paliers, « Retour » en haut à gauche ; les paliers en
+  tableau illustré, médailles PixelLab (`medal-*.png`, 10 générations), 3 propositions (`main.daily_look` :
+  « colonnes », « cartes », « frise » ; `--tour73=83daily`).
 
 ## 0.82.0
 
