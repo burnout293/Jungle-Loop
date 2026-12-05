@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.82.0"
+const VERSION := "0.83.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -1832,11 +1832,9 @@ func _daily_panel() -> void:
 	Audio.sfx("click")
 
 ## (0.83, his wish of 05/12) The tiers at a glance: a medal per tier, its distance, what it gives (pictures,
-## few words); won today: dimmed, « GAGNÉ ». Three looks to choose from (daily_look): « colonnes » (a table, a
-## tier per column), « cartes » (a card per tier, its colour round it), « frise » (the medals on a track, lit as
-## far as today's best).
+## few words); won today: dimmed, « GAGNÉ ». As a « frise » (his choice of 05/12, out of three): the medals on a
+## track, lit as far as today's tiers won; under each, its distance and what it gives.
 const MEDALS := ["medal-bronze", "medal-silver", "medal-gold", "medal-legend"]
-var daily_look := "colonnes"
 
 func _daily_reward(i: int, h: float) -> HBoxContainer:
 	var r: Dictionary = Daily.rewards[i]
@@ -1856,7 +1854,7 @@ func _daily_tiers(d: Dictionary, st: Dictionary) -> Control:
 	var cells: Array = []                            # per tier: [medal, distance, reward]
 	for i in 4:
 		var got: bool = st["got"][i]
-		var m = _icon_rect(icon(MEDALS[i]), 40 if daily_look != "frise" else 36)
+		var m = _icon_rect(icon(MEDALS[i]), 36)
 		var dl = _label("%d m" % int(d["tiers"][i]), ts("s"), Color(Daily.TIER_COLOURS[i]), 1)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var rw = _daily_reward(i, 22)
@@ -1866,81 +1864,33 @@ func _daily_tiers(d: Dictionary, st: Dictionary) -> Control:
 			dl.text = "GAGNÉ"
 			_set_colour(dl, Color("#9dff7a"))
 		cells.append([m, dl, rw])
-	match daily_look:
-		"cartes":
-			var row = _hbox(6)
-			row.alignment = BoxContainer.ALIGNMENT_CENTER
-			for i in 4:
-				var card = PanelContainer.new()
-				var sb = StyleBoxFlat.new()
-				sb.bg_color = Color(0.05, 0.06, 0.12, 0.72)
-				sb.border_color = Color(Daily.TIER_COLOURS[i])
-				sb.set_border_width_all(roundi(a(1.5)))
-				sb.set_corner_radius_all(roundi(a(4)))
-				sb.set_content_margin_all(a(4))
-				card.add_theme_stylebox_override("panel", sb)
-				card.custom_minimum_size.x = a(88)
-				card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				var v = _vbox(2)
-				v.alignment = BoxContainer.ALIGNMENT_CENTER
-				for n in cells[i]:
-					n.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-					v.add_child(n)
-				card.add_child(v)
-				row.add_child(card)
-			return row
-		"frise":
-			var best = int(st["best"])
-			var v = _vbox(2)
-			var track = _hbox(0)
-			track.alignment = BoxContainer.ALIGNMENT_CENTER
-			for i in 4:
-				if i > 0:
-					var bar = ColorRect.new()                # the track between two medals: lit once the second is reached
-					var lit = st["got"][i]
-					bar.color = Color(Daily.TIER_COLOURS[i]) if lit else Color(1, 1, 1, 0.18)
-					bar.custom_minimum_size = Vector2(a(56), a(3))
-					bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-					bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					track.add_child(bar)
-				var c = CenterContainer.new()
-				c.custom_minimum_size.x = a(40)
-				c.add_child(cells[i][0])
-				track.add_child(c)
-			v.add_child(track)
-			for k in [1, 2]:
-				var r = _hbox(0)
-				r.alignment = BoxContainer.ALIGNMENT_CENTER
-				for i in 4:
-					var c = CenterContainer.new()
-					c.custom_minimum_size.x = a(96)
-					c.add_child(cells[i][k])
-					r.add_child(c)
-				v.add_child(r)
-			return v
-	var g = GridContainer.new()                      # « colonnes »: a table, a tier per column
-	g.columns = 4
-	g.add_theme_constant_override("h_separation", 0)
-	g.add_theme_constant_override("v_separation", roundi(a(1)))
-	for k in 3:
+	var v = _vbox(2)
+	var track = _hbox(0)
+	track.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in 4:
+		if i > 0:
+			var bar = ColorRect.new()                # the track between two medals: lit once the second is won
+			var lit = st["got"][i]
+			bar.color = Color(Daily.TIER_COLOURS[i]) if lit else Color(1, 1, 1, 0.18)
+			bar.custom_minimum_size = Vector2(a(56), a(3))
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			track.add_child(bar)
+		var c = CenterContainer.new()
+		c.custom_minimum_size.x = a(40)
+		c.add_child(cells[i][0])
+		track.add_child(c)
+	v.add_child(track)
+	for k in [1, 2]:
+		var r = _hbox(0)
+		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		for i in 4:
-			var c = PanelContainer.new()
-			var sb = StyleBoxFlat.new()
-			sb.bg_color = Color(Daily.TIER_COLOURS[i]).darkened(0.75) if k == 0 else Color(0.05, 0.06, 0.12, 0.55)
-			sb.bg_color.a = 0.6 if k == 0 else 0.55
-			sb.border_color = Color(1, 1, 1, 0.12)
-			sb.border_width_left = 0 if i == 0 else 1
-			sb.set_content_margin_all(a(2))
-			c.add_theme_stylebox_override("panel", sb)
-			c.custom_minimum_size.x = a(98)
-			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var cc = CenterContainer.new()
-			cc.add_child(cells[i][k])
-			c.add_child(cc)
-			g.add_child(c)
-	var wrapc = CenterContainer.new()
-	wrapc.add_child(g)
-	return wrapc
+			var c = CenterContainer.new()
+			c.custom_minimum_size.x = a(96)
+			c.add_child(cells[i][k])
+			r.add_child(c)
+		v.add_child(r)
+	return v
 
 ## (0.70) The objectives on the home screen: each one line, outlined to read over the scene, no panel.
 func _quest_lite() -> void:

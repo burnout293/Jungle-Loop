@@ -33,7 +33,7 @@ const NAMES := ["sky-lily", "sky-lily-am", "sky-lily-big", "sky-toucan", "scene-
 	"mosquito", "fly", "spiky", "coin", "gem", "gem-y", "gem-r", "gem-b", "heart", "monkey", "coin-icon",
 	"guard-spear", "guard-club", "pick-feather", "pick-urn", "pick-shield", "pick-knife", "isle-forest-1", "isle-forest-2", "fall-tomb", "fall-flower", "fall-cloud", "slime", "slime-full", "sky-pillar-0", "sky-pillar-1",
 	"eagle-fly", "eagle-rush", "eagle-wings", "eagle-roar", "eagle-roast", "storm-fly", "storm-charge", "storm-wings", "storm-roar", "storm-struck", "hail", "storm-cloud", "forest-falls", "forest-falls-wing", "forest-falls-birds",
-	"trans-fog", "trans-fog-low", "trans-spray", "dungeon-pillar-tall",
+	"trans-fog", "trans-fog-low", "trans-spray",
 	"trans-gate-dungeon-gothique", "trans-gate-dungeon-gothique-front", "trans-gate-dungeon-crypte", "trans-gate-dungeon-crypte-front", "trans-gate-city", "trans-gate-city-front"]   # (0.83) the ways from one scenery to the next (placeholders)
 
 # Frames of each danger's sheet.
@@ -713,7 +713,6 @@ static func build_scene(b: Dictionary) -> Dictionary:
 	return {
 		"platform": tex.get(b["platform"]), "plat_top": b["plat_top"],
 		"pillar": make(tinted(img[b["pillar"]], dim)) if img.has(b["pillar"]) else null,
-		"pillar_tall": make(tinted(img["dungeon-pillar-tall"], dim)) if b["id"] == "dungeon" and img.has("dungeon-pillar-tall") else null,   # (0.83) under the deck
 		"slab": tex.get(b["slab"]), "slab_top": b["slab_top"],
 		"tunnel": make(tunnel) if tunnel != null else null,
 		"hollow": hollow,

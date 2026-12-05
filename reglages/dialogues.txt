@@ -40,26 +40,23 @@ prologue | P.I.F.      | Si j'éclaire, ils nous voient. S'ils nous voient, on m
 prologue | Pépito      | Tu fais toujours le calcul.
 prologue | P.I.F.      | Et il est toujours juste.
 prologue | Pépito      | ... Je l'ai ! La mâchoire de la relique !
-prologue | P.I.F.      | Bravo. Maintenant, reste près de ta plaque de fer : sans elle, je tombe comme un caillou.
-prologue | Pépito      | Oui, oui. Je recule tout doucement...
+prologue | P.I.F.      | Bravo. Maintenant toute la jungle va essayé de nous tuer.
+prologue | Pépito      | Mais quel défétiste celui l...
 prologue | BRUIT       | BOOOONG !
-prologue | P.I.F.      | ... Dis-moi que ce n'était pas le gong sacré.
-prologue | Pépito      | C'était le gong sacré.
-prologue | Chef Massue | QUI VA LÀ ?! UN VOLEUR DANS LE TEMPLE !
-prologue | P.I.F.      | Statistiquement, on est morts.
+prologue | Chef Massue | QUI VA LÀ ?!
+prologue | P.I.F.      | On va mourir..
+prologue | Pépito      | Pas encore. J'ai un plan !
 
 # --- 1er essai : la première rencontre. Pépito a la mâchoire de la relique, les gardes ont fait s'écrouler l'entrée... sur eux aussi.
 # (0.77 : juste après le prologue, au tout premier lancement : les gardes accourus au gong.)
 # (À deux, les répliques défilent seules : ce dialogue est joué à chaque partie, il reste court : 28 s, contre 21 s avant P.I.F.)
 départ | Chef Massue | Halte, voleur ! Rends-nous la relique sacrée !
-départ | Pointu      | Et c'est quoi, ce caillou qui flotte à côté de toi ?
-départ | P.I.F. (agacé) | « Caillou ». Charmant. Je suis P.I.F.
-départ | Pointu      | Ça veut dire quoi, P.I.F. ?
-départ | P.I.F.      | ... Pygmées Incapables et Froussards.
-départ | Chef Massue | Ha ! L'entrée s'est écroulée : vous êtes pris au piège !
-départ | Pépito (clin d'œil) | Pris au piège ? Moi ? J'ai toujours une sortie.
-départ | Pointu      | Pourquoi il allume un bâton rouge ?
-départ | P.I.F. (inquiet) | Pépito, non. Pas la dynamite.
+départ | P.I.F.      | Ils parlent notre langue ? C'est quoi se délire ?
+départ | Pépito      | Plus tard P.I.F. Trouve moi une sortie !
+départ | P.I.F.      | Trouve la toi même ta sortie.
+départ | Chef Massue | Ha ! On a bloqué l'entrée : vous êtes pris au piège !
+départ | Pépito (clin d'œil) | Merci pour l'info.
+départ | P.I.F. (inquiet) | Non PÉPITO !!!
 
 1000   | Pointu      | Chef... pourquoi il y a des os sous toutes les fleurs, par ici ?
 1000   | Chef Massue | Ces pétales géants... VORACE !! DEMI-TOUR, les chefs d'abord !

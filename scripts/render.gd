@@ -3187,15 +3187,13 @@ func _sloped(pic: String, fall: int, w: float) -> Dictionary:
 	sloped[key] = {"tex": Art.make(im), "up": up}
 	return sloped[key]
 
-## (0.83) The dungeon's deck held up all along (his remark of 05/12: it floated), as Game.DECK says: its skull
-## pillars standing on the floor (the tall one of tools/make_deck_pillar.py: its base on the floor, its skull panel
-## just under the deck, as many courses of stones as the room between), or heavy chains up out of sight. On a
-## grid of the world (the same places whatever the slabs), and under the deck's own two ends.
-const DECK_PILLAR_EVERY := 420.0  # world pixels between two pillars
-const DECK_CHAIN_EVERY := 360.0   # ... two chains
-const DECK_END_ROOM := 150.0      # no grid one this near the deck's own end (one stands there already)
+## (0.83) The dungeon's deck held up all along (his remark of 05/12: it floated): heavy chains up out of sight
+## (his choice of 05/12, over skull pillars on the floor). On a grid of the world (the same places whatever the
+## slabs), and near the deck's own two ends.
+const DECK_CHAIN_EVERY := 360.0   # world pixels between two chains
+const DECK_END_ROOM := 150.0      # no grid one this near the deck's own end (one hangs there already)
 
-func _deck_holds(c: CanvasItem, pl, x: float, y: float, w: float, S: Dictionary) -> void:
+func _deck_holds(c: CanvasItem, pl, y: float, S: Dictionary) -> void:
 	var open_l = true                            # its own ends (not where two of its slabs meet)
 	var open_r = true
 	for o in run.plats:
@@ -3204,61 +3202,25 @@ func _deck_holds(c: CanvasItem, pl, x: float, y: float, w: float, S: Dictionary)
 				open_l = false
 			if absf(pl.x + pl.w - o.x) < 2.0:
 				open_r = false
-	var every = DECK_CHAIN_EVERY if Game.DECK == "chaines" else DECK_PILLAR_EVERY
 	var wxs: Array = []
-	for k in range(ceili(pl.x / every), ceili((pl.x + pl.w) / every)):
-		var wx = k * every
+	for k in range(ceili(pl.x / DECK_CHAIN_EVERY), ceili((pl.x + pl.w) / DECK_CHAIN_EVERY)):
+		var wx = k * DECK_CHAIN_EVERY
 		if (open_l and wx < pl.x + DECK_END_ROOM) or (open_r and wx > pl.x + pl.w - DECK_END_ROOM):
 			continue
 		wxs.append(wx)
-	if Game.DECK == "chaines":
-		var ends: Array = []
-		if open_l:
-			ends.append(pl.x + 50.0)
-		if open_r:
-			ends.append(pl.x + pl.w - 50.0)
-		var top: float = y - S["slab_top"]
-		for wx in wxs + ends:
-			var cx = snap(sx(wx))
-			if cx < -CULL or cx > view_w + 20:
-				continue
-			chain(c, cx, top + 2)
-			rect(c, cx - 5, top - 3, 11, 5, INK)          # its iron ring, bolted on the deck
-			rect(c, cx - 4, top - 2, 9, 3, Color("#5c5a6c"))
-			rect(c, cx - 4, top - 2, 9, 1, Color("#9a98aa"))
-		return
-	var tall: Texture2D = S.get("pillar_tall")
-	if tall == null:
-		return
-	var pw = float(tall.get_width())
-	var th = float(tall.get_height())
-	var xs: Array = []
 	if open_l:
-		xs.append(x + 2)
+		wxs.append(pl.x + 50.0)
 	if open_r:
-		xs.append(x + w - pw - 2)
+		wxs.append(pl.x + pl.w - 50.0)
+	var top: float = y - S["slab_top"]
 	for wx in wxs:
-		xs.append(snap(sx(wx) - pw / 2))
-	var cap = 62.0                                 # its cap and skull panel (rows of the tall picture)
-	var base = 20.0                                # its base
-	var top = y + 8                                # its top under the deck
-	for px in xs:
-		if px > view_w + 20 or px + pw < -CULL:
+		var cx = snap(sx(wx))
+		if cx < -CULL or cx > view_w + 20:
 			continue
-		var h = floor_px(px + pw / 2) + 2 - top     # (its foot sunk 2 px in the floor)
-		if h <= 0:
-			continue
-		if h < cap + base:                           # too low for all of it: its bottom only
-			region(c, tall, 0, th - h, pw, h, px, top, pw, h)
-			continue
-		region(c, tall, 0, 0, pw, cap, px, top, pw, cap)
-		var mid = h - cap - base
-		var at = 0.0
-		while at < mid:                              # its courses (as many as the room asks)
-			var part = minf(mid - at, th - cap - base)
-			region(c, tall, 0, cap, pw, part, px, top + cap + at, pw, part)
-			at += part
-		region(c, tall, 0, th - base, pw, base, px, top + h - base, pw, base)
+		chain(c, cx, top + 2)
+		rect(c, cx - 5, top - 3, 11, 5, INK)          # its iron ring, bolted on the deck
+		rect(c, cx - 4, top - 2, 9, 3, Color("#5c5a6c"))
+		rect(c, cx - 4, top - 2, 9, 1, Color("#9a98aa"))
 
 func _draw_plats(c: CanvasItem) -> void:
 	for pl in run.plats:
@@ -3278,7 +3240,7 @@ func _draw_plats(c: CanvasItem) -> void:
 				k += SLICE
 			var pillar: Texture2D = S["pillar"]
 			if Game.floor_at(run, pl.x) - pl.y > Game.DECK_H * 0.8:   # (0.83) the dungeon's deck: held up all along
-				_deck_holds(c, pl, x, y, w, S)
+				_deck_holds(c, pl, y, S)
 			elif pillar != null:
 				for px in [x + 2, x + w - pillar.get_width() - 2]:   # a pillar under each end, down to the floor
 					var h = minf(pillar.get_height(), floor_px(px + pillar.get_width() / 2.0) - y - 12)

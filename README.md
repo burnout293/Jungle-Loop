@@ -105,10 +105,10 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
-## 0.83.0 (en cours, non publiée)
+## 0.83.0 (publiée le 05/12)
 
 Ses retours du 05/12 sur les transitions. Films : `--switch=1` avec `--trans=borne|brume|porte` (forcé),
-`--porte=gothique|crypte` (la porte du donjon), `--deck=piliers|chaines` (l'étage du donjon en deux).
+`--porte=gothique|crypte` (la porte du donjon).
 
 - **Choix par destination** (`render._trans_kind`) : vers le donjon et la ville, leur porte ; vers la forêt, la
   cascade ; sinon la brume. Forêt → pitons : la falaise (`lay_cliff`) et un banc de brume ; pitons → porte : un
@@ -117,16 +117,17 @@ Ses retours du 05/12 sur les transitions. Films : `--switch=1` avec `--trans=bor
   `_fore_bands`, décor lointain `FAR_ROW`) ; Relique altérée : bande `RELIC_STRIP` 1600, brume à ses deux bouts.
 - **Il passe DANS les portes** : le fond entier derrière lui, le montant le plus proche redessiné devant
   (`tools/gate_front.py`, `--left` : le montant gauche). Péage : le pylône gauche devant (il était à l'envers).
+  Porte du donjon : la colonne de droite et le mur au-delà devant lui (« la porte est inversée », 05/12) ; il passe
+  devant la colonne de gauche.
 - **Porte du donjon, 2 propositions** (PixelLab, 10 générations chacune) : « gothique » (portail de la pierre du
   donjon) et « crypte » (porte de crypte taillée dans la roche), `Game.GATE` ; `tools/prep_dungeon_gates.py` efface
   le petit coureur dessiné par PixelLab, prolonge le haut au-dessus de l'écran, découpe l'avant. L'ancienne retirée.
 - **Décor de forêt dans le donjon** : une suite de collines (jusqu'à 1400 de long) débordait sur le décor suivant ;
   `draw_hills` ne dessine plus une image qui n'est pas entièrement dans son décor (`Game.biome_at`).
-- **Étage du donjon en deux** (il flottait) : `Game.DECK` « piliers » (les piliers à crâne, du sol à l'étage,
-  `tools/make_deck_pillar.py` → `dungeon-pillar-tall.png`, tous les `DECK_PILLAR_EVERY`) ou « chaines » (chaînes
-  vers le haut, anneau sur la dalle, tous les `DECK_CHAIN_EVERY`) ; `render._deck_holds`. Les fanions rouge et vert
-  (partie dure / calme) retirés.
-- Plan des objets combinables : `reglages/plan-objets-combines.md` (à valider, rien de codé ni généré).
+- **Étage du donjon en deux** (il flottait) : des chaînes vers le haut, anneau sur la dalle, tous les
+  `DECK_CHAIN_EVERY` (`render._deck_holds`, son choix du 05/12 ; les piliers à crâne proposés retirés). Les fanions
+  rouge et vert (partie dure / calme) retirés.
+- Plan des objets combinables : `reglages/plan-objets-combines.md` (validé le 05/12, rien de codé ni généré).
 - **Départ avec la poursuite du rhinocéros** (il disparaissait d'un coup) : la scène continue quand la course
   démarre ; s'ils courent vers la droite, ils accélèrent et sortent de l'écran (`CHASE_CROSS`, `CHASE_BOOST`) ; le
   pygmée planté tête en bas `CHASE_PLANT_M` (200 m) plus loin, puis une fois sur quatre Rhino dans les 300 m
@@ -140,8 +141,9 @@ Ses retours du 05/12 sur les transitions. Films : `--switch=1` avec `--trans=bor
   48 lignes (son feuillage reflété, bord gauche irrégulier ; l'original dans `assets/src/forest-falls-wing-0.82.png`).
 - **Fenêtre de la Course du jour** : un titre par course (clé `titre` de `reglages/courses-du-jour.txt`), la règle
   sans « même route pour tous », plus d'explication des paliers, « Retour » en haut à gauche ; les paliers en
-  tableau illustré, médailles PixelLab (`medal-*.png`, 10 générations), 3 propositions (`main.daily_look` :
-  « colonnes », « cartes », « frise » ; `--tour73=83daily`).
+  frise illustrée (son choix du 05/12 parmi 3) : les médailles PixelLab (`medal-*.png`, 10 générations) sur une
+  piste allumée jusqu'aux paliers gagnés, dessous la distance et la récompense en images (`--tour73=83daily`).
+- **Dialogues du prologue et du départ** réécrits par lui (`reglages/dialogues.txt`).
 
 ## 0.82.0
 

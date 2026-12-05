@@ -4,7 +4,8 @@ Made ready for the game:
   - the little runner PixelLab drew in each, painted out (its square filled from the stone next to it);
   - its empty rows on top taken away, then each column carried up (mirrored from its own top) so that it
     stands above the screen's top (the place where the sceneries meet must be covered top to bottom);
-  - its front (the left post, nearer): tools/gate_front.py --left.
+  - its front (the right post and the wall past it, nearer; 05/12: « la porte est inversée, on passe derrière
+    la mauvaise colonne », it was the left one): tools/gate_front.py.
 
   python tools/prep_dungeon_gates.py      -> assets/img/trans-gate-dungeon-<name>.png and -front.png
 
@@ -26,9 +27,9 @@ STAND = 296        # its row on the floor line must be at least this far down (a
 
 GATES = {
     # floor: its floor line (row); runner: [col0, row0, col1, row1, dx, dy] the square, where to take its fill
-    # from; front: the left post along its outline (gate_front.py); seam: a column in the left post
-    'gothique': {'floor': 274, 'runner': [[97, 248, 120, 275, 24, 0]], 'front': '0:67', 'seam': 45},
-    'crypte': {'floor': 263, 'runner': [[24, 238, 53, 264, 0, -24]], 'front': '0:82', 'seam': 64},
+    # from; front: the right post along its outline (gate_front.py, all right of it); seam: a column in the left post
+    'gothique': {'floor': 274, 'runner': [[97, 248, 120, 275, 24, 0]], 'front': '0:157,100:162,258:157', 'seam': 45},
+    'crypte': {'floor': 263, 'runner': [[24, 238, 53, 264, 0, -24]], 'front': '0:157', 'seam': 64},
 }
 RUN_MIN = 10       # a column is carried up only if it is solid this far down from its top (not a lone spike)
 TOP_MAX = 45       # ... and if its top is this near the picture's (its sides, lower, keep their rocky outline)
@@ -69,7 +70,7 @@ def prep(name, G):
         out[:extra + t, x] = up[:need]
     pic = OUT / f'trans-gate-dungeon-{name}.png'
     Image.fromarray(out).save(pic)
-    front(str(pic), str(OUT / f'trans-gate-dungeon-{name}-front.png'), G['front'], left=True)
+    front(str(pic), str(OUT / f'trans-gate-dungeon-{name}-front.png'), G['front'])
     print(name, out.shape[1], 'x', out.shape[0], 'base', base + extra, 'seam', G['seam'])
 
 

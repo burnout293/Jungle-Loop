@@ -41,7 +41,6 @@ func _ready() -> void:
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
 			"porte": Game.GATE = kv[1]             # (0.83) the dungeon's gate: gothique, crypte
 			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
-			"deck": Game.DECK = kv[1]              # (0.83) the dungeon's deck: piliers, chaines
 			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true
 			"tour": opts["tour"] = true
@@ -774,8 +773,8 @@ func _tour73() -> void:
 				for k in 30:
 					steps73.append([2.0 + k * 0.5, "shot", "74-collines-%02d" % k])
 				steps73.append([17.5, "quit", ""])
-			"83daily":                               # (0.83) the Course du jour's window, its three tiers' looks
-				steps73 = [[0.5, "dailylook", "colonnes"], [2.0, "dailylook", "cartes"], [3.5, "dailylook", "frise"], [5.0, "quit", ""]]
+			"83daily":                               # (0.83) the Course du jour's window (its tiers as a frise)
+				steps73 = [[0.5, "dailylook", ""], [3.0, "quit", ""]]
 			"story1":
 				steps73 = [[0.5, "story", ""]]
 				for k in 20:
@@ -980,9 +979,8 @@ func _tour73() -> void:
 				r.hearts = 1
 				r.p.inv = 0
 				Game.hit(r, null)
-			"dailylook":                              # (0.83) Bronze won, 1240 m today: the window in that look
+			"dailylook":                              # (0.83) Bronze and Argent won, 1240 m today: the window
 				main.save["daily"] = {"day": Daily.today(), "got": [true, true, false, false], "best": 1240, "golds": []}
-				main.daily_look = arg
 				main._daily_panel()
 			"story":
 				main.save["seenIntro"] = true
