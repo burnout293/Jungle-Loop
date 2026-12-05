@@ -179,6 +179,7 @@ func show_run(r: Game.Run, time: float, q_: int) -> void:
 	var fall_dy = roundf(float(r.skyfall.get("dy", 0.0))) if r.skyfall != null else 0.0   # (0.73) the long fall
 	for l in [back, hero_clip, front]:
 		l.position = off + Vector2(0, -lift + fall_dy)
+	Art.set_rule_floor("lave" if r.lvl("lavaFloor") > 0 else "")   # (0.84) the Sol de lave: its floor, for its run only
 	if Art.lava_on():
 		back.material.set_shader_parameter("cam", r.cam / PIXEL)
 	seat = _seat()

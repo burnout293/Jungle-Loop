@@ -129,7 +129,19 @@ static func upgrade(id: String) -> Dictionary:
 	for u in UPGRADES:
 		if u["id"] == id:
 			return u
+	for u in RULES:
+		if u["id"] == id:
+			return u
 	return {}
+
+## (0.84) The rule items (reglages/plan-objets-combines.md): they change a rule of the game, only a Course du jour
+## imposes them (« objets | Sol de lave »), never in the shop. Drawn in the day's window with a gold frame.
+const RULES := [
+	{"id": "lavaFloor", "icon": "lavafloor", "kind": "regle", "rule": true, "power": true, "name": "Sol de lave", "desc": "Le sol est de la lave : le toucher coûte un cœur et te renvoie en l'air. Seuls les plates-formes et les montures portent.", "costs": [0]},
+]
+
+static func is_rule(id: String) -> bool:
+	return upgrade(id).get("rule", false)
 
 static func is_power(id: String) -> bool:
 	return upgrade(id).get("power", false)

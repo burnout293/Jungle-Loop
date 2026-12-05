@@ -1798,8 +1798,21 @@ func _daily_panel() -> void:
 		if u.is_empty():
 			continue
 		var it = _hbox(3)
-		it.add_child(_icon_rect(icon("ico-" + u["icon"]), 16))
-		it.add_child(_label("%s %d" % [u["name"], int(d["kit"][id])], ts("s"), INK, 0))
+		if u.get("rule", false):                     # (0.84) a rule item: in a gold frame, no level, its name in gold
+			var fr = PanelContainer.new()
+			var sb = StyleBoxFlat.new()
+			sb.bg_color = Color(GOLD, 0.16)
+			sb.border_color = GOLD
+			sb.set_border_width_all(maxi(1, roundi(a(1))))
+			sb.set_corner_radius_all(roundi(a(2)))
+			sb.set_content_margin_all(a(1))
+			fr.add_theme_stylebox_override("panel", sb)
+			fr.add_child(_icon_rect(icon("ico-" + u["icon"]), 16))
+			it.add_child(fr)
+			it.add_child(_label(u["name"], ts("s"), GOLD, 0))
+		else:
+			it.add_child(_icon_rect(icon("ico-" + u["icon"]), 16))
+			it.add_child(_label("%s %d" % [u["name"], int(d["kit"][id])], ts("s"), INK, 0))
 		kit.add_child(it)
 	col.add_child(kit)
 	col.add_child(_daily_tiers(d, st))

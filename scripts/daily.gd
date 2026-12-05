@@ -125,7 +125,7 @@ static func _reward_of(val: String) -> Dictionary:
 ## An item of the file by its id (« magnet ») or its French name (« Aimant », « Double saut »).
 static func _item_id(word: String) -> String:
 	var k = Tune.key(word).strip_edges()
-	for u in SaveData.UPGRADES:
+	for u in SaveData.UPGRADES + SaveData.RULES:
 		if Tune.key(u["id"]) == k or Tune.key(u["name"]).strip_edges() == k:
 			return u["id"]
 	return ""

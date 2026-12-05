@@ -122,8 +122,17 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   posés sur le relief par les colonnes de `draw_ground` comme tout sol ; vivante par le matériau du calque du fond
   (`shaders/lava_layer.gdshader`), qui ne touche que ce qui est dessiné avec `Render.LAVA_MARK` (rouge à 2) ;
   bulles, fumée, braises partagées avec le banc (`scripts/lava_fx.gd`) ; ses silhouettes à la hauteur de celles du
-  jeu (22/30 et 24/30). Aspect seul : la lave ne brûle pas encore (objet « Sol de lave » pas codé). Pas de trou
+  jeu (22/30 et 24/30). Pas de trou
   dans le jeu (le relief : corniches, creux) : la pièce « trou » et le début/fin attendent leur usage.
+- **Objet de règle « Sol de lave »** (`lavaFloor`, sa demande du 05/12) : premier des objets de règle
+  (`SaveData.RULES` : jamais en boutique, seulement imposés par une course, `« objets | Sol de lave »`). Debout sur
+  le sol lui-même : un coup (`Game.hit`), puis il est renvoyé en l'air (`LAVA_KICK`), encore libre de sauter ou de
+  voler ; pendant l'invincibilité du coup la lave le renvoie sans cœur, il n'y reste jamais. Portent : les
+  plates-formes, les montures ; pas dans les tuyaux ni roulé en boule, pas sur la brume des hauteurs, pas avant
+  `LAVA_FROM` m (le seuil du temple). Le sol de la course devient la lave (`Art.rule_floor`, posé par
+  `Render.show_run`). Fenêtre du jour : cadre doré, nom en or, sans niveau. Nouvelle course « Le sol est de la
+  lave » (titre « Le Sol Brûlant » : Sol de lave + Vol 2 + Gravité augmentée, paliers 250/600/1200/2200).
+  Essayer : debug → Prochaines courses → « Sol de lave (règle) » ; banc : `--up=lavaFloor,flight,gravUp`.
 - **Mot de passe du debug** : l'archive `Archives/Jungle-Loop/mot-de-passe-debug.txt` donnait encore l'ancien mot
   fixe (retiré en 0.64) ; elle dit maintenant le mot du jour et comment créer sa clé (`tools/cle_debug.py`, jamais
   lancé : `reglages/cle-debug.txt` n'existe pas).

@@ -133,6 +133,10 @@ func _start() -> void:
 	main.go("play")
 	var r: Game.Run = main.run
 	r.god = opts["god"]
+	for id in opts["up"]:                            # (0.84) a rule item (--up=lavaFloor): on the run itself
+		if SaveData.is_rule(id):
+			r.up = r.up.duplicate()
+			r.up[id] = 1
 	if opts["bare"]:
 		main.ui.visible = false
 	main.render.hitbox = opts["hitbox"]
@@ -776,7 +780,7 @@ func _tour73() -> void:
 					steps73.append([2.0 + k * 0.5, "shot", "74-collines-%02d" % k])
 				steps73.append([17.5, "quit", ""])
 			"83daily":                               # (0.83) the Course du jour's window (its tiers as a frise)
-				steps73 = [[0.5, "dailylook", ""], [3.0, "quit", ""]]
+				steps73 = [[0.5, "dailylook", ""], [1.5, "shot", "83-course-du-jour"], [3.0, "quit", ""]]
 			"story1":
 				steps73 = [[0.5, "story", ""]]
 				for k in 20:

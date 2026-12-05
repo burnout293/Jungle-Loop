@@ -17,6 +17,7 @@
 #                                           compte pas). Leur nom en français, comme dans la boutique : Aimant,
 #                                           Double saut, Ressort, Esquive, Brise-tout, Sablier, Bottes de métal,
 #                                           Gemmes dispersées, Dernier élan, Vol, Trèfle, Vitalité, Fana de TNT…
+#                                           Objets de règle (seulement ici, sans niveau) : Sol de lave.
 #   paliers   | 300 / 800 / 1600 / 2800     Bronze / Argent / Or / Légende, en mètres. Une course dure a des
 #                                           paliers plus courts ; repère d'une journée normale : 400/1000/2000/3500.
 #   vitesse   | 1.3                         départ et accélération multipliés (1 = normal, 1.3 = 30 % plus vite)
@@ -102,6 +103,12 @@ vitesse   | 1.15
 coeurs    | 2
 objets    | Dernier élan 2, Aimant 2
 paliers   | 300 / 750 / 1500 / 2600
+
+[course] Le sol est de la lave
+titre     | Le Sol Brûlant
+texte     | Le sol est de la lave : le toucher coûte un cœur. Vole, et ne redescends que sur les plates-formes.
+objets    | Sol de lave, Vol 2, Gravité augmentée
+paliers   | 250 / 600 / 1200 / 2200
 
 # ─── Récompenses (les mêmes pour toutes les courses) ──────────────────────────────────────────────────────
 # « pieces N », « urne commune », « urne rare », « urne legendaire », et « + objet du jour » (un skin ou un

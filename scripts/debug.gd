@@ -8,7 +8,7 @@ extends RefCounted
 ## shown in red; « Stopper le débogage » puts every field back.
 
 const PATH := "user://jungle-loop-debug.json"
-const SETTINGS := ["info", "hitbox", "god", "start", "biome", "mount", "fm", "floor"]
+const SETTINGS := ["info", "hitbox", "god", "start", "biome", "mount", "fm", "floor", "lava"]
 const RED := Color("#ff5a6a")
 const PALE := Color("#e8ecf4")
 
@@ -24,7 +24,7 @@ static var host = null            # main.gd
 
 static func setup() -> void:
 	ORIGIN = {"base": Game.SPEED_BASE, "gain": Game.SPEED_GAIN, "sprint": Game.SPEED_SPRINT, "boss": Game.BOSS_AT, "from_low": Game.FROM_LOW, "from_mid": Game.FROM_MID}
-	BLANK = {"info": false, "hitbox": false, "god": false, "start": 0.0, "biome": 0, "mount": "", "fm": false, "floor": "", "edits": []}
+	BLANK = {"info": false, "hitbox": false, "god": false, "start": 0.0, "biome": 0, "mount": "", "fm": false, "floor": "", "lava": false, "edits": []}
 	BLANK.merge(ORIGIN)
 	dbg = BLANK.duplicate(true)
 	if FileAccess.file_exists(PATH) and Lock.unlocked():   # (a locked device keeps no debug settings, even edited by hand)
@@ -82,6 +82,9 @@ static func apply(store: bool = true) -> void:
 static func debug_run(run: Game.Run) -> void:
 	run.god = dbg["god"]
 	run.debug = debug_on()                           # no record for this run
+	if dbg["lava"]:                                  # (0.84) the Sol de lave's rule, to try it out of its Course du jour
+		run.up = run.up.duplicate()
+		run.up["lavaFloor"] = 1
 	if dbg["biome"] > 0:
 		run.biome = dbg["biome"]
 		run.prev_biome = dbg["biome"]
@@ -327,6 +330,7 @@ static func panel(main) -> Control:
 		mounts.append([k, Game.MOUNTS[k]["name"]])
 	_row(box, "Monture au départ", func() -> bool: return differs("mount"), [_pick("mount", mounts)])
 	_row(box, "Moustiques dès le départ", func() -> bool: return differs("fm"), [_check("fm")])
+	_row(box, "Sol de lave (règle)", func() -> bool: return differs("lava"), [_check("lava")])
 
 	_head(box, "Valeurs du jeu")
 	_tune(box, "Vitesse de départ", "base", "m/s", Game.PPM, 0.5)

@@ -65,6 +65,7 @@ static var rim_on := false    # the red outline around everything that hurts (a 
 # Its silhouettes in front come with it (his rule of 05/12: every floor with silhouettes of its own theme).
 static var floor_kind := ""
 static var forced_floor := ""        # (the bench's --floor=: it wins over the debug's)
+static var rule_floor := ""          # (0.84) the run's rule (the Sol de lave): over the debug's, under the bench's
 static var own_floor: Array = []     # each scenery's own {ground, fore}, as build_scene made them
 static var lava := {}                # the lava floor: {ground, fore}; its ground has "lava": true
 const LAVA_PIECES := ["lava-kit-plat-1", "lava-kit-plat-2", "lava-kit-plat-3"]
@@ -729,7 +730,16 @@ static func apply_floor() -> void:
 		scene[i]["fore"] = f["fore"]
 
 static func shown_floor() -> String:
-	return forced_floor if forced_floor != "" else floor_kind
+	if forced_floor != "":
+		return forced_floor
+	return rule_floor if rule_floor != "" else floor_kind
+
+## (0.84) The floor the run shown asks for ("lave" with the Sol de lave, "" otherwise), applied when it changes.
+static func set_rule_floor(kind: String) -> void:
+	if kind != rule_floor:
+		rule_floor = kind
+		if ready or own_floor.size() > 0:
+			apply_floor()
 
 static func lava_on() -> bool:
 	return shown_floor() == "lave" and not lava.is_empty()

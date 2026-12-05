@@ -79,6 +79,8 @@ const RELIC_PIECE_NAMES := ["La couronne de Vorace", "La tête d'ambre", "La tê
 static var STORY_TRY := 1
 static var STORY_CHAP := 0
 static var HURT_INV := 1.6          # invincible this long after a blow
+static var LAVA_KICK := 620.0       # (0.84) Sol de lave: thrown up out of the lava this fast
+static var LAVA_FROM := 6.0         # (0.84) ... from this many metres (the temple's doorstep is stone)
 
 # 0.49: the hero, the dangers, the coins and the things to pick up are SIZE bigger, drawn (render.gd) and
 # touched alike (their boxes below). The scenery, the mounts and the bosses keep their size.
@@ -3732,6 +3734,30 @@ static func hit(run: Run, o: Obs) -> void:
 	burst(run, run.cam + run.sx, p2.y - 40, Color("#ff4d6d"), 14, 320)
 	run.events.append_array(["hurt", "fling"])
 
+## (0.84) The Sol de lave (a rule item, reglages/plan-objets-combines.md): standing on the floor itself is a blow,
+## and he is thrown up out of it at once, still able to jump again or fly (the Vol); only the platforms and the
+## mounts carry him. Within the blow's invincibility the lava still throws him up, without a heart: he never
+## stands in it. Not in the pipes nor rolled up (under the floor), nor on the heights' mist.
+static func _lava_touch(run: Run, px: float, fl: float, mounted: bool) -> void:
+	var p = run.p
+	if mounted or p.ball != null or not p.ground or p.plat != null or run.sky or run.dist < LAVA_FROM:
+		return
+	if run.leap != null or run.dead or run.bubble or run.caught != null or run.fatal or talking(run):
+		return
+	if p.inv <= 0:
+		hit(run, null)
+		if run.leap != null or run.dead or run.bubble or run.fatal:
+			return                                   # (the last heart: the usual end, thrown ahead)
+	p.vy = -LAVA_KICK
+	p.ground = false
+	p.plat = null
+	p.jumps = 1
+	p.rotor = false
+	p.flew = false
+	for i in 22:                                     # a splash of lava, big enough to be read at speed
+		part(run, px + rnd(-24, 24), fl - 2, rnd(-220, 220), rnd(-560, -200), rnd(0.45, 0.85), colour_of(["#ff7a1a", "#ffb43a", "#fff0a0", "#c8320e"]), rnd(7, 14), 1400)
+	run.events.append_array(["bounce", "lava"])
+
 ## What the road may ask of him: 2 with the Vol, 1 with Double saut, 0 on foot (in coop: road_tier).
 static func tier_of(run: Run) -> int:
 	if run.road_tier >= 0:
@@ -5209,6 +5235,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				p.phase += (1.75 + (minf(900, run.speed) - 360) / 600) * TAU * d * (1.4 if dashing else 1.0)
 				if randf() < 0.25:
 					part(run, px - 30, p.y - 2, rnd(-90, -30), rnd(-50, -10), 0.35, Color("#f4f0e0"), rnd(4, 8), 0)
+		if run.lvl("lavaFloor") > 0:                 # (0.84) Sol de lave: the floor burns
+			_lava_touch(run, px, fl, mounted)
 		if dashing and randf() < 0.8:
 			part(run, px - 20, p.y - rnd(5, 75), -300, 0, 0.25, Color("#ffd35c"), rnd(4, 8), 0)
 
