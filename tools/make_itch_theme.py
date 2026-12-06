@@ -4,11 +4,12 @@ whole pixel size so every picture stays the game's pixel for pixel.
     python tools/make_itch_theme.py      writes store/images/itch-*.png
 
 - Background (itch-background.png): the misty jungle at dusk (fall-canopy) at x4, its foot fading into the
-  page colour PAGE, so the page can be longer than the picture. Set it « no repeat », « top center ».
-- Banner (itch-banner.png): the ruins in daylight (bg-far) with the title plaque, the column's width (1280).
-- Embed BG (itch-embed.png): the relic shining over the ruins, 1280 x 720 like the game's frame; the relic on
-  the right so the « Run game » button in the middle covers nothing.
+  page colour PAGE. Set on itch: Align « Center » (the page's top is its top).
+- Banner (itch-banner.png) and Embed BG (itch-embed.png): cut out of that same picture where the column lies
+  over it, so they melt into the page (06/12: the daylight ruins stood out as boxes). The title on the banner,
+  the relic shining on the right of the game's frame so the « Run game » button covers nothing.
 """
+import math
 import pathlib
 import sys
 
@@ -36,40 +37,56 @@ def fade_to(c, col, start, end):
     c.alpha_composite(lay)
 
 
-def background():
-    k = 4
+K = 4
+COL_W = 1280                 # the column's width on the page
+BANNER_H, GAP, EMBED_H = 360, 20, 720   # itch leaves GAP px of column colour between the banner and the game
+
+
+def jungle():
+    """The background picture at the game's pixel size (x1): the misty jungle, its foot melting into PAGE."""
     c = img('fall-canopy')                               # 688 x 384, misty jungle, the ruins' heads below
     c = tint(c, PAGE, 0.25)
-    h = c.height + 40                                    # room under it to melt into the page colour
-    big = Image.new('RGBA', (c.width, h), PAGE + (255,))
+    big = Image.new('RGBA', (c.width, c.height + 40), PAGE + (255,))
     big.alpha_composite(c)
     fade_to(big, PAGE, c.height - 90, c.height)
-    out = big.resize((big.width * k, big.height * k), Image.NEAREST)
-    save(out, 'itch-background.png')
+    return big
 
 
-def banner_and_embed(w=1280, bh=360, eh=720, k=4, x0=250):
-    """One scene cut in two: the banner is its sky, the Embed BG right under it its ruins, so the two meet
-    without a seam when itch puts them one above the other (and still each stands alone)."""
+def glow_rays(size, cx, cy, n, col, alpha, width, reach):
+    """rays() of make_cover, but fading out at `reach` so they stay inside the game's frame."""
+    lay = rays(size, cx, cy, n, col, alpha, width, 0.1)
+    px = lay.load()
+    for y in range(size[1]):
+        for x in range(size[0]):
+            r, g, b, a = px[x, y]
+            if a:
+                f = max(0.0, 1 - math.hypot(x - cx, y - cy) / reach)
+                px[x, y] = (r, g, b, round(a * round(f * 3) / 3))
+    return lay
+
+
+def build():
+    """The background, and the banner and the Embed BG cut out of the very same picture where the column
+    covers it (page and column both centred, both from the page's top), so nothing shows where they sit."""
+    bg = jungle()
+    save(bg.resize((bg.width * K, bg.height * K), Image.NEAREST), 'itch-background.png')
+    x0 = (bg.width - COL_W // K) // 2
+    cw, bh, gap, eh = COL_W // K, BANNER_H // K, GAP // K, EMBED_H // K
+    c = bg.crop((x0, 0, x0 + cw, bh + gap + eh))
     relic = img('relic/relique-complete')
-    cw, bch, ech = w // k, bh // k, eh // k
-    bg = img('bg-far')                                   # 768 x 320, the ruins in daylight
-    c = bg.crop((x0, 0, x0 + cw, bch + ech))
-    c = tint(c, (255, 190, 110), 0.18)
-    rx = round(cw * 0.72) - relic.width // 2             # on the right, the « Run game » button stays clear
-    ry = bch + (ech - relic.height) // 2 - 6
+    rx = round(cw * 0.70) - relic.width // 2             # on the right, the « Run game » button stays clear
+    ry = bh + gap + (eh - relic.height) // 2 - 4
     hx, hy = rx + 43, ry + 56
-    c.alpha_composite(rays(c.size, hx, hy, 18, (255, 236, 160), 0.3, 0.45, 0.1))
-    c.alpha_composite(aura(c.size, hx, hy, [(70, 30), (56, 40)], (255, 236, 180)))
+    c.alpha_composite(glow_rays(c.size, hx, hy, 18, (255, 226, 150), 0.32, 0.45, 86))
+    c.alpha_composite(aura(c.size, hx, hy, [(64, 26), (50, 36)], (255, 226, 160)))
     c.alpha_composite(outline(relic, (255, 246, 210), 2), (rx - 2, ry - 2))
     c.alpha_composite(relic, (rx, ry))
-    vignette(c, (30, 16, 10), 0.3)
-    out = c.resize((w, bh + eh), Image.NEAREST)
-    top = out.crop((0, 0, w, bh))
+    out = c.resize((c.width * K, c.height * K), Image.NEAREST)
+    top = out.crop((0, 0, COL_W, BANNER_H))
     t = title(750)
-    top.alpha_composite(t, ((w - t.width) // 2, (bh - t.height) // 2 + 4))
+    top.alpha_composite(t, ((COL_W - t.width) // 2, (BANNER_H - t.height) // 2))
     save(top, 'itch-banner.png')
-    save(out.crop((0, bh, w, bh + eh)), 'itch-embed.png')
+    save(out.crop((0, BANNER_H + GAP, COL_W, BANNER_H + GAP + EMBED_H)), 'itch-embed.png')
 
 
 def save(im, name):
@@ -79,5 +96,4 @@ def save(im, name):
 
 
 if __name__ == '__main__':
-    background()
-    banner_and_embed()
+    build()
