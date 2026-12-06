@@ -11,6 +11,7 @@ The dev library copies: ../Archives/Jungle-Loop/propositions/*, ../Archives/Jung
 pictures (assets/img, top level). Never a password file, a .psd or a text file of the archive."""
 import html
 import pathlib
+import re
 import shutil
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
@@ -132,7 +133,7 @@ def dev_files():
         for d in (ARCH / 'propositions').iterdir():
             ver = d.name if re.match(r'\d+\.\d+$', d.name) else '0.58'     # (« skins » : the 0.58 urns)
             for f in sorted(d.rglob('*')):
-                if f.is_file() and f.suffix.lower() in PICS and 'mot-de-passe' not in f.name:
+                if f.is_file() and f.suffix.lower() in PICS and 'mot-de-passe' not in f.name                         and 'img' not in f.relative_to(d).parts[:-1]:      # (0.85: img/ = what a web mock-up loads)
                     out.append((f, ver, 'archive-' + f.relative_to(d).as_posix().replace('/', '-')))
     for folder, ver in [('animations', '0.72'), ('boss2', '0.60')]:
         if (ARCH / folder).is_dir():
@@ -180,9 +181,25 @@ def build(dev_only=False):
     build_dev()
 
 
+def web_mockups():
+    """(0.85) The web mock-ups: a proposal folder holding .html pages is copied whole (pages and their img/), so they
+    open from the library as they are. Returns {version: [(folder, [page names])]}."""
+    found = {}
+    if (ARCH / 'propositions').is_dir():
+        for d in (ARCH / 'propositions').iterdir():
+            if not re.match(r'\d+\.\d+$', d.name):
+                continue
+            for sub in sorted(p for p in d.iterdir() if p.is_dir()):
+                pages = sorted(f.name for f in sub.glob('*.html'))
+                if pages:
+                    found.setdefault(d.name, []).append((sub, pages))
+    return found
+
+
 def build_dev():
     """The dev library (0.79, his demand: every picture made, tests too, sorted by version number only)."""
     dev = SITE / 'dev'
+    mockups = web_mockups()
     for old in ['animations', 'assets', 'boss2', 'maquettes', 'propositions']:      # (the old galleries by folder)
         if (dev / old).is_dir():
             shutil.rmtree(dev / old)
@@ -199,7 +216,18 @@ def build_dev():
                 shutil.copy2(f, out / name)
             n = html.escape(name)
             cells += f'<a href="{ver}/{n}"><img src="{ver}/{n}" alt="" loading="lazy">{n}</a>'
-        galleries.append(f'<h2>Version {ver}</h2><div class="grid">{cells}</div>')
+        pages = ''
+        for sub, names in mockups.get(ver, []):
+            dest = out / ('maquettes-' + sub.name)
+            if dest.exists():
+                shutil.rmtree(dest)
+            shutil.copytree(sub, dest, ignore=lambda at, names: [n for n in names if pathlib.Path(at) == sub and n.startswith('capture-')])   # (their pictures are already in the grid)
+            for n in names:
+                link = html.escape(f'{ver}/{dest.name}/{n}')
+                pages += f'<a class="card" href="{link}"><b>{html.escape(n[:-5])}</b>Maquette web : ouvre-la et essaie-la.</a>'
+        if pages:
+            pages = f'<div class="cards">{pages}</div>'
+        galleries.append(f'<h2>Version {ver}</h2>{pages}<div class="grid">{cells}</div>')
     body = ('<h1>Dev-library</h1><p class="sub">Toutes les images faites pour le jeu, essais compris, rangées par version. '
             'Touche une image pour la voir en grand.</p>' + ''.join(galleries))
     (dev / 'index.html').write_text(page('dev/index.html', 'dev-library', body, depth=1), encoding='utf-8')
