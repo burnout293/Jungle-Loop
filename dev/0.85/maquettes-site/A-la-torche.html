@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jungle Loop · proposition A · La torche</title>
+<style>
+@font-face { font-family: "Silkscreen"; src: url("img/Silkscreen-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Silkscreen"; src: url("img/Silkscreen-Bold.ttf"); font-weight: 700; font-display: swap; }
+
+/* Registered custom properties: the browser can animate them (the torch, the daylight) */
+@property --tx { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
+@property --ty { syntax: "<percentage>"; inherits: true; initial-value: 42%; }
+@property --torch { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --day { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root {
+  --abyss: #061012; --moss: #1c3532; --mist: #a9c1bd; --ink: #eef3ea;
+  --torch-c: #ffb547; --ember: #ff7a2a; --relic: #5cf2e0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body {
+  margin: 0; background: var(--abyss); color: var(--ink);
+  font: 18px/1.65 Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+}
+
+/* ---------- the jungle, fixed behind everything, lit by the torch then by the day ---------- */
+.jungle { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.jungle .lit, .jungle .dark {
+  position: absolute; inset: -4%; background: url("img/jungle.webp") center 30% / cover no-repeat;
+  image-rendering: pixelated;
+}
+.jungle .dark { filter: brightness(.3) saturate(.55) contrast(1.05); }
+.jungle .lit {
+  filter: brightness(calc(.75 + var(--day) * .35)) saturate(calc(.9 + var(--day) * .3)) sepia(calc(.35 - var(--day) * .35));
+  -webkit-mask: radial-gradient(circle calc(var(--torch) + var(--day) * 160vmax) at var(--tx) var(--ty), #000 0 35%, rgba(0,0,0,.55) 60%, transparent 100%);
+          mask: radial-gradient(circle calc(var(--torch) + var(--day) * 160vmax) at var(--tx) var(--ty), #000 0 35%, rgba(0,0,0,.55) 60%, transparent 100%);
+  transition: --tx .35s cubic-bezier(.2,.7,.2,1), --ty .35s cubic-bezier(.2,.7,.2,1);
+}
+/* warm halo of the flame over the lit circle, it fades as the day comes */
+.jungle .glow {
+  position: absolute; inset: 0; mix-blend-mode: soft-light; opacity: calc(1 - var(--day));
+  background: radial-gradient(circle calc(var(--torch) * .9) at var(--tx) var(--ty), rgba(255,170,60,.9), rgba(255,110,30,.25) 55%, transparent 75%);
+  animation: flicker 2.3s steps(9) infinite;
+}
+@keyframes flicker { 0%,100% { filter: brightness(1); } 30% { filter: brightness(1.18); } 55% { filter: brightness(.86); } 80% { filter: brightness(1.08); } }
+/* drifting mist, made by an SVG turbulence filter */
+.jungle .mist { position: absolute; inset: 0; opacity: calc(.28 - var(--day) * .2); -webkit-mask: linear-gradient(transparent 30%, #000); mask: linear-gradient(transparent 30%, #000); mix-blend-mode: screen; }
+.jungle canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* the torch lights on once the page has loaded (the one orchestrated moment); the daylight follows the scroll */
+body.ready { animation: ignite 1.6s cubic-bezier(.3,1.4,.4,1) .3s both; }
+@keyframes ignite { from { --torch: 0px; } to { --torch: 230px; } }
+@supports (animation-timeline: scroll()) {
+  .jungle { animation: daybreak linear both; animation-timeline: scroll(root); }
+  @keyframes daybreak { 0%, 25% { --day: 0; } 85%, 100% { --day: 1; } }
+}
+
+/* ---------- the page ---------- */
+main { position: relative; z-index: 1; }
+.wrap { width: min(1120px, 92vw); margin: 0 auto; }
+
+.hero { min-height: 100svh; display: grid; align-content: center; justify-items: start; padding: 10vh 0 18vh; position: relative; }
+.hero h1 {
+  font: 700 clamp(52px, 10.5vw, 148px)/.86 "Silkscreen", monospace; margin: 0; letter-spacing: -.02em;
+  color: #fff4d9; filter: drop-shadow(0 .06em 0 #2a1407) drop-shadow(0 0 .35em rgba(255,150,50,.45));
+  /* the letters themselves catch the flame: their fill is lit from where the torch is */
+  background: radial-gradient(circle 40vmax at var(--tx) var(--ty), #fff3cf, #ffc766 30%, #d9a878 65%, #b89878) fixed;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { max-width: 34ch; font-size: clamp(18px, 1.6vw, 22px); color: var(--mist); margin: 26px 0 34px; }
+.plays { display: flex; flex-wrap: wrap; gap: 14px; }
+.btn {
+  font: 700 15px "Silkscreen", monospace; text-decoration: none; padding: 16px 22px; border-radius: 4px;
+  color: #2a1407; background: linear-gradient(#ffe08a, #ffb547 60%, #d9822c); box-shadow: 0 5px 0 #6b3510, 0 0 40px rgba(255,160,60,.35);
+  transition: transform .12s, box-shadow .12s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #6b3510, 0 0 60px rgba(255,160,60,.55); }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #6b3510; }
+.btn.alt { color: var(--ink); background: rgba(10,22,24,.6); box-shadow: 0 0 0 2px #fa5c5c inset, 0 5px 0 #2a0c0c; backdrop-filter: blur(4px); }
+.btn.alt b { color: #ff8a8a; }
+:focus-visible { outline: 3px solid var(--relic); outline-offset: 4px; }
+
+/* Pépito runs along the bottom of the hero, the torch's light on him */
+.runner { position: absolute; bottom: 7vh; left: 0; width: 100%; height: 96px; overflow: hidden; pointer-events: none; }
+.runner i {
+  position: absolute; bottom: 0; width: 84px; height: 87px; image-rendering: pixelated;
+  background: url("img/hero-run.png") 0 0 / 672px 87px; animation: legs .6s steps(8) infinite, across 9s linear infinite;
+  filter: drop-shadow(0 0 12px rgba(255,160,60,.5));
+}
+@keyframes legs { to { background-position: -672px 0; } }
+@keyframes across { from { transform: translateX(-120px); } to { transform: translateX(calc(100vw + 40px)); } }
+.hint { position: absolute; bottom: 2vh; left: 50%; translate: -50% 0; font: 12px "Silkscreen", monospace; color: var(--mist); opacity: .7; }
+
+section { padding: 16vh 0; }
+h2 { font: 700 clamp(28px, 3.4vw, 44px)/1 "Silkscreen", monospace; color: #fff1cf; margin: 0 0 28px; text-shadow: 0 4px 0 #1a0d05; }
+.story { display: grid; grid-template-columns: 1.1fr .9fr; gap: 6vw; align-items: start; }
+.story { background: linear-gradient(90deg, rgba(6,16,18,.8), rgba(6,16,18,.55)); backdrop-filter: blur(6px); padding: 40px; border-radius: 4px; }
+.story p { margin: 0 0 1em; max-width: 60ch; }
+.story aside { font-size: 16px; color: var(--mist); border-left: 3px solid var(--torch-c); padding-left: 20px; }
+
+/* ---------- the gallery: a strip of film, then a lightbox that grows out of the picture ---------- */
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: min(520px, 78vw); gap: 18px; overflow-x: auto;
+  scroll-snap-type: x mandatory; padding: 10px 4vw 26px; margin: 0 -4vw; scrollbar-color: var(--torch-c) transparent; }
+.strip button { all: unset; cursor: zoom-in; scroll-snap-align: center; position: relative; border-radius: 3px; overflow: hidden;
+  box-shadow: 0 0 0 2px #2a1407, 0 18px 40px rgba(0,0,0,.6); }
+.strip img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; image-rendering: pixelated; transition: filter .3s; filter: brightness(.8) sepia(.25); }
+.strip button:hover img, .strip button:focus-visible img { filter: none; }
+.strip span { position: absolute; left: 12px; bottom: 10px; font: 13px "Silkscreen", monospace; color: #fff4d9; text-shadow: 0 2px 0 #000; }
+@supports (animation-timeline: view()) {
+  /* each picture straightens as it reaches the middle of the strip */
+  .strip button { animation: tilt linear both; animation-timeline: view(inline); }
+  @keyframes tilt { 0% { transform: perspective(900px) rotateY(24deg) scale(.88); } 50% { transform: none; } 100% { transform: perspective(900px) rotateY(-24deg) scale(.88); } }
+}
+dialog { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; overflow: visible; }
+dialog::backdrop { background: rgba(3,8,9,.86); backdrop-filter: blur(6px); }
+dialog img { display: block; max-width: 94vw; max-height: 84vh; image-rendering: pixelated; box-shadow: 0 0 0 3px #2a1407, 0 30px 80px #000; }
+dialog p { font: 14px "Silkscreen", monospace; color: var(--ink); text-align: center; margin: 14px 0 0; }
+dialog .nav { position: absolute; top: 50%; translate: 0 -50%; font: 700 28px "Silkscreen", monospace; color: var(--ink);
+  background: rgba(10,20,22,.7); border: 0; width: 52px; height: 52px; border-radius: 50%; cursor: pointer; }
+dialog .prev { left: -64px; } dialog .next { right: -64px; }
+dialog .close { position: absolute; top: -46px; right: 0; font: 14px "Silkscreen", monospace; color: var(--mist); background: none; border: 0; cursor: pointer; }
+::view-transition-group(shot) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+
+/* ---------- where to play, and the rest of the site, carved in a list ---------- */
+.where { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4vw; }
+.where article { padding: 30px; background: linear-gradient(160deg, rgba(20,38,36,.82), rgba(6,16,18,.9)); border-radius: 4px;
+  box-shadow: 0 0 0 2px #0a1a1a, 0 0 0 4px #29403b, 0 24px 60px rgba(0,0,0,.6); }
+.where h3 { font: 700 20px "Silkscreen", monospace; margin: 0 0 10px; color: #fff1cf; }
+.where p { margin: 0 0 20px; color: var(--mist); }
+.itch { --c: #fa5c5c; }
+.itch h3 { color: #ff8a8a; }
+
+.trail { list-style: none; padding: 0 12px; margin: 0; background: rgba(6,16,18,.78); backdrop-filter: blur(8px); border-radius: 4px; }
+.trail li:last-child a { border-bottom: 0; }
+.trail a { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 22px 6px; text-decoration: none; color: var(--ink);
+  border-bottom: 2px solid rgba(169,193,189,.18); transition: background .25s, padding-left .25s; }
+.trail a:hover, .trail a:focus-visible { background: linear-gradient(90deg, rgba(255,181,71,.16), transparent 70%); padding-left: 18px; }
+.trail b { font: 700 16px "Silkscreen", monospace; color: var(--torch-c); }
+.trail span { color: var(--mist); }
+footer { padding: 8vh 0 6vh; font: 12px "Silkscreen", monospace; color: var(--mist); opacity: .7; }
+
+@media (max-width: 760px) {
+  .story, .where { grid-template-columns: 1fr; }
+  .trail a { grid-template-columns: 1fr; gap: 4px; }
+  dialog .prev { left: 4px; } dialog .next { right: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.ready { animation: none; --torch: 260px; }
+  .runner i, .jungle .glow { animation: none; }
+  .jungle { animation: none !important; --day: .6; }
+}
+</style>
+</head>
+<body>
+<div class="jungle" aria-hidden="true">
+  <div class="dark"></div>
+  <div class="lit"></div>
+  <svg class="mist" width="100%" height="100%" preserveAspectRatio="none">
+    <filter id="fog" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".004 .012" numOctaves="3" seed="7">
+        <animate attributeName="baseFrequency" dur="40s" values=".004 .012;.006 .016;.004 .012" repeatCount="indefinite"/>
+      </feTurbulence>
+      <feColorMatrix values="0 0 0 0 .75  0 0 0 0 .85  0 0 0 0 .83  0 0 0 .9 -.35"/>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#fog)"/>
+  </svg>
+  <div class="glow"></div>
+  <canvas id="flies"></canvas>
+</div>
+
+<main>
+  <header class="hero wrap">
+    <h1>Jungle<br>Loop</h1>
+    <p>Pépito a volé la relique du temple. Depuis, toute la jungle lui court après, et la course ne s'arrête jamais.</p>
+    <div class="plays">
+      <a class="btn" href="#">Jouer dans le navigateur</a>
+      <a class="btn alt" href="https://buly293.itch.io/jungle-loop">Jouer sur <b>itch.io</b></a>
+    </div>
+    <div class="runner"><i></i></div>
+    <div class="hint">Promène ta torche, puis descends : le jour se lève.</div>
+  </header>
+
+  <section class="wrap story">
+    <div>
+      <h2>L'histoire</h2>
+      <p>Un héros téméraire, assoiffé de liberté, se lance à l'assaut du trésor d'un temple sacré. Avec son petit robot, il bravera tous les obstacles pour s'échapper. Mais existe-t-il vraiment une issue ?</p>
+      <p>C'est une course sans fin : touche l'écran au bon moment pour sauter et esquiver. Débloque des améliorations, et parfois même de quoi détourner les règles du jeu.</p>
+    </div>
+    <aside>Né en s'inspirant de Jetpack Joyride, le jeu a trouvé sa propre voie : une histoire qui se dévoile peu à peu, des décors qui changent, des boss, des courses à plusieurs.</aside>
+  </section>
+
+  <section class="wrap">
+    <h2>Captures</h2>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <section class="wrap">
+    <h2>Où jouer</h2>
+    <div class="where">
+      <article>
+        <h3>Dans le navigateur</h3>
+        <p>La version d'ici, toujours la plus récente. Elle s'installe aussi sur ton téléphone comme une appli.</p>
+        <a class="btn" href="#">Lancer le jeu</a>
+      </article>
+      <article class="itch">
+        <h3>Sur itch.io</h3>
+        <p>La même version, mise à jour à chaque sortie, avec sa page, ses captures et ses commentaires.</p>
+        <a class="btn alt" href="https://buly293.itch.io/jungle-loop">Ouvrir la page itch.io</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Suivre le jeu</h2>
+    <ul class="trail">
+      <li><a href="#"><b>Ton avis</b><span>Un bug, une idée : écris-le, l'auteur le reçoit tout de suite.</span></a></li>
+      <li><a href="#"><b>Journal</b><span>Tous les changements, version par version (aujourd'hui 0.85.0).</span></a></li>
+      <li><a href="#"><b>Feuille de route</b><span>Ce qui est en cours, ce qui est prévu, les idées.</span></a></li>
+      <li><a href="#"><b>Dev-library</b><span>Toutes les propositions, maquettes et images du jeu, en galerie.</span></a></li>
+      <li><a href="#"><b>Magasins</b><span>Steam et Google Play : bientôt.</span></a></li>
+    </ul>
+  </section>
+  <footer class="wrap">Jungle Loop 0.85.0. Proposition A, « La torche ».</footer>
+</main>
+
+<dialog id="box" aria-label="Capture en grand">
+  <button class="close" type="button">Fermer (Échap)</button>
+  <button class="nav prev" type="button" aria-label="Capture précédente">‹</button>
+  <img alt="">
+  <button class="nav next" type="button" aria-label="Capture suivante">›</button>
+  <p></p>
+</dialog>
+
+<script>
+const SHOTS = [
+  ["capture-02-course", "La course"], ["capture-10-evasion", "L'évasion"], ["capture-04-fantomes", "Les fantômes"],
+  ["capture-05-course-a-4", "Course à quatre"], ["capture-08-affrontement", "Affrontement"], ["capture-11-course-du-jour", "La course du jour"],
+  ["capture-07-tresor", "Le trésor"], ["capture-09-skins", "Les skins"], ["capture-06-amis", "Les amis"],
+  ["capture-03-panneau", "Le panneau"], ["capture-01-accueil", "L'accueil"], ["capture-12-accueil", "L'accueil, la nuit"]];
+const strip = document.getElementById("strip"), box = document.getElementById("box"), big = box.querySelector("img"), cap = box.querySelector("p");
+let cur = 0, from = null;
+SHOTS.forEach(([f, t], i) => {
+  const b = document.createElement("button");
+  b.innerHTML = `<img src="img/${f}-mini.webp" alt="${t}" loading="lazy"><span>${t}</span>`;
+  b.onclick = () => open(i, b.querySelector("img"));
+  strip.append(b);
+});
+// the lightbox grows out of the picture clicked (View Transitions API), arrows and keys walk through them
+function show(i) { cur = (i + SHOTS.length) % SHOTS.length; big.src = `img/${SHOTS[cur][0]}.webp`; big.alt = cap.textContent = SHOTS[cur][1]; }
+function morph(update) { document.startViewTransition ? document.startViewTransition(update) : update(); }
+function open(i, thumb) {
+  from = thumb; thumb.style.viewTransitionName = "shot";
+  morph(() => { thumb.style.viewTransitionName = ""; show(i); big.style.viewTransitionName = "shot"; box.showModal(); });
+}
+function close() {
+  const thumb = strip.children[cur].querySelector("img");
+  morph(() => { big.style.viewTransitionName = ""; box.close(); thumb.style.viewTransitionName = "shot"; })
+    ?.finished?.then(() => thumb.style.viewTransitionName = "");
+}
+box.querySelector(".prev").onclick = () => show(cur - 1);
+box.querySelector(".next").onclick = () => show(cur + 1);
+box.querySelector(".close").onclick = close;
+box.addEventListener("cancel", e => { e.preventDefault(); close(); });
+box.addEventListener("click", e => { if (e.target === box) close(); });
+addEventListener("keydown", e => { if (!box.open) return; if (e.key === "ArrowLeft") show(cur - 1); if (e.key === "ArrowRight") show(cur + 1); });
+
+// the torch follows the pointer (the registered properties make it glide); on touch, it wanders by itself
+const root = document.documentElement;
+addEventListener("pointermove", e => { root.style.setProperty("--tx", (e.clientX / innerWidth * 100) + "%"); root.style.setProperty("--ty", (e.clientY / innerHeight * 100) + "%"); });
+addEventListener("load", () => document.body.classList.add("ready"));
+if (matchMedia("(hover: none)").matches) {
+  document.querySelector(".hint").textContent = "Descends : le jour se lève.";
+  let a = 0; setInterval(() => { a += .02; root.style.setProperty("--tx", (50 + 28 * Math.cos(a)) + "%"); root.style.setProperty("--ty", (42 + 14 * Math.sin(a * 1.7)) + "%"); }, 60);
+}
+
+// fireflies: a few dozen sparks drifting, brighter where the torch is not
+const cv = document.getElementById("flies"), cx = cv.getContext("2d");
+const flies = Array.from({ length: 46 }, () => ({ x: Math.random(), y: .25 + Math.random() * .7, p: Math.random() * 6.28, s: .4 + Math.random() }));
+function fly(t) {
+  cv.width = innerWidth; cv.height = innerHeight;
+  for (const f of flies) {
+    const x = (f.x + Math.sin(t / 4000 * f.s + f.p) * .03) * cv.width, y = (f.y + Math.cos(t / 3000 * f.s + f.p) * .02) * cv.height;
+    const a = (Math.sin(t / 500 * f.s + f.p) + 1) / 2;
+    cx.fillStyle = `rgba(210,255,140,${.15 + a * .7})`; cx.shadowColor = "#c8ff6a"; cx.shadowBlur = 10;
+    cx.fillRect(Math.round(x / 3) * 3, Math.round(y / 3) * 3, 3, 3);
+  }
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(fly);
+}
+requestAnimationFrame(fly);
+</script>
+</body>
+</html>
