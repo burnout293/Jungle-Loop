@@ -1408,6 +1408,18 @@ Résultat : 44 Mo dans `export/web` (moteur `index.wasm` 39,5 Mo, jeu `index.pck
 Puis `python tools/publish_web.py` : copie l'export dans le dépôt du site (`site/`) et y écrit
 `version.txt` (la version de `main.gd`), que le jeu lit pour « Mettre à jour » (Réglages) et le « ! » sur la
 roue dentée ; il refuse un export plus ancien que les scripts.
+
+**itch.io** (0.85, https://buly293.itch.io/jungle-loop, à mettre à jour à chaque publication) : `publish_web.py`
+appelle ensuite `tools/publish_itch.py`, qui rassemble l'export et les fichiers d'à côté (`version.txt`,
+`nouveautes.txt`, `jsQR.js`) dans `export/itch` et les envoie par **butler** (l'outil d'itch.io) sur le canal
+`buly293/jungle-loop:html5`, avec la version en `--userversion`. butler : `tools/butler/butler.exe` (hors git)
+ou dans le PATH ; sa clé : `butler login` une fois (une page d'itch.io s'ouvre, accepter). Sans butler, le site
+est publié quand même et le script le dit. `--sans-itch` : le site seul ; `publish_itch.py --dry` : prépare
+sans envoyer. Sur itch.io, chaque version a sa propre adresse (`html-classic.itch.zone/html/<n>/`) : la page
+recharge toujours la dernière. Le serveur accepte ses appels (`ORIGIN` du `server/wrangler.toml` : une liste,
+`https://*.itch.zone` compris, `allowedOrigin` dans `worker.js`). Pas de threads dans l'export : rien à cocher
+pour SharedArrayBuffer côté itch.io.
+
 L'export est une appli installable (PWA) : plein écran, couchée, icônes `assets/pwa/`, écran de chargement
 `assets/pwa/splash.png`, en-tête pour l'iPhone dans `html/head_include`. Le fichier de cache hors ligne se
 renouvelle à chaque export.

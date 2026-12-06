@@ -4,7 +4,7 @@ and writes version.txt beside it, the version of scripts/main.gd, and copies reg
 the window offering the update says, 0.49.1). The game reads version.txt for
 « Mettre à jour » (Réglages) and for the « ! » on the gear when a newer version is online.
 
-    python tools/publish_web.py          (after the export, see README « Export »)
+    python tools/publish_web.py          (after the export, see README « Export »; itch.io too, --sans-itch not)
 
 It stops if the export is older than the scripts (a forgotten export would publish the old game under the
 new number).
@@ -36,3 +36,8 @@ notes = here / 'reglages' / 'nouveautes.txt'           # 0.49.1: shown in the wi
 if notes.exists():
     shutil.copy2(notes, site / 'nouveautes.txt')
 print(f'{version} copiée dans {site} (version.txt et nouveautes.txt écrits)')
+
+# (0.85) itch.io too (https://buly293.itch.io/jungle-loop): the same version, at each publication
+import subprocess
+if '--sans-itch' not in sys.argv:
+    subprocess.run([sys.executable, str(here / 'tools' / 'publish_itch.py')])

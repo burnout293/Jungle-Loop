@@ -459,9 +459,23 @@ async function ipHash(request) {
   return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// (0.85) the game's pages that may call it from a browser: ORIGIN holds them, separated by spaces; a « *. » one
+// stands for its subdomains (itch.io serves each build from html-classic.itch.zone). The caller's own origin
+// is sent back when it is one of them, else the first (the browser then refuses, as it should).
+function allowedOrigin(list, from) {
+  const all = list.split(/\s+/).filter(Boolean);
+  if (all.includes('*')) return '*';
+  for (const o of all) {
+    if (o === from) return from;
+    const m = o.match(/^(https?:\/\/)\*\.(.+)$/);
+    if (m && from.startsWith(m[1]) && from.endsWith('.' + m[2])) return from;
+  }
+  return all[0] || '*';
+}
+
 export default {
   async fetch(request, env) {
-    const origin = env.ORIGIN || '*';
+    const origin = allowedOrigin(env.ORIGIN || '*', request.headers.get('origin') || '');
     if (request.method === 'OPTIONS') {          // a browser asking first (CORS): a 204 has no body
       return new Response(null, { status: 204, headers: { 'access-control-allow-origin': origin, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST', 'access-control-max-age': '86400' } });
     }
@@ -483,4 +497,4 @@ export default {
   },
 };
 
-export { weekOf, cleanName };
+export { weekOf, cleanName, allowedOrigin };

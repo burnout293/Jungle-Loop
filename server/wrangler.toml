@@ -4,7 +4,7 @@ main = "worker.js"
 compatibility_date = "2026-11-01"
 
 [vars]
-ORIGIN = "https://burnout293.github.io"   # only the game's page may call it from a browser
+ORIGIN = "https://burnout293.github.io https://*.itch.zone https://buly293.itch.io"   # the game's pages that may call it from a browser (0.85: itch.io too)
 
 [[d1_databases]]
 binding = "DB"
