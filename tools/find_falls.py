@@ -1,7 +1,8 @@
 """(0.70) The heights' waterfalls, found in their pictures (heights-mid, heights-bg) so the game can make them
 flow (art.gd: falls). A waterfall's column: pixels lighter than both their neighbours a few pixels aside (or the
 mid's wide fall: very light, bluish white), running down at least MIN_RUN pixels. Writes assets/img/heights-falls.json:
-{picture: [[x, y0, y1], ...]}.   python tools/find_falls.py"""
+{picture: [[x, y0, y1], ...]}.   python tools/find_falls.py
+(0.86) Also the Panos' water (tools/prep_panos.py): the heights' pale blue falls, the gargoyle's cyan jet."""
 import json
 from PIL import Image
 
@@ -41,7 +42,23 @@ def bg_test(px, x, y):
     return c > lum(px[x - 3, y]) + 9 and c > lum(px[x + 3, y]) + 9
 
 
+def pano_sky_test(px, x, y):
+    r, g, b = px[x, y][:3]
+    return b > g and b - r >= 35 and lum(px[x, y]) > 110      # bluer than the clouds, which lean green
+
+
+def pano_cyan_test(px, x, y):
+    r, g, b = px[x, y][:3]
+    return g - r > 60 and b - r > 60
+
+
+def size(name):
+    return Image.open('assets/img/%s.png' % name).size[1]
+
+
 falls = {'heights-mid': columns('heights-mid', mid_test, 212), 'heights-bg': columns('heights-bg', bg_test, 250)}
+for name, test, top in [('pano-heights-piton', pano_sky_test, 0), ('pano-heights-ile', pano_sky_test, 80), ('pano-dungeon-gargouille', pano_cyan_test, 0)]:
+    falls[name] = [c for c in columns(name, test, size(name)) if c[1] >= top]   # (the island's pale stones and its lightning: above)
 json.dump(falls, open(OUT, 'w'))
 for k, v in falls.items():
     xs = sorted(set(c[0] for c in v))

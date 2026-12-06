@@ -56,6 +56,17 @@ static var hills := {}
 # bars, the city's buildings and containers. A little darker than what can be touched.
 const HILL_SETS := [["hill-forest-1", "hill-forest-2", "hill-forest-3", "hill-forest-4", "hill-forest-5", "hill-forest-6"], [], ["hill-city-1", "hill-city-2"], ["hill-dungeon-1", "hill-dungeon-2", "hill-dungeon-3", "hill-dungeon-4"]]   # (the dungeon: none from 0.44, heaps of its masonry since 0.51)
 static var hill_sets: Array = []
+## (0.86) The « Panos »: the great pieces of scenery behind the floor (tools/prep_panos.py). "porteur": it stands
+## behind the platforms of a stretch of hills (in place of its mound); the others stand alone, now and then. "sink":
+## how far its foot goes into the floor (the heights': their sea of clouds into the cloud floor). "veil": pushed back
+## like the forest's waterfall, not to draw the eye from the path. Their water flows (tools/find_falls.py).
+const PANOS := [
+	{"name": "pano-heights-piton", "biome": 1, "porteur": false, "sink": 70, "veil": [186, 204, 202, 0.3]},
+	{"name": "pano-heights-ile", "biome": 1, "porteur": false, "sink": 58, "veil": [186, 204, 202, 0.3]},
+	{"name": "pano-dungeon-gargouille", "biome": 3, "porteur": false, "sink": 8, "veil": [14, 10, 30, 0.5]},
+	{"name": "pano-dungeon-chevalier", "biome": 3, "porteur": false, "sink": 10, "veil": [14, 10, 30, 0.5]},
+]
+static var panos: Dictionary = {}   # name -> {"tex": veiled picture, "falls": its water (Art.falls)}
 static var hill_order: Array = []
 static var ready := false
 static var look := 5          # how the dangers stand out: 5 = lit edge in a dark outline, scenery darker
@@ -137,6 +148,13 @@ static func load_all() -> void:
 	for n in ["forest-falls", "forest-falls-wing", "forest-falls-birds"]:   # (0.76) the forest's great waterfall, veiled in a run
 		if img.has(n):
 			tex[n + "-dim"] = make(tinted(img[n], rgba(16, 14, 34, 0.56)))   # (big: darker than a hill, not to draw the eye)
+	panos = {}
+	for p in PANOS:
+		load_one(p["name"])
+		if img.has(p["name"]):
+			var v: Array = p["veil"]
+			var veiled = tinted(img[p["name"]], rgba(v[0], v[1], v[2], v[3]))
+			panos[p["name"]] = {"tex": make(veiled), "falls": falls(p["name"], veiled)}
 	radial = make(disc_image(64))
 	scene = []
 	for b in BIOMES:

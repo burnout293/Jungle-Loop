@@ -1336,6 +1336,8 @@ func draw_hills(c: CanvasItem) -> void:
 		if hl.isles and hl.biome == 0 and pics.size() >= 3:   # 0.49: behind the platforms, the mounds they come from
 			pics = pics.slice(2)                     # (0.50: four of them, darker: tools/prep_mounds.py)
 		if pics.is_empty():                          # (the pictures missing: the old mound, drawn)
+			if hl.biome == Game.SKY and (_porteur(hl) != null or _pano_over(hl.x, hl.w)):
+				continue                                 # (0.86) a Pano stands there instead
 			blit(c, Art.hill(hl.biome, w, h, hl.seed % 997), x, _hill_foot(hl.x, hl.w) + 1 - h)
 			continue
 		# its stretch filled with the scenery's pictures side by side (chosen from its seed), standing on the floor
@@ -1353,6 +1355,84 @@ func draw_hills(c: CanvasItem) -> void:
 				blit(c, im, x + snap(at), foot - im.get_height(), flip)
 			at += im.get_width() * (0.82 + 0.12 * h01(hl.seed % 997 + k, 13))
 			k += 1
+
+# (0.86) The « Panos » (Art.PANOS, his word): the great pieces of scenery behind the floor. The free ones stand now and
+# then in their biome, wholly in it (one place every PANO_EVERY, about half used); a "porteur" one stands behind a
+# stretch of hills and its platforms, in place of its mound, unless a free one stands there. Where they stand comes
+# from the place alone (never from what is built around), so one never comes and goes on the screen.
+const PANO_EVERY := 2900.0        # art pixels between two places where a free one may stand
+const PANO_SHY := 110.0           # a porteur one's left side this far past its stretch's start (game units): a
+                                  # stretch is built just past the screen's right edge, and its Pano must not pop in
+
+## The free Pano standing at place `i`, or null: {"p": its entry, "x": its left side (art pixels in the world)}.
+func _pano_at(i: int) -> Variant:
+	if i < 1 or h01(i, 83) < 0.45:
+		return null
+	var cx = i * PANO_EVERY + (h01(i, 31) - 0.5) * PANO_EVERY * 0.5
+	var biome = Game.biome_at(run, cx * PIXEL)
+	var pick: Array = []
+	for p in Art.PANOS:
+		if p["biome"] == biome and not p["porteur"] and Art.panos.has(p["name"]):
+			pick.append(p)
+	if pick.is_empty():
+		return null
+	var p: Dictionary = pick[(floori(h01(floori(i / 2.0), 47) * pick.size()) + i) % pick.size()]   # (two places side by side: never the same)
+	var w = float(Art.panos[p["name"]]["tex"].get_width())
+	var lx = cx - w / 2.0
+	if Game.biome_at(run, lx * PIXEL) != biome or Game.biome_at(run, (lx + w) * PIXEL) != biome:
+		return null                                  # wholly in its biome
+	return {"p": p, "x": lx}
+
+## Whether a free Pano stands over [x, x + w] (game units).
+func _pano_over(x: float, w: float) -> bool:
+	for i in range(floori(x / PIXEL / PANO_EVERY) - 1, floori((x + w) / PIXEL / PANO_EVERY) + 2):
+		var f = _pano_at(i)
+		if f != null and f["x"] * PIXEL < x + w and (f["x"] + Art.panos[f["p"]["name"]]["tex"].get_width()) * PIXEL > x:
+			return true
+	return false
+
+## The porteur Pano of a stretch of hills, or null.
+func _porteur(hl) -> Variant:
+	if not hl.isles:
+		return null
+	for p in Art.PANOS:
+		if p["biome"] == hl.biome and p["porteur"] and Art.panos.has(p["name"]):
+			return p
+	return null
+
+func draw_panos(c: CanvasItem, sky: bool) -> void:
+	if Art.panos.is_empty():
+		return
+	var cam = run.cam / PIXEL
+	var borne = _borne_span()
+	var placed: Array = []                           # [entry, left side in the world (art pixels)]
+	for i in range(floori((cam - CULL - 400) / PANO_EVERY), floori((cam + view_w + 400) / PANO_EVERY) + 1):
+		var f = _pano_at(i)
+		if f != null:
+			placed.append([f["p"], f["x"]])
+	for hl in run.hills:
+		var p = _porteur(hl)
+		if p == null or _pano_over(hl.x, hl.w):
+			continue
+		var w = float(Art.panos[p["name"]]["tex"].get_width())
+		placed.append([p, maxf(hl.x + PANO_SHY, hl.x + (hl.w - w * PIXEL) / 2.0) / PIXEL])
+	for pl in placed:
+		var p: Dictionary = pl[0]
+		if (p["biome"] == Game.SKY) != sky:
+			continue
+		var pn: Dictionary = Art.panos[p["name"]]
+		var tx: Texture2D = pn["tex"]
+		var x0 = snap(pl[1] - cam)
+		if x0 > view_w or x0 + tx.get_width() < -CULL:
+			continue
+		if not (x0 + tx.get_width() <= borne.x or x0 >= borne.y):
+			continue                                 # (none on the forest's waterfall where the sceneries meet)
+		var y0 = _hill_foot(pl[1] * PIXEL, tx.get_width() * PIXEL) - 5 + float(p["sink"]) - tx.get_height()
+		blit(c, tx, x0, y0)
+		var F: Dictionary = pn["falls"]
+		if not F.is_empty():                         # its water flowing
+			var fr: Array = F["frames"]
+			blit(c, fr[floori(t * 10.0) % fr.size()], x0 + float(F["x"]), y0 + float(F["y"]))
 
 const HILL_PIC_MAX := 260.0       # (0.74) the widest mound picture (233 px) and a margin
 
@@ -2874,10 +2954,12 @@ func draw_mount(c: CanvasItem, kind: String, frame: int, x: float, floor_y: floa
 	var M: Dictionary = Art.meta["mounts"][kind]
 	var cw = im.get_width() / float(M["frames"])
 	var top = floor_y + 1 - im.get_height() + bob
+	var seat: Array = M["seats"][frame % M["seats"].size()] if M.has("seats") else [M["seatX"], M["seatY"]]   # (0.86:
+	var left = snap(x - float(M["seatX"]))           # the gorilla B: its back moves, its picture stays put)
 	if c != null:
-		region(c, im, cw * frame, 0, cw, im.get_height(), snap(x - float(M["seatX"])), snap(top), cw, im.get_height(), mod)
-	var seat_y = float(M["seatsY"][frame % M["seatsY"].size()]) if M.has("seatsY") else float(M["seatY"])   # (0.73: its
-	return {"x": x, "y": top + seat_y - 3}                                                                  # back moves)
+		region(c, im, cw * frame, 0, cw, im.get_height(), left, snap(top), cw, im.get_height(), mod)
+	var seat_y = float(M["seatsY"][frame % M["seatsY"].size()]) if M.has("seatsY") else float(seat[1])   # (0.73: its
+	return {"x": x + float(seat[0]) - float(M["seatX"]), "y": top + seat_y - 3}                                             # back moves)
 
 ## A flying mount is placed by its saddle: the floor to give draw_mount so that the saddle is at `seat_y`.
 func seat_floor(kind: String, seat_y: float) -> float:
@@ -2895,8 +2977,9 @@ func draw_hang(c: CanvasItem, frame: int, x: float):
 	var cw = im.get_width() / float(M["frames"])
 	var left = snap(x + 12 - float(M["seatX"]))
 	if c != null:
-		region(c, im, cw * frame, 0, cw, im.get_height(), left, 5, cw, im.get_height())
-	return {"x": left + float(M["seats"][frame][0]), "y": float(M["seats"][frame][1]) + 2}
+		region(c, im, cw * (frame % int(M["frames"])), 0, cw, im.get_height(), left, 5, cw, im.get_height())
+	var st: Array = M["seats"][frame % int(M["frames"])]
+	return {"x": left + float(st[0]), "y": float(st[1]) + 2}
 
 ## The pose of the ridden mount this frame, and so where the hero sits (`c` null: only worked out).
 func _mount(c: CanvasItem):
@@ -2907,12 +2990,14 @@ func _mount(c: CanvasItem):
 	var hx = n(run.sx)
 	var s = null
 	if p.hang:                                       # hand over hand under the vines
-		s = draw_hang(c, floori(p.phase / TAU * 4) % 4, hx)
+		s = draw_hang(c, floori(p.phase / TAU * 4) % int(Art.meta["mounts"]["gorilla-hang"]["frames"]), hx)
 	elif Game.MOUNTS[M.kind].get("fly", false):
 		s = draw_mount(c, M.kind, floori(t * 18) % 4, hx, seat_floor(M.kind, n(p.y) - 34), 0)
 	else:                                            # it gallops under him; in the air it stretches out
 		var nrun = int(Art.meta["mounts"][M.kind].get("run", 4))   # (0.73: the rhino runs on 8 pictures)
 		var frame = (3 if M.kind == "gorilla" else 0) if not p.ground else floori(p.phase / TAU * nrun) % nrun
+		if M.kind == "gorilla" and Art.meta["mounts"]["gorilla"].has("air"):
+			frame = _gorilla_frame(p, frame, c != null)
 		var time: float = Game.MOUNTS[M.kind].get("time", 0.0)
 		var left: float = time - M.t if time > 0 else 9.0     # the rhino's time running out: it blinks
 		var mod = Color(1, 1, 1, 0.45) if (left < 1.5 and floori(t * 10) % 2 == 1) else Color.WHITE
@@ -2924,6 +3009,35 @@ func _mount(c: CanvasItem):
 
 func _seat():
 	return _mount(null)
+
+## (0.86) The gorilla B's picture: in the air, its leap (pushing off, stretched out, then reaching down for the
+## floor as it falls); back on the floor, its violent landing (the impact, then up again); else its run.
+var _g_ground := true
+var _g_land := -9.0
+var _g_off := -9.0
+const GORILLA_LAND := 0.42        # its landing's length (s)
+func _gorilla_frame(p, run_frame: int, live: bool) -> int:
+	var G: Dictionary = Art.meta["mounts"]["gorilla"]
+	if live and p.ground != _g_ground:
+		_g_ground = p.ground
+		if p.ground:
+			_g_land = t
+		else:
+			_g_off = t
+	var air: Array = G["air"]
+	var land: Array = G["land"]
+	if not p.ground:
+		if t - _g_off < 0.07:
+			return int(air[0])                       # pushing off
+		if p.vy < -350:
+			return int(air[1])
+		if p.vy < 200:
+			return int(air[2 + floori(t * 8) % 2])   # stretched out over the top
+		return int(air[4])                           # falling: reaching down
+	var k = (t - _g_land) / GORILLA_LAND
+	if k >= 0 and k < 1:
+		return int(land[mini(land.size() - 1, floori(k * land.size()))])
+	return run_frame
 
 # ---------- the world behind the hero ----------
 
@@ -2946,8 +3060,10 @@ func _draw_back(c: CanvasItem) -> void:
 
 	draw_falls(c)                                    # (0.76) the forest's great waterfall, behind the hills
 	_trans_back(c, edge)                             # (0.83) the landmark, or the mist, where the sceneries meet
+	draw_panos(c, false)                             # (0.86) the Panos, behind the hills (the dungeon's)
 	draw_hills(c)                                    # dark hills behind the path
 	_draw_sky_far(c)                                 # (0.70) the heights: pinnacles and pieces of scenery far off
+	draw_panos(c, true)                              # (0.86) the heights' Panos, in front of what is far off
 	if run.eagle != null or eagle_dark > 0.01:       # (0.60) the eagle: its sky, then itself
 		_draw_eagle_sky(c)
 	if run.eagle != null:
@@ -3455,7 +3571,7 @@ func _draw_items(c: CanvasItem) -> void:
 			glow(c, x + 12, top + H.get_height() * 0.6, 60, warm)
 			rect(c, snap(x + 11), -8, 4, top + 14, INK)                 # the vine it hangs from
 			rect(c, snap(x + 12), -8, 2, top + 14, Color("#5d8a2c"))
-			region(c, H, cw * (floori(t * 6 + it.ph) % 4), 0, cw, H.get_height(), left, top, cw, H.get_height())
+			region(c, H, cw * (floori(t * 6 + it.ph) % int(M["frames"])), 0, cw, H.get_height(), left, top, cw, H.get_height())
 			chevron(c, x + 12, top + H.get_height() + 8 + bounce, -1, Color("#ffd35c"), 6)   # an arrow under it: up there
 			continue
 		if it.kind == "rhino":                       # head down in the grass, nibbling
