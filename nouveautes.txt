@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Course du jour : 6 objets de règle qui changent tout (Sol de lave, Bourse de vie, Compteur, Sursis...).
-5 nouvelles courses : Le Sol Brûlant, La Bourse ou la Vie, Plein Gaz, Haute Tension, Le Dernier Sprint.
-Un nouveau sol : la lave vivante, ses bulles, sa fumée et ses braises.
-Idole dorée ×2 et Sprint encore plus rapide, seulement dans certaines courses.
+Les pygmées te rattrapent dès le KO : ils accourent pendant ta chute.
+Sur les piliers et la lave, ils ne viennent jamais te chercher.
+Une nouvelle musique de course, « Orage », dans les Skins → Musiques.
+Pépito à jour sur l'écran de chargement, et le code debug dit s'il est faux.
