@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jungle Loop — le portail</title>
+<meta name="description" content="Jungle Loop, une course infinie en pixel art : joue dans le navigateur ou sur itch.io.">
+<link rel="icon" href="index.icon.png">
+<style>
+@font-face { font-family: "Silkscreen"; src: url("fonts/Silkscreen-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Silkscreen"; src: url("fonts/Silkscreen-Bold.ttf"); font-weight: 700; font-display: swap; }
+
+/* registered: the torchlight runs round each panel's edge, the tiles lean */
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --rx { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --ry { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+/* the colours of proposition A: the abyss, the moss, the mist, the torch and its embers; the relic's cyan for focus */
+:root {
+  --abyss: #061012; --moss: #1c3532; --mist: #a9c1bd; --ink: #eef3ea;
+  --torch: #ffb547; --ember: #ff7a2a; --relic: #5cf2e0;
+  --glass: rgba(8, 22, 22, .55);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, main { overflow-x: clip; }
+body { margin: 0; color: var(--ink); background: var(--abyss); font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+
+/* ---------- the jungle: the page scroll pushes the camera into it ---------- */
+.scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; image-rendering: pixelated;
+  filter: brightness(.78) saturate(1.05) sepia(.28); }
+.scene .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,16,18,.15), rgba(6,16,18,.35) 55%, rgba(6,16,18,.94)); }
+@supports (animation-timeline: scroll()) {
+  .scene img { animation: dolly linear both; animation-timeline: scroll(root); }
+  @keyframes dolly { from { transform: scale(1.02); filter: blur(0) brightness(.78) sepia(.28); } to { transform: scale(1.45) translateY(4%); filter: blur(5px) brightness(.45) sepia(.4); } }
+}
+/* warm light shafts through the canopy, drawn by gradients and blended */
+.scene .rays { position: absolute; inset: -20% -10%; mix-blend-mode: screen; opacity: .5;
+  background: repeating-conic-gradient(from 200deg at 62% -10%, rgba(255,214,150,0) 0 6deg, rgba(255,214,150,.13) 7deg 9deg, rgba(255,214,150,0) 10deg 17deg);
+  -webkit-mask: linear-gradient(#000, transparent 70%); mask: linear-gradient(#000, transparent 70%);
+  animation: sway 14s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-2deg); } to { transform: rotate(2.5deg); } }
+#flies { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+/* ---------- the site's pages (the bar itself: build_site.py, PAGES), at the very top; the bar turns to glass once the page moves ---------- */
+.pages { position: sticky; top: 0; z-index: 10; }
+.pages nav { width: min(1180px, 92vw); margin: 0 auto; display: flex; align-items: center; gap: 4px; padding: 14px 0; overflow-x: auto; scrollbar-width: none; }
+.pages::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(6,16,18,.72); backdrop-filter: blur(12px) saturate(1.2);
+  box-shadow: 0 1px 0 rgba(255,181,71,.25); opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  .pages::before { animation: glassup linear both; animation-timeline: scroll(root); animation-range: 0 160px; }
+  @keyframes glassup { to { opacity: 1; } }
+}
+.pages a { flex: none; font: 700 13px "Silkscreen", monospace; color: var(--mist); text-decoration: none; padding: 9px 12px; border-radius: 4px; position: relative; }
+.pages a:hover { color: var(--ink); background: rgba(255,240,210,.08); }
+.pages a[aria-current] { color: #fff1cf; }
+.pages a[aria-current]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 3px; background: var(--torch); box-shadow: 0 0 10px var(--torch); }
+.pages .home { color: var(--torch); margin-right: auto; padding-left: 0; }
+.pages .out { color: #ff8a8a; }
+
+main { position: relative; z-index: 1; }
+.wrap { width: min(1180px, 92vw); margin: 0 auto; }
+
+/* ---------- the game's own creatures, in their own pictures, played frame by frame (steps) ---------- */
+.spr { position: absolute; image-rendering: pixelated; background-repeat: no-repeat; pointer-events: none; }
+.flip { transform: scaleX(-1); }
+@keyframes play { to { background-position-x: calc(var(--frames) * var(--fw) * -1); } }
+.anim { animation: play var(--dur, .8s) steps(var(--frames)) infinite; }
+
+/* ---------- the hero: the title, and the relic in three dimensions ---------- */
+.hero { min-height: calc(100svh - 64px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4vw; padding: 6vh 0 8vh; position: relative; }
+h1 { margin: 0; font: 700 clamp(48px, 9vw, 132px)/.9 "Silkscreen", monospace; letter-spacing: -.01em; position: relative; }
+/* chromatic split: the same words in torch and ember, a hair apart, breathing */
+h1::before, h1::after { content: attr(data-t); position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; white-space: pre; }
+h1::before { color: var(--torch); animation: split 4s ease-in-out infinite; }
+h1::after { color: var(--ember); animation: split 4s ease-in-out infinite reverse; }
+@keyframes split { 0%, 100% { transform: translate(0, 0); opacity: 0; } 45%, 55% { transform: translate(-3px, 1px); opacity: .5; } }
+h1 span { display: block; background: linear-gradient(100deg, #fff3cf 30%, #ffc766 44%, #fffbea 50%, #ffc766 56%, #f0c890 70%) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: sheen 6s linear infinite;
+  filter: drop-shadow(0 .06em 0 #2a1407); }
+@keyframes sheen { from { background-position: 100% 0; } to { background-position: -200% 0; } }
+.lede { max-width: 36ch; margin: 24px 0 32px; font-size: clamp(18px, 1.5vw, 21px); color: var(--mist); }
+
+.relic { width: min(34vw, 380px); aspect-ratio: 1; position: relative; margin: 0; cursor: grab; touch-action: pan-y; }
+.relic canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.relic::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, rgba(255,181,71,.35), rgba(255,122,42,.12) 45%, transparent 70%); animation: halo 3.2s ease-in-out infinite; }
+@keyframes halo { 50% { transform: scale(1.08); opacity: .75; } }
+.relic img { display: none; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.relic.flat canvas { display: none; } .relic.flat img { display: block; }
+.relic figcaption { position: absolute; left: 0; right: 0; bottom: -8px; text-align: center; font: 12px "Silkscreen", monospace; color: var(--mist); opacity: .75; }
+
+/* the toucan crosses the sky now and then: one element travels, the one inside flaps */
+.toucan { position: absolute; top: 4vh; left: 0; width: 96px; height: 92px; animation: cross 22s linear infinite 3s both; pointer-events: none; }
+.toucan i { --frames: 8; --fw: 96px; inset: 0; background: url("portail/img/sky-toucan.png") 0 0 / 768px 92px; animation: play .7s steps(8) infinite, bob 2.2s ease-in-out infinite; }
+@keyframes cross { 0% { transform: translateX(110vw); } 45%, 100% { transform: translateX(-30vw); } }
+@keyframes bob { 50% { translate: 0 22px; } }
+
+.btns { display: flex; flex-wrap: wrap; gap: 14px; }
+.btn { font: 700 15px "Silkscreen", monospace; text-decoration: none; padding: 16px 22px; border-radius: 4px;
+  color: #2a1407; background: linear-gradient(#ffe08a, var(--torch) 60%, #d9822c); box-shadow: 0 5px 0 #6b3510, 0 0 40px rgba(255,160,60,.35);
+  transition: transform .12s, box-shadow .12s; display: inline-block; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #6b3510, 0 0 60px rgba(255,160,60,.55); }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #6b3510; }
+.btn.itch { color: var(--ink); background: rgba(10,22,24,.6); box-shadow: 0 0 0 2px #fa5c5c inset, 0 5px 0 #2a0c0c; backdrop-filter: blur(4px); }
+.btn.itch b { color: #ff8a8a; }
+:focus-visible { outline: 3px solid var(--relic); outline-offset: 4px; }
+
+/* ---------- glass panels, the torchlight running round their edge ---------- */
+.panel { position: relative; background: var(--glass); border-radius: 18px; padding: clamp(22px, 3vw, 40px);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--angle), rgba(255,240,210,.12) 0 70%, var(--torch) 84%, #fff6dc 86%, rgba(255,240,210,.12) 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: turn 9s linear infinite; }
+@keyframes turn { to { --angle: 360deg; } }
+section { padding: 10vh 0; }
+h2 { font: 700 clamp(26px, 3vw, 40px)/1.05 "Silkscreen", monospace; margin: 0 0 22px; color: #fff1cf; text-shadow: 0 4px 0 #1a0d05; }
+
+/* the story, and the pygmies' camp on its top edge: the fire lights the glass under it */
+.story { display: grid; grid-template-columns: 1.2fr .8fr; gap: 28px; margin-top: 110px;
+  background: radial-gradient(ellipse 340px 200px at 78% 0, rgba(255,140,50,.2), transparent), var(--glass); }
+.story p { margin: 0 0 1em; max-width: 62ch; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.facts li { padding: 14px 16px; border-radius: 12px; background: rgba(255,240,210,.05); color: var(--mist); }
+.facts b { display: block; font: 700 14px "Silkscreen", monospace; color: var(--torch); }
+.camp { position: absolute; bottom: calc(100% - 6px); right: 12%; width: 330px; height: 128px; }
+.camp .fire { left: 121px; bottom: 0; width: 88px; height: 74px; background: url("portail/img/campfire.png") 0 0 / 88px 74px; }
+.camp .fire::before { content: ""; position: absolute; inset: -70px -80px -20px; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255,170,60,.45), rgba(255,110,30,.12) 60%, transparent); animation: flicker 2.3s steps(9) infinite; }
+@keyframes flicker { 0%,100% { opacity: 1; } 30% { opacity: .85; transform: scale(1.05); } 55% { opacity: .7; } 80% { opacity: .95; } }
+.camp .pyg { bottom: 0; width: 128px; height: 128px; --frames: 8; --fw: 128px; background-size: 1024px 128px; }
+.camp .left { left: 0; } .camp .right { right: 0; }
+.spark { position: absolute; left: calc(165px + var(--x)); bottom: 46px; width: 3px; height: 3px; background: #ffd27a; box-shadow: 0 0 6px #ff9a3a;
+  animation: rise 1.9s ease-out infinite var(--d); opacity: 0; }
+@keyframes rise { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx), -90px); } }
+
+/* ---------- the gallery: tiles that tilt towards the pointer, a gleam under it (the monkey hangs from the story above) ---------- */
+.shots { position: relative; }
+.monkey { top: calc(100% - 6px); left: 7%; width: 92px; height: 124px; transform-origin: 50% 0;
+  background: url("portail/img/monkey.png") 0 0 / 184px 124px; animation: swing 3.4s ease-in-out infinite, grab 3.4s steps(1) infinite; }
+@keyframes swing { 0%, 100% { rotate: -9deg; } 50% { rotate: 9deg; } }
+@keyframes grab { 0%, 49% { background-position: 0 0; } 50%, 100% { background-position: -92px 0; } }
+.bat { position: absolute; left: 0; top: 30%; width: 62px; height: 60px; animation: dash 17s linear infinite 6s both; z-index: 3; pointer-events: none; }
+.bat i { position: absolute; inset: 0; image-rendering: pixelated; background: url("portail/img/bat.png") -62px 0 / 186px 60px; animation: flap .24s steps(1) infinite, zig 1.3s ease-in-out infinite; }
+@keyframes flap { 50% { background-position: -124px 0; } }
+@keyframes zig { 50% { translate: 0 -40px; } }
+@keyframes dash { 0% { transform: translateX(-10vw); } 35%, 100% { transform: translateX(105vw); } }
+
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-flow: dense; gap: 16px; }
+.tile { all: unset; display: block; border-radius: 14px; overflow: hidden; cursor: zoom-in; position: relative;
+  transform: perspective(800px) rotateX(var(--rx)) rotateY(var(--ry)); transition: --rx .25s, --ry .25s, box-shadow .25s; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+.tile img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; image-rendering: pixelated; }
+.tile::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,230,180,.3), transparent 45%);
+  opacity: 0; transition: opacity .25s; mix-blend-mode: overlay; }
+.tile:hover::after { opacity: 1; }
+.tile:hover { box-shadow: 0 20px 60px rgba(255,160,60,.25); }
+.tile span { position: absolute; left: 12px; bottom: 10px; font: 12px "Silkscreen", monospace; padding: 4px 8px; border-radius: 6px;
+  background: rgba(6,16,18,.72); backdrop-filter: blur(6px); }
+@media (min-width: 900px) { .tile:nth-child(7n+1), .tile:nth-child(7n+5) { grid-column: span 2; grid-row: span 2; } }
+
+[popover] { border: 0; padding: 0; background: transparent; overflow: visible; max-width: 94vw; }
+[popover]::backdrop { background: rgba(4,10,10,.82); backdrop-filter: blur(10px) saturate(.6); }
+[popover] img { display: block; max-width: 92vw; max-height: 82vh; border-radius: 14px; image-rendering: pixelated; box-shadow: 0 0 0 1px rgba(255,181,71,.5), 0 0 80px rgba(255,150,60,.22); }
+.lb-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; font: 13px "Silkscreen", monospace; }
+.lb-bar button { font: inherit; color: var(--ink); background: rgba(255,240,210,.1); border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+.lb-bar button:hover { background: rgba(255,181,71,.25); }
+::view-transition-group(shot) { animation-duration: .5s; animation-timing-function: cubic-bezier(.2,.9,.2,1); }
+
+/* ---------- where to play: the rhino walks along the top of the panels ---------- */
+.herd { position: relative; margin-top: 120px; }
+.rhino { bottom: calc(100% - 4px); left: 0; width: 174px; height: 120px; --fw: 174px; will-change: transform; z-index: 2; }
+.rhino.walk { --frames: 8; background: url("portail/img/scene-rhino-walk.png") 0 0 / 1392px 120px; animation: play .9s steps(8) infinite; }
+.rhino.snort { --frames: 9; background: url("portail/img/scene-rhino-snort.png") 0 0 / 1566px 120px; animation: play 1.4s steps(9) 1 both; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.two h3 { font: 700 19px "Silkscreen", monospace; margin: 0 0 8px; color: #fff1cf; }
+.two .itchp h3 { color: #ff8a8a; }
+.two p { color: var(--mist); margin: 0 0 18px; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.links a, .links div { display: block; text-decoration: none; color: var(--ink); padding: 18px; border-radius: 14px; background: rgba(8,22,22,.6); backdrop-filter: blur(8px); transition: background .2s; }
+.links a:hover { background: rgba(255,181,71,.16); }
+.links b { display: block; font: 700 15px "Silkscreen", monospace; color: var(--torch); margin-bottom: 4px; }
+.links span { color: var(--mist); font-size: 15px; }
+footer a { color: inherit; }
+footer { padding: 6vh 0 8vh; color: var(--mist); font: 12px "Silkscreen", monospace; opacity: .7; }
+
+@media (max-width: 800px) {
+  .hero { grid-template-columns: 1fr; } .relic { width: 72vw; justify-self: center; order: -1; }
+  .story, .two { grid-template-columns: 1fr; }
+  .camp { right: 50%; translate: 50% 0; scale: .8; transform-origin: 50% 100%; }
+  .pages .home { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .toucan, .bat { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <img src="portail/img/jungle.webp" alt="">
+  <div class="rays"></div>
+  <div class="veil"></div>
+</div>
+<canvas id="flies" aria-hidden="true"></canvas>
+
+{{PAGES}}
+
+<main>
+  <div class="hero wrap">
+    <div class="toucan" aria-hidden="true"><i class="spr"></i></div>
+    <div>
+      <h1 data-t="Jungle&#10;Loop"><span>Jungle</span><span>Loop</span></h1>
+      <p class="lede">La relique est volée, le temple s'effondre, et la jungle entière se lance à la poursuite de Pépito. Une course sans fin, en pixel art.</p>
+      <div class="btns">
+        <a class="btn" href="./">Jouer maintenant</a>
+        <a class="btn itch" href="https://buly293.itch.io/jungle-loop">Jouer sur <b>itch.io</b></a>
+      </div>
+    </div>
+    <figure class="relic" id="relic" aria-label="La relique du temple, en trois dimensions">
+      <canvas></canvas>
+      <img src="portail/img/relique.png" alt="">
+      <figcaption>Survole la relique pour l'ouvrir</figcaption>
+    </figure>
+  </div>
+
+  <section class="wrap">
+    <div class="panel story">
+      <div class="camp" aria-hidden="true">
+        <i class="spr pyg left anim" id="pyg0"></i>
+        <i class="spr fire"></i>
+        <i class="spark" style="--x:-6px;--dx:-14px;--d:0s"></i><i class="spark" style="--x:4px;--dx:10px;--d:.5s"></i>
+        <i class="spark" style="--x:-2px;--dx:-4px;--d:1s"></i><i class="spark" style="--x:8px;--dx:18px;--d:1.4s"></i>
+        <i class="spr pyg right anim flip" id="pyg1"></i>
+      </div>
+      <i class="spr monkey" aria-hidden="true"></i>
+      <div>
+        <h2>L'histoire</h2>
+        <p>Un héros téméraire, assoiffé de liberté, se lance à l'assaut du trésor d'un temple sacré. Avec son petit robot P.I.F., il bravera tous les obstacles pour s'échapper. Mais existe-t-il vraiment une issue ?</p>
+        <p>Touche l'écran au bon moment pour sauter et esquiver. Débloque des améliorations, et parfois même de quoi détourner les règles du jeu.</p>
+      </div>
+      <ul class="facts">
+        <li><b>Quatre décors</b>La jungle, les pitons brumeux, la cité du futur, le donjon.</li>
+        <li><b>À plusieurs</b>En coop à deux, ou en course à quatre contre tes amis.</li>
+        <li><b>Chaque jour</b>Une course du jour, avec ses propres règles.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap shots">
+    <div class="bat" aria-hidden="true"><i></i></div>
+    <h2>Captures</h2>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="wrap">
+    <h2>Où jouer</h2>
+    <div class="herd" id="herd">
+      <i class="spr rhino walk" id="rhino" aria-hidden="true"></i>
+      <div class="two">
+        <div class="panel"><h3>Ici, dans le navigateur</h3><p>Toujours la dernière version. Installable sur ton téléphone comme une appli.</p><a class="btn" href="./">Lancer le jeu</a></div>
+        <div class="panel itchp"><h3>Sur itch.io</h3><p>La même version, mise à jour à chaque sortie, avec sa page et ses commentaires.</p><a class="btn itch" href="https://buly293.itch.io/jungle-loop">Ouvrir la page <b>itch.io</b></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>Suivre le jeu</h2>
+    <div class="links">
+      <a href="retours.html"><b>Ton avis</b><span>Un bug, une idée : l'auteur le reçoit tout de suite.</span></a>
+      <a href="journal.html"><b>Journal</b><span>Tous les changements, version par version (aujourd'hui {{VERSION}}).</span></a>
+      <a href="feuille-de-route.html"><b>Feuille de route</b><span>En cours, prévu, idées.</span></a>
+      <a href="dev/index.html"><b>Dev-library</b><span>Toutes les propositions et images du jeu, en galerie.</span></a>
+      <div><b>Magasins</b><span>Steam et Google Play : bientôt.</span></div>
+    </div>
+  </section>
+  <footer class="wrap">Jungle Loop {{VERSION}} · <a href="confidentialite.html">confidentialité</a></footer>
+</main>
+
+<div popover id="lb" aria-label="Capture en grand">
+  <img alt="">
+  <div class="lb-bar"><button type="button" data-d="-1">‹ Précédente</button><span></span><button type="button" data-d="1">Suivante ›</button></div>
+</div>
+
+<script>
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- the gallery and its lightbox (popover + View Transitions) ----------
+const SHOTS = [
+  ["capture-02-course", "La course"], ["capture-10-evasion", "L'évasion"], ["capture-04-fantomes", "Les fantômes"],
+  ["capture-05-course-a-4", "Course à quatre"], ["capture-08-affrontement", "Affrontement"], ["capture-11-course-du-jour", "La course du jour"],
+  ["capture-07-tresor", "Le trésor"], ["capture-09-skins", "Les skins"], ["capture-06-amis", "Les amis"],
+  ["capture-03-panneau", "Le panneau"], ["capture-01-accueil", "L'accueil"], ["capture-12-accueil", "L'accueil, la nuit"]];
+const gal = document.getElementById("gallery"), lb = document.getElementById("lb"), big = lb.querySelector("img"), cap = lb.querySelector("span");
+let cur = 0;
+SHOTS.forEach(([f, t], i) => {
+  const b = document.createElement("button"); b.className = "tile";
+  b.innerHTML = `<img src="portail/img/${f}${i % 7 === 0 || i % 7 === 4 ? "" : "-mini"}.webp" alt="${t}" loading="lazy"><span>${t}</span>`;
+  b.onpointermove = e => { const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    b.style.setProperty("--ry", (x - .5) * 14 + "deg"); b.style.setProperty("--rx", (.5 - y) * 12 + "deg");
+    b.style.setProperty("--gx", x * 100 + "%"); b.style.setProperty("--gy", y * 100 + "%"); };
+  b.onpointerleave = () => { b.style.setProperty("--rx", "0deg"); b.style.setProperty("--ry", "0deg"); };
+  b.onclick = () => open(i);
+  gal.append(b);
+});
+function show(i) { cur = (i + SHOTS.length) % SHOTS.length; big.src = `portail/img/${SHOTS[cur][0]}.webp`; big.alt = cap.textContent = SHOTS[cur][1]; }
+function morph(fn) { return document.startViewTransition ? document.startViewTransition(fn) : (fn(), null); }
+function open(i) {
+  const th = gal.children[i].querySelector("img"); th.style.viewTransitionName = "shot";
+  morph(() => { th.style.viewTransitionName = ""; show(i); big.style.viewTransitionName = "shot"; lb.showPopover(); });
+}
+lb.addEventListener("beforetoggle", e => { if (e.newState === "closed") big.style.viewTransitionName = ""; });
+lb.querySelectorAll("[data-d]").forEach(b => b.onclick = () => morph(() => show(cur + +b.dataset.d)));
+addEventListener("keydown", e => { if (!lb.matches(":popover-open")) return; if (e.key === "ArrowLeft") morph(() => show(cur - 1)); if (e.key === "ArrowRight") morph(() => show(cur + 1)); });
+
+// ---------- the pygmies at the fire: each does one thing after another, as in the game (7 s each) ----------
+const FPS = { eat: 7, dort: 4, aiguise: 8, moustiques: 9, laugh: 10, tambour: 10, calumet: 5 };
+const ACTS = [["eat", "dort", "aiguise", "moustiques"], ["tambour", "laugh", "calumet"]];
+function act(k) {
+  [0, 1].forEach(w => {
+    const el = document.getElementById("pyg" + w), name = ACTS[w][(k + w) % ACTS[w].length];
+    el.style.backgroundImage = `url("portail/img/scene-pyg-${name}.png")`; el.style.setProperty("--dur", 8 / FPS[name] + "s");
+  });
+}
+let turn = 0; act(0); if (!REDUCE) setInterval(() => act(++turn), 7000);
+
+// ---------- the rhino: walks the top of the panels, turns at the ends, stops now and then to snort ----------
+const herd = document.getElementById("herd"), rhino = document.getElementById("rhino");
+let rx = 40, dir = 1, snortUntil = 0, nextSnort = performance.now() + 5000, last = performance.now();
+function walk(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  const room = herd.clientWidth - 174;
+  if (t >= snortUntil) {
+    if (rhino.classList.contains("snort")) rhino.classList.replace("snort", "walk");
+    rx += dir * 46 * dt;
+    if (rx > room) { rx = room; dir = -1; } if (rx < 0) { rx = 0; dir = 1; }
+    if (t > nextSnort) { rhino.classList.replace("walk", "snort"); snortUntil = t + 1400; nextSnort = t + 7000 + Math.random() * 6000; }
+  }
+  rhino.style.transform = `translateX(${rx}px) scaleX(${dir})`;
+  requestAnimationFrame(walk);
+}
+if (!REDUCE) requestAnimationFrame(walk); else rhino.style.transform = "translateX(40px)";
+
+// ---------- fireflies (from proposition A): a few dozen sparks drifting over the jungle ----------
+const cv = document.getElementById("flies"), cx = cv.getContext("2d");
+const flies = Array.from({ length: 46 }, () => ({ x: Math.random(), y: .2 + Math.random() * .78, p: Math.random() * 6.28, s: .4 + Math.random() }));
+function fly(t) {
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  cx.clearRect(0, 0, cv.width, cv.height);
+  for (const f of flies) {
+    const x = (f.x + Math.sin(t / 4000 * f.s + f.p) * .03) * cv.width, y = (f.y + Math.cos(t / 3000 * f.s + f.p) * .02) * cv.height;
+    const a = (Math.sin(t / 500 * f.s + f.p) + 1) / 2;
+    cx.fillStyle = `rgba(210,255,140,${.15 + a * .7})`; cx.shadowColor = "#c8ff6a"; cx.shadowBlur = 10;
+    cx.fillRect(Math.round(x / 3) * 3, Math.round(y / 3) * 3, 3, 3);
+  }
+  if (!REDUCE) requestAnimationFrame(fly);
+}
+requestAnimationFrame(fly);
+</script>
+
+<!-- ---------- the relic in three dimensions: the game's own picture, each pixel raised into a block (three.js) ---------- -->
+<script type="module">
+import * as THREE from "./portail/vendor/three.module.min.js";
+const holder = document.getElementById("relic"), canvas = holder.querySelector("canvas");
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+try {
+  const data = await (await fetch("portail/img/relic.json")).json();
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(28, 1, 1, 2000); cam.position.set(0, 0, 265);
+  scene.add(new THREE.HemisphereLight(0xffe2b8, 0x0c2622, 1.1));
+  const key = new THREE.DirectionalLight(0xfff0d8, 1.7); key.position.set(-80, 120, 160); scene.add(key);
+  const torch = new THREE.PointLight(0xffa040, 2.4, 0, 0); torch.position.set(60, 20, 120); scene.add(torch);
+  const rim = new THREE.DirectionalLight(0x5cf2e0, 1.3); rim.position.set(70, 40, -150); scene.add(rim);
+  const relic = new THREE.Group(); scene.add(relic);
+
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const stone = new THREE.MeshStandardMaterial({ roughness: .55, metalness: .25 });
+  const gem = new THREE.MeshStandardMaterial({ color: 0x8ffff0, emissive: 0x2fd8c8, emissiveIntensity: 1.2, roughness: .2 });
+  // each piece flies apart its own way when the relic opens: [x, y, z, rot x, rot y, rot z]
+  const SPREAD = { couronne: [0, 30, 14, -.4, 0, 0], machoire: [0, -28, 10, .35, 0, 0], "tete-gauche": [-30, 4, 0, 0, -.6, .12], "tete-droite": [30, 4, 0, 0, .6, -.12] };
+  const LAYER = { couronne: 1.4, machoire: .7, "tete-gauche": 0, "tete-droite": 0 };     // (where pieces overlap, the front one wins)
+  const m4 = new THREE.Matrix4(), col = new THREE.Color();
+  const parts = data.pieces.map(p => {
+    const n = p.px.length / 5; let cx = 0, cy = 0, glows = 0;
+    for (let k = 0; k < n; k++) { cx += p.px[k * 5]; cy += p.px[k * 5 + 1]; glows += p.px[k * 5 + 4]; }
+    cx /= n; cy /= n;
+    const body = new THREE.InstancedMesh(box, stone, n - glows), shine = new THREE.InstancedMesh(box, gem, Math.max(glows, 1));
+    shine.count = glows;
+    let b = 0, s = 0;
+    for (let k = 0; k < n; k++) {
+      const [x, y, c, d, g] = p.px.slice(k * 5, k * 5 + 5);
+      m4.makeScale(1, 1, d).setPosition(x - cx, cy - y, LAYER[p.name]);
+      if (g) shine.setMatrixAt(s++, m4); else { body.setMatrixAt(b, m4); body.setColorAt(b++, col.setHex(c)); }
+    }
+    const grp = new THREE.Group(); grp.add(body, shine); relic.add(grp);
+    return { grp, base: new THREE.Vector3(cx - data.w / 2, data.h / 2 - cy, 0), s: SPREAD[p.name] };
+  });
+
+  let want = 0, open = 0, px = 0, py = 0, t0 = performance.now(), running = true;
+  addEventListener("pointermove", e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; });
+  holder.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") want = 1; });
+  holder.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") want = 0; });
+  holder.addEventListener("click", () => { want = want ? 0 : 1; });
+  new IntersectionObserver(([e]) => { const was = running; running = e.isIntersecting; if (running && !was) requestAnimationFrame(frame); }).observe(holder);
+  const ease = k => 1 - Math.pow(1 - k, 3);
+
+  function frame(t) {
+    const w = holder.clientWidth, ratio = Math.min(devicePixelRatio, 2) * .5;   // half resolution: the blocks stay chunky, like pixels
+    if (canvas.width !== Math.round(w * ratio)) { renderer.setPixelRatio(ratio); renderer.setSize(w, w, false); }
+    const intro = REDUCE ? 1 : ease(Math.max(0, Math.min(1, (t - t0 - 300) / 1700)));   // on load, the pieces come together from afar
+    open += (want - open) * .08;
+    const k = open + (REDUCE ? 0 : (Math.sin(t / 900) + 1) * .025) + (1 - intro) * 3.2;
+    for (const { grp, base, s } of parts) {
+      grp.position.set(base.x + s[0] * k, base.y + s[1] * k, s[2] * k);
+      grp.rotation.set(s[3] * k, s[4] * k, s[5] * k);
+    }
+    const sway = REDUCE ? 0 : Math.sin(t / 2400) * .25;
+    relic.rotation.y += (px * 1.1 + sway - relic.rotation.y) * .06;
+    relic.rotation.x += (py * .6 - relic.rotation.x) * .06;
+    torch.position.set(px * 320, -py * 220, 120);
+    gem.emissiveIntensity = 1.1 + Math.sin(t / 380) * .5;
+    renderer.render(scene, cam);
+    if (running && !REDUCE) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  if (REDUCE) addEventListener("pointermove", () => requestAnimationFrame(frame));
+} catch (err) {
+  holder.classList.add("flat");                                       // no WebGL: the relic's picture instead
+  console.warn("relique 3D indisponible :", err);
+}
+</script>
+</body>
+</html>

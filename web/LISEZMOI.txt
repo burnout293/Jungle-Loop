@@ -3,3 +3,9 @@ Jungle Loop — fichiers copiés tels quels à côté du jeu en ligne (tools/pub
 jsQR.js — jsQR 1.4.0 (https://github.com/cozmo/jsQR), paquet npm « jsqr », fichier dist/jsQR.js, pris le
 23/11/2026 sur cdn.jsdelivr.net. Licence Apache 2.0, (c) Cosmo Wolfe. Le scanner de codes QR du jeu
 (Amis → Scanner son code QR) le charge seulement quand le navigateur n'a pas de lecteur à lui (iPhone, Firefox).
+
+portail/ — (0.86) le portail du site (infos.html), choisi le 06/12/2026 : maquette B « Relique » aux couleurs de A.
+  accueil.html : son modèle ({{PAGES}} = la barre des pages, {{VERSION}}), rempli par tools/build_site.py.
+  img/ : la jungle d'itch.io, la relique (relic.json = ses pixels pour la 3D), les créatures du jeu, les captures.
+  vendor/three.module.min.js : three.js (licence MIT, vendor/LICENSE), pour la relique en 3D.
+  build_site.py copie img/ et vendor/ dans site/portail/.
