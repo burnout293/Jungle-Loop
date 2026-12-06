@@ -657,6 +657,18 @@ func draw_capture(c: CanvasItem) -> void:
 	else:
 		draw_spit(c, sx(k.x), k.t - Game.CATCH_FIGHT)
 
+## (0.85) The blow that ends the run: the pygmies run in from off the screen at once, behind him as he flies (the
+## same run-in as draw_capture's, its time counted from the blow: it goes on seamlessly once he is planted).
+func _draw_guards_coming(c: CanvasItem) -> void:
+	var u = clampf((run.t - run.leap.come) / Game.CATCH_COME, 0, 1)
+	var px = run.cam + run.sx
+	var x0 = [run.cam - Game.CATCH_FROM[0], run.cam - Game.CATCH_FROM[1]]
+	var x1 = [px - Game.GUARD_GAP, px - Game.GUARD_GAP - Game.GUARD_STEP]
+	for i in [1, 0]:
+		var x = lerpf(sx(x0[i]), sx(x1[i]), u)
+		shadow(c, x, floor_px(x) - 1, 16)
+		guard_at(c, i, x, floor_px(x), false, floori(t * 16 + i * 3))
+
 ## A disc of pixels, row by row (the dust cloud's puffs).
 func disc(c: CanvasItem, cx: float, cy: float, r: float, col: Color) -> void:
 	if r <= 0.5:
@@ -1841,6 +1853,8 @@ func _draw_hero_layer(c: CanvasItem) -> void:
 	if bare and pif_only:                            # (0.79) Skins: P.I.F. alone, in the middle
 		_draw_pif(c)
 		return
+	if run.leap != null and not run.leap.planted and run.leap.come >= 0 and run.caught == null and not (run.dead and not show_dead):
+		_draw_guards_coming(c)                       # (0.85) the pygmies already on their way while he flies
 	if run.caught != null:                           # Histoire: caught by the guards
 		draw_capture(c)
 		c.draw_set_transform_matrix(Transform2D.IDENTITY)

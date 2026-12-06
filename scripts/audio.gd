@@ -19,6 +19,7 @@ var player: AudioStreamPlayer
 var winding: AudioStreamPlayer = null          # the run's music winding down at the end of a run
 var wind_t := 0.0
 var wind_v0 := 0.0
+var preview_id := ""                           # (0.85) the music skin heard in the Skins tab
 var pending := ""                              # music to start once the wind-down has had its moment
 var pending_t := 0.0
 var pool: Array = []
@@ -96,9 +97,14 @@ func sleep(on: bool) -> void:
 # ---------- music ----------
 
 func _play_file(which: String) -> void:
-	if not tracks.has(which):
+	var key = "run" if which == "preview" else which
+	if not tracks.has(key):
 		return
-	var path: String = MUSIC_DIR + str(tracks[which]["file"])
+	var path: String = MUSIC_DIR + str(tracks[key]["file"])
+	if which in ["run", "preview"]:                  # (0.85) the music skin worn (Skins: its run's own file)
+		var own = str(Skins.fx("music").get("run", ""))
+		if own != "" and ResourceLoader.exists(MUSIC_DIR + own):
+			path = MUSIC_DIR + own
 	if not ResourceLoader.exists(path):
 		return                                   # missing: nothing (the web version had a built-in theme)
 	var stream = load(path)
@@ -140,6 +146,19 @@ func music(which: String) -> void:
 		pending_t = delay
 	else:
 		_play_file(which)
+
+## (0.85) The Skins tab, on the musics: the run's music of the one looked at (Skins.current), heard there; off:
+## back to the menu's.
+func preview_run(on: bool) -> void:
+	if on:
+		if music_vol <= 0:
+			return
+		wanted = "preview"
+		pending = ""
+		player.stop()
+		_play_file("preview")
+	elif wanted == "preview":
+		music("menu")
 
 func set_biome(_i: int) -> void:
 	pass                                         # the built-in theme changed key with the scenery: not needed with the files

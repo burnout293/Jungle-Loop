@@ -86,6 +86,8 @@ const CATALOG := [
 	{"id": "emote-hehe", "target": "emote", "rarity": "rare", "name": "« Hé hé ! »", "fx": {"text": "Hé hé !"}},
 	{"id": "emote-wow", "target": "emote", "rarity": "rare", "name": "« Waouh ! »", "fx": {"text": "Waouh !"}},
 	{"id": "emote-king", "target": "emote", "rarity": "legendary", "name": "« Le roi, c'est moi ! »", "fx": {"text": "Le roi, c'est moi !"}},
+	# ---- 0.85, the musics (ElevenLabs, the same neo-retro brass as the run's own): « run » the run's file ----
+	{"id": "music-storm", "target": "music", "rarity": "rare", "name": "Orage", "fx": {"run": "run-orage.mp3", "pic": "heights-mid", "rect": [330, 20, 170, 230]}},
 ]
 
 ## (0.58) What the urns may give: the cosmetics of the three families (the mounts', the pygmies' and the

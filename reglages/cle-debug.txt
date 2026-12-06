@@ -1,0 +1,5 @@
+# Jungle Loop : la clé du menu de debug (tools/cle_debug.py). Pas la phrase : son sel et son
+# empreinte. Le jeu refait le calcul (lock.gd) ; à publier avec le jeu.
+sel 4d5b622ff01185e2d8fc9d42b5842997
+tours 200000
+empreinte 85f7d3c665302a4adadfb65ad22a9e12c2cfd5d024d281d6c65d866fd81fe065

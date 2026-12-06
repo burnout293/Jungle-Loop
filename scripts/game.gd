@@ -252,7 +252,7 @@ const GUARD_FLEE := 420.0          # turned back: off to the left at this pace (
 # ... planted with them at his heels (alone): they leap on him (CATCH_LEAP s), a cloud of dust and blows until
 # CATCH_FIGHT, then he is carried off on a spit back to the temple (CATCH_WALK units a second); the run ends
 # once they are off the screen (CATCH_END at most).
-const CATCH_LEAP := 0.6
+const CATCH_LEAP := 0.4            # (0.85, « la capture se fait encore trop tard »: 0.6 before)
 const CATCH_FIGHT := 2.5
 const CATCH_WALK := 240.0
 const CATCH_END := 7.5
@@ -264,6 +264,7 @@ const CATCH_SHIFT := 0.2           # (meanwhile the camera steps back this much 
 # ESC_ZONE of the bar, ESC_LANTERN more per lantern lit (ESC_ZONE_MAX at most), 15 % less per escape made; the
 # cursor ESC_CURSOR bars a second, the zone drifting ESC_DRIFT, both ESC_HARDER faster per escape made.
 const CATCH_COME := 0.8
+const CATCH_FROM := [60.0, 150.0]   # (0.85) where they run in from, behind the screen's left edge (120/220 before)
 const CATCH_SLOW := 40.0
 static var ESC_OFFER := 5.0
 static var ESC_TIME := 6.0
@@ -1027,6 +1028,7 @@ class Leap:
 	var planted := false      # head first in the ground: legs kicking until the end
 	var pt := 0.0
 	var still := false        # (0.74) the heights' long fall: knocked out cold, limp all the way (no kicking)
+	var come := -1.0          # (0.85) run.t of the blow when the pygmies set off at once (they run in while he flies)
 
 ## A stick of TNT in the air (Fana de TNT): it blows up when its time is out.
 class Shot:
@@ -3762,6 +3764,7 @@ static func _ko_final(run: Run) -> void:
 		var lp = Leap.new()
 		lp.n = run.lvl("lastLeap")
 		lp.v = maxf(420, run.speed) * (LEAP_KICK + LEAP_KICK_LVL * lp.n)   # thrown ahead faster than he ran
+		lp.come = _come_now(run)
 		run.leap = lp
 		p.vy = -minf(LEAP_UP_MAX, LEAP_UP + LEAP_UP_SPEED * run.speed)     # and higher the faster he went
 		p.ground = false
@@ -3775,6 +3778,7 @@ static func _ko_final(run: Run) -> void:
 	var lp2 = Leap.new()
 	lp2.n = 0
 	lp2.v = maxf(360, run.speed) * PLANT_KICK
+	lp2.come = _come_now(run)
 	run.leap = lp2
 	p2.vy = -PLANT_UP
 	p2.ground = false
@@ -3783,6 +3787,15 @@ static func _ko_final(run: Run) -> void:
 	p2.flew = false
 	burst(run, run.cam + run.sx, p2.y - 40, Color("#ff4d6d"), 14, 320)
 	run.events.append_array(["hurt", "fling"])
+
+## (0.85) The blow that ends the run: the pygmies set off from off the screen at once (run.t), if they may come
+## for him here (not in Histoire's dungeon, its slimes; not when the guards are already at his heels): -1 if not.
+static func _come_now(run: Run) -> float:
+	if not capture_ok(run) or not capture_here(run, run.cam + run.sx) or guards_after(run):
+		return -1.0
+	if run.mode == "story" and story_level(run) == 3 and not run.slimes.is_empty():
+		return -1.0
+	return run.t
 
 ## (0.84) The Sol de lave (a rule item, reglages/plan-objets-combines.md): standing on the floor itself is a blow,
 ## and he is thrown up out of it at once, still able to jump again or fly (the Vol); only the platforms and the
@@ -4196,6 +4209,17 @@ static func story_revive_ok(run: Run) -> bool:
 ## Alone, any mode, no boss: whether the pygmies come for him when he falls (0.47: wherever he is).
 static func capture_ok(run: Run) -> bool:
 	return not run.coop and not run.dead and run.boss == null and run.exploded
+
+## (0.85, his rule of 06/12) Where the pygmies never come for him: the heights (pillars and mist) and a floor of
+## lava (the Sol de lave, or the lava floor shown by the debug's « Sol »). There he stays planted, then the end.
+static func capture_here(run: Run, x: float) -> bool:
+	if biome_at(run, x) == SKY or run.sky:
+		return false
+	return not lava_floor(run)
+
+## (0.85) The floor is lava for this run (its rule, or drawn so).
+static func lava_floor(run: Run) -> bool:
+	return run.lvl("lavaFloor") > 0 or Art.shown_floor() == "lave"
 
 ## The Couteau suisse used (main.gd took it from the stock): the escape begins. False if not offered now.
 static func escape_start(run: Run) -> bool:
@@ -5056,14 +5080,21 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				if capture_ok(run) and run.mode == "story" and story_level(run) == 3 and not run.slimes.is_empty():
 					var sl: Dictionary = run.slimes[0]   # (0.59) Histoire, the dungeon: the first slime swallows him
 					run.caught = {"by": "slime", "t": 0.0, "x": px, "sx0": run.sx, "gx": [sl.x], "gx0": [sl.x], "phase": "hop", "timer": 0.0, "gone_t": 0.0, "esc": {}}
-				elif capture_ok(run):
+				elif capture_ok(run) and capture_here(run, px):
 					var near = guards_after(run)     # at his heels (Histoire, before their turn), or from far behind
 					var gx: Array = run.guards.map(func(g): return g.x) if near else [px - GUARD_GAP, px - GUARD_GAP - GUARD_STEP]
-					var gx0: Array = gx.duplicate() if near else [run.cam - 120.0, run.cam - 220.0]
-					run.caught = {"t": 0.0 if near else -CATCH_COME, "x": px, "sx0": run.sx, "gx": gx, "gx0": gx0, "phase": "fight", "timer": 0.0, "gone_t": 0.0, "esc": {}}
+					var gx0: Array = gx.duplicate() if near else [run.cam - CATCH_FROM[0], run.cam - CATCH_FROM[1]]
+					var t0 = 0.0 if near else -CATCH_COME
+					if not near and run.leap.come >= 0:   # (0.85) they set off at the blow: what is left of their run
+						t0 = -maxf(0.0, CATCH_COME - (run.t - run.leap.come))
+					run.caught = {"t": t0, "x": px, "sx0": run.sx, "gx": gx, "gx0": gx0, "phase": "fight", "timer": 0.0, "gone_t": 0.0, "esc": {}}
 					for o in run.obs:                # (what he left behind him: gone)
 						if o.x + o.w < px:
 							o.gone = true
+				if run.caught == null and lava_floor(run) and not run.sky:   # (0.85) head first in the lava: it burns
+					for i in 26:
+						part(run, px + rnd(-26, 26), fl - 2, rnd(-240, 240), rnd(-600, -200), rnd(0.5, 0.9), colour_of(["#ff7a1a", "#ffb43a", "#fff0a0", "#c8320e"]), rnd(7, 14), 1400)
+					run.events.append("lava")
 				run.events.append("plant")
 				return
 	elif run.bubble:                                 # --- coop: fallen, he floats after the partner ---

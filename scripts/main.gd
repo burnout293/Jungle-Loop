@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.84.0"
+const VERSION := "0.85.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -4191,6 +4191,7 @@ func refresh_shop(just_bought: String = "") -> void:
 		_skins_tab(list)
 		return
 	Skins.apply(save["skins"]["worn"])               # (a skin looked at in the Skins tab: back to the worn ones)
+	Audio.preview_run(false)
 	var full: bool = save["equipped"].size() >= SaveData.MAX_EQUIPPED
 	var shown: Array = SaveData.UPGRADES.filter(func(u): return SaveData.family(u) == tab)
 	shown.sort_custom(func(p, q): return p["unlock"] < q["unlock"] or (p["unlock"] == q["unlock"] and SaveData.UPGRADES.find(p) < SaveData.UPGRADES.find(q)))   # by the level they come at
@@ -4286,6 +4287,12 @@ func _skins_tab(list: VBoxContainer) -> void:
 	else:
 		look[target] = picked_skin
 	Skins.apply(look)
+	if target == "music":                            # (0.85) the music looked at, heard (the original: the run's own)
+		if Audio.wanted != "preview" or Audio.preview_id != picked_skin:
+			Audio.preview_id = picked_skin
+			Audio.preview_run(true)
+	else:
+		Audio.preview_run(false)
 	# the families and their categories
 	var cats: VBoxContainer = w["skin-cats"]
 	for ch in cats.get_children():
@@ -4567,6 +4574,12 @@ func _skin_thumb(target: String, id: String) -> Texture2D:
 			im = _thumb_src("mount-" + target, int(Art.meta["mounts"][target]["frames"]), rules)
 		"pygmies":
 			im = _thumb_src("guard-club", 8, rules)
+		"music":                                     # (0.85) a piece of the scenery it goes with
+			var pic = str(fx.get("pic", "forest-falls"))
+			var rc: Array = fx.get("rect", [0, 0, 317, 334])
+			if Art.img.has(pic):
+				im = Art.img[pic].get_region(Rect2i(int(rc[0]), int(rc[1]), int(rc[2]), int(rc[3])))
+				im.resize(im.get_width() / 3, im.get_height() / 3, Image.INTERPOLATE_NEAREST)
 		"fall":
 			if Art.img.has(str(fx.get("pic", ""))):
 				im = Art.img[str(fx["pic"])].duplicate()
@@ -5356,6 +5369,7 @@ func go(name: String) -> void:
 	Audio.duck(name == "settings" and state == "pause")   # (the settings opened from the pause: still quiet)
 	if state == "shop" and name != "shop":
 		Skins.apply(save["skins"]["worn"])
+		Audio.preview_run(false)                     # (0.85) a music heard in the Skins tab: the menu's again
 	_menu_tip("")
 	if name != "menu":
 		_home_close()                                # (the list of modes, the objectives)
@@ -9004,17 +9018,27 @@ func _debug_password() -> void:
 	var close = func() -> void:
 		layer.queue_free()
 		modal = null
-	var field: LineEdit = null
-	var go_ = func() -> void:
-		if field.text.strip_edges() != "":
-			_debug_try(field.text, layer)
-	field = _field("", 32, "", go_)
+	var held := {}                                   # (0.85) a lambda keeps a local's value of its birth: the field
+	var go_ = func() -> void:                        # was still null there, « Ouvrir » failed without a word
+		var fld: LineEdit = held["field"]
+		var m: Label = held["msg"]
+		if fld.text.strip_edges() == "":
+			m.text = "Tape le mot de passe."
+			m.label_settings.font_color = GOLD
+			return
+		_debug_try(fld.text, layer)
+	var field = _field("", 32, "", go_)
 	field.secret = true
+	held["field"] = field
 	col.add_child(field)
-	var msg = _label("", ts("s"), DIM, 0)
+	var msg = _label(" ", ts("s"), DIM, 0)
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.custom_minimum_size.x = a(258)
+	held["msg"] = msg
 	col.add_child(msg)
 	layer.set_meta("msg", msg)
+	layer.set_meta("field", field)
 	var row = _hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(_button("Annuler", "small plain", close))
@@ -9030,6 +9054,7 @@ func _debug_try(password: String, layer) -> void:
 	var msg: Label = layer.get_meta("msg") if layer != null else null
 	if msg != null:
 		msg.text = "Vérification…"
+		msg.label_settings.font_color = DIM
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if Lock.attempt(password):
@@ -9038,9 +9063,18 @@ func _debug_try(password: String, layer) -> void:
 			modal = null
 		open_debug()
 		return
-	var why = ("Trop d'essais : réessaie dans %d s." % ceili(Lock.waiting())) if Lock.waiting() > 0 else "Ce n'est pas le bon mot de passe."
+	var why = ("Trop d'essais : réessaie dans %d s." % ceili(Lock.waiting())) if Lock.waiting() > 0 else "Mot de passe incorrect. Réessaie."
 	if msg != null:
 		msg.text = why
+		msg.label_settings.font_color = Color(1.0, 0.45, 0.38)   # (0.85) red: seen at a glance
+		var fld = layer.get_meta("field") if layer.has_meta("field") else null
+		if fld is LineEdit:
+			fld.text = ""
+			fld.grab_focus()
+			var tw = create_tween()                  # (a little shake of the field, like a wrong code)
+			var x0 = fld.position.x
+			for dx in [-6, 6, -4, 4, 0]:
+				tw.tween_property(fld, "position:x", x0 + a(dx) * 0.5, 0.04)
 	else:
 		_menu_note(why)
 

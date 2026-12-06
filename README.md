@@ -105,6 +105,24 @@ niveau de l'accueil. Ses réglages sont gardés dans `user://jungle-loop-debug.j
   avec 0,2 s entre deux gestes (`_threats`, `_fits`, `_attack_fits` dans `game.gd`). Sur 30 combats
   simulés : aucune paire impossible.
 
+## 0.85.0 (06/12, pas publiée)
+
+- **Code debug** : « Ouvrir » ne faisait rien (la fonction gardait le champ encore vide à sa création : un dict
+  `held` le lui donne). Messages : vide, « Vérification… », « Mot de passe incorrect. Réessaie. » (rouge, champ
+  vidé et secoué), « Trop d'essais ». Sa nouvelle clé `reglages/cle-debug.txt` (sel + empreinte) n'ouvre que les
+  versions exportées après elle.
+- **Capture au KO plus tôt** : `CATCH_LEAP` 0.6 → 0.4, les pygmées partent dès le coup (`Leap.come`, `_come_now`)
+  de `CATCH_FROM` (60/150 derrière le bord gauche) et sont dessinés pendant le vol (`_draw_guards_coming`) ; ils
+  bondissent ~0,4 s après l'atterrissage (avant : ~2,2 s après le coup).
+- **Zones sans capture** (`capture_here`) : les piliers (le ciel) et le sol de lave. Sur la lave, il reste planté,
+  une gerbe de lave, pas de pygmées.
+- **Écran de chargement** : Pépito esprit d'ombre (`tools/make_loading_sprites.gd`, `html/make_shell.py`).
+- **Musique « Orage »** (ElevenLabs, même style néo-rétro cuivres que la course, pour les pitons brumeux) :
+  `assets/music/run-orage.mp3`, skin `music-storm` (Skins → Musiques) ; `Audio._play_file` prend le fichier du
+  skin porté pour la course ; l'onglet Skins la fait entendre (`Audio.preview_run`), le menu revient en sortant.
+- **Propositions** (Archives `propositions/0.85`) : cascades des piliers (A piton, B île flottante) et du donjon
+  (A gargouille, B arche et citerne) ; gorille ; films du KO.
+
 ## 0.84.0 (publiée le 05/12)
 
 - **Objets de règle** : les icônes choisies le 05/12 (`ico-purse`, `ico-speedo`, `ico-turbine`, `ico-battery`,
