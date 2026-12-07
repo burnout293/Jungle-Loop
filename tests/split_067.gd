@@ -28,6 +28,7 @@ func dungeon_run(seed_: int, speed: float) -> Game.Run:
 func _init() -> void:
 	Game.PANO_GAPS = false                       # (0.86: the deck's breaks for the Panos, checked in gorilla_086)
 	Game.FM_FIRST = [100000.0, 100000.0]             # (no swarm in the first runs: the pipes alone)
+	Game.DUNGEON_PLAY = 0                            # (0.87: level 3 with the Sphère is now the corridor; the old way stays as 0)
 	for speed in [11.0, 28.0]:
 		var r = dungeon_run(31, speed)
 		r.up["sphere"] = 1

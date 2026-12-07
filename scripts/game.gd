@@ -163,6 +163,32 @@ const TUBE_SHAPES := ["rampe", "looping", "serpent", "escalier"]
 static var TUBE_FORCE := ""           # (the bench's --shape=: every pipe of that shape)
 static var SPLIT_HARD := 0.75         # × max(the spiders' gap, 1 s of running)... (the hard part)
 static var SPLIT_CALM := 2.4          # ... × that again (the calm part)
+# (0.87) Level 3, his wish of 07/12 (« le gameplay du lvl 3 me convient pas du tout [...] 2 idées de gameplay
+# original qui nécessite le pouvoir de sphère »). With the Sphère (alone), the dungeon is a corridor under a stone
+# vault (the deck of the dungeon in two, a roof only: no Vol under it), laid in one of two ways (DUNGEON_PLAY; for
+# two, or without the Sphère: in two, as before):
+#  1 « Brèches »: cracked walls from the floor to the vault, which only the ball breaks (on foot: a blow), and beds
+#    of spikes on the floor, which only a jump on foot clears (rolled up, the ball hardly leaves the floor:
+#    BREACH_HOP). Rolled up, unrolled, in rhythm; the order of the two and their gaps make the difficulty.
+#  2 « Voûte »: an iron rail under the vault; rolled up, a jump sends the ball up against it (P.I.F.'s magnets),
+#    another brings it down. Strips of spikes along the floor and under the vault, too long to jump, never on both
+#    sides at once; spiders in the middle, to pass before or after (the ball crosses in VAULT_CROSS).
+static var DUNGEON_PLAY := 1
+const DUNGEON_PLAYS := ["deux", "breches", "voute"]
+static var BREACH_HOP := 0.4          # the ball's jump in the Brèches, × its usual (it never clears the spikes)
+static var BREACH_BED := [0.3, 0.42]  # a bed of spikes: seconds of running on foot, from the first to the hardest
+static var BREACH_GAP := [1.0, 0.55]  # from one thing to the next when the form must change: seconds (first, hardest)
+static var BREACH_SAME := [0.8, 0.42] # ... when it stays (a wall after a wall, a bed after a bed)
+static var VAULT_PUSH := 300.0        # the ball sent to the vault or back: this fast at once, then its gravity
+static var VAULT_RUN := [1.3, 1.9]    # a strip of spikes: seconds of running (no jump clears it), first to hardest
+static var VAULT_GAP := [0.9, 0.55]    # between a strip on one side and the next on the other: seconds, first to hardest
+static var DG_RESUME := 4000.0        # a break shorter than this (a Pano's place, a swarm) and the stretch goes on
+static var DG_RAMP := 16.0            # things laid in one stretch of corridor to go from the first numbers to the hardest
+const VAULT_CROSS := 0.36             # the ball from the floor to the vault (or back): about this many seconds
+const VAULT_TAIL := 0.4               # the vault goes on this long (s) past a strip: a ball up there comes down clear
+const VAULT_SHORT := 1.25             # a strip shortened to fit is never shorter (s at the ball's speed): no jump clears it
+const SPIKE_H := 49.5                 # a bed (a strip) of spikes: 22 art pixels high, bar and points
+const WALL_W := 72.0                  # a cracked wall: 32 art pixels wide
 static var SKY_RACE_AT := 150.0   # (0.65) Affrontement « Pièces »: the cliff to the heights this many metres in
 static var BALL_PLUS := 4.0      # (0.65) m/s more while rolled up (the Sphère's mode)
 static var GRAV_UP := 1.2        # (0.65) Gravité augmentée: gravity times this (jumps 1/1.2 as high, back down sooner)
@@ -899,6 +925,7 @@ class Obs:
 	var vx := 0.0
 	var vy := 0.0
 	var g := 0.0
+	var up := false          # (0.87) spikes hanging under the vault, points down
 
 class Coin:
 	var x := 0.0
@@ -930,6 +957,7 @@ class Plat:
 	var ph := 0.0
 	var bob := 0.0
 	var size := 1
+	var vault := 0                 # (0.87) the vault of level 3's corridor: 1 the Brèches', 2 the Voûte's (its rail)
 
 class Part:
 	var x := 0.0
@@ -1117,6 +1145,14 @@ class Run:
 	var split_hard := 0            # ... which part is the hard one in this stretch: 0 below, 1 above
 	var split_next := [0.0, 0.0]   # ... where each part's next danger may stand (kept from one cycle to the next)
 	var split_starts: Array = []   # (0.70) where each stretch began (its banners taken away in 0.83, his wish)
+	var dplay := 0                 # (0.87) level 3's way with the Sphère (DUNGEON_PLAY when the run is made)
+	var dg_end := -INF             # ... where the corridor's last cycle ended (a new stretch past it)
+	var dg_next := 0.0             # ... where its next thing may stand (kept from one cycle to the next)
+	var dg_n := 0                  # ... things laid since the stretch began (DG_RAMP)
+	var dg_form := 0               # ... the Brèches: the form the last thing wanted (0 on foot, 1 rolled up)
+	var dg_side := 0               # ... the Voûte: the side of the last strip (0 the floor, 1 the vault)
+	var dg_starts: Array = []      # ... where each stretch began (its sign)
+	var flip := false              # ... the Voûte: the ball going up to the vault, or stuck under it
 	var easy_until := 0.0
 	var dash := Active.new()
 	var slow := Active.new()
@@ -1502,6 +1538,7 @@ static func new_run(upgrades: Dictionary, mode: String = "story", seed_: int = -
 	run.rng.seed = run.seed
 	W = run.rng
 	run.mode = mode
+	run.dplay = DUNGEON_PLAY                         # (0.87) level 3's way (the debug menu may change it after)
 	run.up = upgrades
 	run.sky_ok = mode == "story" or int(upgrades.get("flight", 0)) > 0   # (0.53) the heights: Histoire, or the Vol worn
 	run.base = SPEED_BASE + SPEED_SPRINT * SPRINT_K[mini(run.lvl("sprint"), SPRINT_K.size() - 1)]   # (0.84: 3 levels)
@@ -1804,7 +1841,7 @@ static var DIR_COOLDOWN := 20.0
 static var DIR_IDLE := 3.0
 static var DIR_SAUTE_CHANCE := 0.4
 static var DIR_SAUTE_WAIT := 2.0
-const DIR_ONCE := ["debut", "vorace", "saute-stop"]
+const DIR_ONCE := ["debut", "vorace", "saute-stop", "breches", "voute"]   # (0.87: level 3's corridor, once)
 
 ## How long a line on the way stays: its length's time, between DIR_MIN and DIR_MAX.
 static func dir_time(text: String) -> float:
@@ -1868,6 +1905,8 @@ static func dir_update(run: Run, d: float, input: Controls) -> void:
 			run.dir_marks.erase(m)
 			if m["kind"] == "nid":
 				dir_say(run, "nid")
+			elif m["kind"] == "breches" or m["kind"] == "voute":   # (0.87) level 3's corridor ahead: P.I.F. explains
+				dir_say(run, m["kind"], true)
 	var touched = input.pressed or input.hold
 	var quiet = run.dir_line.is_empty() and run.dir_queue.is_empty()   # (idle counts only while they are quiet)
 	run.dir_idle = 0.0 if touched or not quiet else run.dir_idle + d
@@ -2180,7 +2219,7 @@ static func _nest(run: Run, x: float) -> float:
 
 ## (0.67) Whether x is in the dungeon laid in two parts.
 static func split_at(run: Run, x: float) -> bool:
-	return SPLIT_ON and biome_at(run, x) == 3
+	return SPLIT_ON and biome_at(run, x) == 3 and dungeon_play(run) == 0   # (0.87: with the Sphère, the corridor)
 
 # (0.86) The Panos' places (render.gd _pano_choose): one every PANO_EVERY art pixels, about half used. In the dungeon
 # the road keeps their stretch free of its deck (« totalement indépendantes d'autre décors »): no cycle of the
@@ -2385,6 +2424,218 @@ static func _deck(run: Run, x0: float, x1: float, y: float) -> void:
 		pl.t = SLAB_T
 		run.plats.append(pl)
 		at += w
+
+## (0.87) Level 3's way for this run (DUNGEON_PLAYS): in two for two, or without the Sphère; else the one chosen.
+static func dungeon_play(run: Run) -> int:
+	if run.coop or run.lvl("sphere") <= 0:
+		return 0
+	return clampi(run.dplay, 0, 2)
+
+## (0.87) The vault of level 3's corridor over x (one of its slabs), or null.
+static func vault_over(run: Run, x: float) -> Plat:
+	for pl in run.plats:
+		if pl.vault > 0 and x >= pl.x and x <= pl.x + pl.w:
+			return pl
+	return null
+
+## (0.87) How far level 3's corridor may run from x: up to the next Pano's place or where two sceneries meet,
+## two cycles at most (x itself when x stands in one: no room).
+static func corridor_room(run: Run, x: float) -> float:
+	var room = x + 2.0 * SPLIT_CYCLE * PPM
+	if PANO_GAPS:
+		var g = pano_gap(run, x)
+		if x >= g.x:
+			return x
+		room = minf(room, g.x)
+	if x < run.trans_calm.y:
+		if x >= run.trans_calm.x:
+			return x
+		room = minf(room, run.trans_calm.x)
+	if run.biome_x > x:
+		room = minf(room, run.biome_x)
+	return room
+
+## (0.87) A piece of level 3's corridor, from x (false: none here): the vault all along (the deck of the dungeon in
+## two, a roof only), then the Brèches' walls and beds of spikes (a cycle's worth), or the Voûte's strips (all
+## that begin within a cycle; the vault ends a while past the last). It runs only as far as there is room (never
+## into a Pano's place: corridor_room), as close to it as it fits (a fixed cycle would leave half of the room
+## unused). A new stretch starts from the first numbers again, its sign at the way in (render.gd) and, in
+## Histoire, P.I.F.'s word for it.
+static func lay_corridor(run: Run, x: float, dp: int) -> bool:
+	var L = SPLIT_CYCLE * PPM
+	var fl = floor_at(run, x)
+	var deck_y = fl - DECK_H
+	var room = corridor_room(run, x)
+	var fresh = x > run.dg_end + DG_RESUME           # a new stretch (after a short break, a Pano's place or a swarm,
+	var from = x + 60.0                              # the same one goes on, the vault coming back in sight first)
+	if x > run.dg_end + 1.0:
+		from = x + (520.0 if dp == 1 else 700.0)
+	var quiet = run.fm == null and not run.fm_due    # (a swarm due: nothing laid, the vault goes on over it)
+	if dp == 1 and room - x < (1300.0 if fresh else 500.0):
+		return false
+	if dp == 2:
+		var v = lay_speed(run, x) + BALL_PLUS * PPM
+		var k = 0.0 if fresh else clampf(run.dg_n / DG_RAMP, 0.0, 1.0)
+		var at = from if fresh else maxf(run.dg_next + lerpf(VAULT_GAP[0], VAULT_GAP[1], k) * v, from)
+		if at + (VAULT_SHORT + VAULT_TAIL) * v > room and (quiet or fresh or room - x < 400.0):
+			return false                             # (no strip would fit: no vault with nothing under it, unless a swarm)
+	if fresh:
+		run.dg_n = 0
+		run.dg_next = from                           # (room to see the vault come, and to roll up)
+		run.dg_form = 1
+		run.dg_side = 1
+		run.dg_starts.append(x)
+		if run.dg_starts.size() > 4:
+			run.dg_starts.pop_front()
+		run.dir_marks.append({"kind": DUNGEON_PLAYS[dp], "x": x - 700.0})
+	var span = minf(L, room - x)
+	if dp == 1:
+		_lay_breach(run, x, span, fl, deck_y + SLAB_T, from)
+	else:
+		_lay_vault(run, x, L, fl, deck_y + SLAB_T, room, from)
+		if run.dg_next > x:                          # (the vault ends a while past its last strip: never a stretch
+			span = clampf(run.dg_next + VAULT_TAIL * (lay_speed(run, x) + BALL_PLUS * PPM) - x, 400.0, room - x)   # of nothing under it)
+	run.dg_end = x + span
+	var deck0 = run.plats.size()
+	_deck(run, x, x + span, deck_y)
+	for i in range(deck0, run.plats.size()):
+		run.plats[i].vault = dp
+	run.block_end = maxf(run.block_end, run.dg_next)
+	run.next_x = x + span
+	return true
+
+## (0.87) The Brèches: walls (rolled up) and beds (on foot) one after the other. The first two of a stretch are
+## walls (the new thing, alone), then a bed (the change); then the form changes three times in five. The gap
+## before each is in seconds at the ball's speed (the faster), shorter as the stretch goes on, shorter still when
+## the form stays; a bed is long in seconds at his speed on foot (a short jump clears the first ones).
+static func _lay_breach(run: Run, x: float, L: float, fl: float, under: float, from: float) -> void:
+	var v = lay_speed(run, x)
+	var vb = v + BALL_PLUS * PPM
+	var end = maxf(run.dg_next, x + 60.0)            # where the last thing ended (or where the first may stand)
+	while true:
+		var k = clampf(run.dg_n / DG_RAMP, 0.0, 1.0)
+		var want = 1
+		if run.dg_n == 2:
+			want = 0
+		elif run.dg_n > 2:
+			want = run.dg_form if W.randf() < 0.4 else 1 - run.dg_form
+		var gap = 0.0
+		if run.dg_n > 0:
+			var T: Array = BREACH_GAP if want != run.dg_form else BREACH_SAME
+			gap = lerpf(T[0], T[1], k) * wrnd(1.0, 1.2) * vb
+		var at = maxf(end + gap, from)               # (`from`: past the vault's way in, as it comes back in sight)
+		var w = WALL_W if want == 1 else v * lerpf(BREACH_BED[0], BREACH_BED[1], k)
+		if at + w > x + L - 40:
+			break
+		if run.fm != null or run.fm_due:             # (a swarm: the corridor stays empty)
+			break
+		if want == 1:
+			add_wall(run, at, under)
+			coin_line(run, at + WALL_W + 50, floor_at(run, at) - 30, 3)   # past it: his once through
+		else:
+			add_spikes(run, at, w, false)
+			for ci in 5:                             # an arc over it: the jump that clears it
+				var ck = ci / 4.0
+				coin(run, at - 30 + (w + 60) * ck, floor_at(run, at) - 80 - 100 * 4 * ck * (1 - ck))
+		end = at + w
+		run.dg_form = want
+		run.dg_n += 1
+	run.dg_next = end
+
+## (0.87) The Voûte: strips of spikes, on the floor (the ball must be up under the vault) or under the vault (down
+## on the floor), from one side to the other, sometimes twice on one side; the first of a stretch on the floor. Between
+## two, a gap in seconds at the ball's speed (rolled up all along), shorter as the stretch goes on; in the longer
+## gaps, once the stretch is under way, a spider halfway up at one end of it (cross before it, or after).
+static func _lay_vault(run: Run, x: float, L: float, fl: float, under: float, room: float, from: float) -> void:
+	var v = lay_speed(run, x) + BALL_PLUS * PPM
+	var end = run.dg_next                            # where the last strip ended (a new stretch: where the first goes)
+	var last = room - VAULT_TAIL * v                 # (past the last strip, the vault goes on a while)
+	while true:
+		var k = clampf(run.dg_n / DG_RAMP, 0.0, 1.0)
+		var side = 0
+		if run.dg_n > 0:
+			side = run.dg_side if run.dg_n > 2 and W.randf() < 0.25 else 1 - run.dg_side
+		var gap = 0.0
+		var gap_lo = 0.0
+		if run.dg_n > 0:
+			gap_lo = lerpf(VAULT_GAP[0], VAULT_GAP[1], k) * v
+			gap = gap_lo * wrnd(1.0, 1.25)
+			if side == run.dg_side:
+				gap = maxf(gap, 0.5 * v)
+		var lo = maxf(end + gap_lo, from)
+		var at = maxf(minf(end + gap, last - VAULT_SHORT * v), lo)   # (a gap drawn too long for the room: shorter)
+		var w = minf(maxf(v * lerpf(VAULT_RUN[0], VAULT_RUN[1], k) * wrnd(0.9, 1.1), VAULT_SHORT * v), last - at)
+		if at > x + L - 40 or w < VAULT_SHORT * v:
+			break                                    # (it starts in this cycle, and is never short enough to jump)
+		if run.fm != null or run.fm_due:
+			break
+		add_spikes(run, at, w, side == 1, under)
+		var safe_y = under + 30.0 if side == 0 else floor_at(run, at) - 30.0
+		coin_line(run, at + 40, safe_y, clampi(floori((w - 80) / 90.0), 2, 8))
+		if run.dg_n > 0 and side != run.dg_side and gap >= 0.8 * v and k >= 0.25 and W.randf() < 0.6:
+			var early = W.randf() < 0.5             # a spider in the middle, at the gap's start or its end
+			var sx_ = end + 40.0 if early else at - 40.0 - HOVER_W
+			var o = add_hover(run, sx_, (fl - under) / 2.0)
+			if o != null:
+				o.amp = 0.0
+		end = at + w
+		run.dg_side = side
+		run.dg_n += 1
+	run.dg_next = end
+
+## (0.87) A cracked wall of the Brèches, from the floor up to the vault's underside: the ball breaks it.
+static func add_wall(run: Run, x: float, under: float) -> Obs:
+	var f = floor_at(run, x)
+	var o = add_obs(run, x, under, WALL_W, f - under, "wall", false)
+	o.biome = 3
+	o.ghost = false                                  # (stone: never one of the tipsy creatures)
+	return o
+
+## (0.87) A bed (a strip) of spikes, w long: on the floor, or under the vault points down (`up`).
+static func add_spikes(run: Run, x: float, w: float, up: bool, under: float = 0.0) -> Obs:
+	var k = maxi(1, roundi((w / PIXEL - 10.0) / 24.0))   # (its middle repeated whole: never a spike cut, render.gd)
+	w = (10.0 + 24.0 * k) * PIXEL
+	var y = under if up else floor_at(run, x) - SPIKE_H
+	var o = add_obs(run, x, y, w, SPIKE_H, "spikes", false)
+	o.biome = 3
+	o.up = up
+	o.ghost = false
+	return o
+
+## (0.87) A wall goes down: it flies apart into its own stones, each from its place (the low ones, by the
+## ball, punched up and only a little ahead, never over what comes next; the high ones dropping nearly where
+## they were), dust and sparks from its cracks, its coins; `rolled`: the ball went through it (nothing else: on
+## foot it is a blow, hit() follows).
+static func breach(run: Run, o: Obs, rolled: bool) -> void:
+	o.gone = true
+	var cx = o.x + o.w / 2
+	var B: Dictionary = Art.meta.get("gates", {}).get("breach", {})
+	var stones: Array = B.get("stones", [])
+	var ih := float(B.get("h", 166))
+	var foot = o.y + o.h + 3 * PIXEL                 # the picture's bottom row (render.gd: a little into the floor)
+	var top = o.y - 10 * PIXEL                       # ... and its top, behind the vault's slab
+	var struck = run.p.y - BALL_TALL / 2             # where the ball met it
+	for k in stones.size():
+		var st: Array = stones[k]
+		var cy = foot + (float(st[1]) + float(st[3]) / 2 - ih) * PIXEL
+		if cy - float(st[3]) * PIXEL / 2 < top:
+			continue                                 # (hidden up there: it stays)
+		var near = clampf(1.0 - absf(cy - struck) / 170.0, 0, 1)
+		var q = part(run, o.x + (float(st[0]) + float(st[2]) / 2) * PIXEL, cy, run.speed * lerpf(0.3, 1.12, near) * rnd(0.85, 1.15) + rnd(-30, 80), lerpf(rnd(-140, 30), rnd(-620, -280), near), rnd(1.0, 1.5), Color.WHITE, (float(st[2]) + float(st[3])) * PIXEL / 4, 1900)
+		q.shard = -3 - k
+		q.vr = rnd(-7, 7) * (1.0 + 1.5 * near)
+	for i in 16:                                     # dust of its stones, and sparks out of its cracks
+		var hot = i % 3 == 0
+		part(run, cx + rnd(-26, 26), o.y + rnd(0.1, 1.0) * o.h, run.speed * rnd(0.3, 1.1) + (rnd(80, 300) if hot else 0.0), rnd(-260, -40) if hot else rnd(-120, 40), rnd(0.3, 0.6) if hot else rnd(0.5, 0.9), colour_of(["#ffb347", "#ffe08a", "#ff8a1f"] if hot else ["#565262", "#6c6676", "#847c86", "#403e50"]), rnd(4, 8) if hot else rnd(10, 18), 900.0 if hot else -30.0)
+	if rolled:
+		for i in 3:                                  # three coins out of it, ahead of him
+			var c = coin(run, cx + rnd(-10, 10), floor_at(run, cx) - rnd(40, 120))
+			c.toss = true
+			c.blast = true
+			c.tvx = maxf(run.speed, 320.0) * rnd(1.0, 1.8)
+			c.tvy = rnd(-700, -200)
+	run.shake = maxf(run.shake, 0.45)
+	run.events.append("smash")
 
 ## A rare floating thing: an hourglass (a brake) or, once a run, an urn (0.55: no feather), zigzagging up and
 ## down within reach of a jump. For two: nothing (the hourglass would change one player's speed; the bubble is
@@ -2675,6 +2926,10 @@ static func spawn_pattern(run: Run) -> void:
 		if cliff:
 			lay_cliff(run, x)
 			return
+	var dp = dungeon_play(run) if SPLIT_ON and biome_at(run, x) == 3 else 0   # (0.87) level 3 with the Sphère
+	if dp > 0 and run.mount == null and run.boss == null and x >= run.calm_until and (run.fm == null and not run.fm_due or x <= run.dg_end + DG_RESUME) and lay_corridor(run, x, dp):   # (a swarm due goes on under the vault, one lane lit; never starts a stretch. Its room: corridor_room)
+		scatter(run, laid)
+		return
 	if split_at(run, x) and split_clear(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until and not (x + SPLIT_CYCLE * PPM > run.trans_calm.x and x < run.trans_calm.y))):   # (for two: the road alone decides; 0.83: no stretch running into where two sceneries meet)
 		lay_split(run, x)                            # (0.67) the dungeon in two
 		scatter(run, laid)
@@ -2775,6 +3030,7 @@ static func spawn_pattern(run: Run) -> void:
 	var extent = 0.0
 
 	var n_plats = run.plats.size()
+	var n_obs = run.obs.size()
 	match kind:
 		"spiky":
 			add_spiky(run, x)
@@ -3093,10 +3349,12 @@ static func spawn_pattern(run: Run) -> void:
 				if not near:
 					add_spiky(run, sx)
 					last_sx = sx
-	for pl in run.plats:
-		if pl.t > 0:
-			for o in run.obs:
-				if o.x + o.w > pl.x - 30 and o.x < pl.x + pl.w + 30 and o.y + o.h > pl.y + pl.t:
+	for i in run.plats.size():                       # (0.87: only what this pattern laid, a roof or a thing under
+		var pl: Plat = run.plats[i]                  # one; level 3's walls and spikes under its vault went with
+		if pl.t > 0:                                 # the next pattern, unseen)
+			for j in run.obs.size():
+				var o: Obs = run.obs[j]
+				if (i >= n_plats or j >= n_obs) and o.x + o.w > pl.x - 30 and o.x < pl.x + pl.w + 30 and o.y + o.h > pl.y + pl.t:
 					o.gone = true
 	if not kind in ["coins", "skycoins", "mount"]:   # (0.73: the heights' coins too; else a swarm due
 		run.block_end = x + extent                   # never found its room there, and the road stayed empty)
@@ -3678,9 +3936,11 @@ static func smash(run: Run, dc: Decor) -> void:
 static func quake(run: Run, x: float, fy: float) -> void:
 	var R: float = BOOTS_RANGE[mini(run.lvl("boots"), BOOTS_RANGE.size() - 1)]
 	for o in run.obs:
-		if o.gone or o.kind == "acid" or absf(o.x + o.w / 2 - x) > R + o.w / 2:
-			continue
-		if o.kind == "spiky" or o.y + o.h > fy - 150:
+		if o.gone or o.kind == "acid" or o.kind == "spikes" or absf(o.x + o.w / 2 - x) > R + o.w / 2:
+			continue                                 # (0.87: the spikes of level 3 stand)
+		if o.kind == "wall":
+			breach(run, o, true)                     # (0.87) a cracked wall of the Brèches comes down too
+		elif o.kind == "spiky" or o.y + o.h > fy - 150:
 			destroy(run, o)
 	for dc in run.decor:
 		if not dc.broken and absf(dc.x + DECOR_W / 2 - x) < R + 40:
@@ -3724,8 +3984,11 @@ static func blast(run: Run, x: float, y: float) -> void:
 	var far = run.cam + run.view_w + 160
 	var broke = 0                                    # (0.82) what it destroyed, a crate included
 	for o in run.obs:
-		if not o.gone and o.kind != "acid" and o.x + o.w > px + 20 and o.x < far:
-			destroy(run, o)
+		if not o.gone and o.kind != "acid" and o.kind != "spikes" and o.x + o.w > px + 20 and o.x < far:
+			if o.kind == "wall":                     # (0.87: the Brèches' walls come down, their spikes stand)
+				breach(run, o, true)
+			else:
+				destroy(run, o)
 			broke += 1
 	for dc in run.decor:
 		if not dc.broken and dc.x + DECOR_W > px + 20 and dc.x < far:
@@ -4554,6 +4817,31 @@ static func die(run: Run) -> void:
 	burst(run, run.cam + run.sx, run.p.y - 40, Color("#5cf2e0"), 26, 420)
 	run.events.append("hit")
 
+## A press on the floor: a jump. (0.87) Rolled up under level 3's vault: in the Brèches the ball only hops
+## (BREACH_HOP: never over the spikes); in the Voûte it goes up to the vault's rail.
+static func _ground_press(run: Run, px: float, mounted: bool, M: Dictionary, spring: float) -> void:
+	var vlt = vault_over(run, px) if run.ball_on and not mounted else null
+	if vlt != null and vlt.vault == 2:
+		_flip(run, true)
+	else:
+		jump(run, (M["jump"] if mounted else -JUMP_V) * spring * (BREACH_HOP if vlt != null else 1.0))
+
+## (0.87) The Voûte: the ball sent up against the vault (`up`) or back down to the floor, VAULT_PUSH at once.
+static func _flip(run: Run, up: bool) -> void:
+	var p = run.p
+	run.flip = up
+	p.ground = false
+	p.plat = null
+	p.jumps = 2
+	p.buf = 0.0
+	p.vy = -VAULT_PUSH if up else VAULT_PUSH
+	burst(run, run.cam + run.sx, p.y - (0.0 if up else BALL_TALL), Color("#7fd8ff"), 8, 160)
+	run.events.append("flip")
+
+## (0.87) Level 3's vault over him or just ahead (the Vol stops before it: no room for the rotor under it).
+static func _vault_near(run: Run, px: float) -> bool:
+	return vault_over(run, px) != null or vault_over(run, px + 300.0) != null
+
 static func jump(run: Run, v: float) -> void:
 	var p = run.p
 	if run.lvl("battery") > 0 and run.mount == null:   # (0.84) Pile survoltée: a quicker, shorter jump
@@ -4593,6 +4881,17 @@ static func wave(run: Run) -> void:
 		f.t = 0
 		f.sx = run.view_w + 90
 		f.hit = false
+		return
+	if _vault_near(run, run.cam + run.sx) or _vault_near(run, run.cam + run.view_w):   # (0.87) level 3's corridor: one
+		f.act.resize(FM_LANES)                       # wisp on the floor's line or its jump's (the other stays free)
+		f.act[W.randi() % 2] = true
+		f.level = 1
+		f.phase = "aim"
+		f.t = 0
+		f.sx = run.view_w + 90
+		f.hit = false
+		f.ghost = run.lvl("drunk") > 0 and randf() < DRUNK[run.lvl("drunk")]
+		run.events.append("fm")
 		return
 	if split_at(run, run.cam + run.sx):              # (0.69) the dungeon in two: one wisp in each part, on its floor's
 		f.act.resize(FM_LANES)
@@ -4675,7 +4974,7 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 		nf.biome = biome_at(run, px)
 		nf.waves = 1 + (1 if run.dist > 450 and W.randf() < 0.6 else 0) + (1 if run.dist > 900 and W.randf() < 0.5 else 0)
 		nf.aim = 1.7
-		nf.wall = nf.biome == 3 and run.dist > 450 and not run.coop and W.randf() < WISP_WALL and not split_at(run, px)   # (0.59; 0.69: not in the dungeon in two)
+		nf.wall = nf.biome == 3 and run.dist > 450 and not run.coop and W.randf() < WISP_WALL and not split_at(run, px) and not _vault_near(run, px) and not _vault_near(run, px + 1200.0)   # (0.59; 0.69: not in the dungeon in two)
 		run.fm = nf
 		wave(run)
 	var f: Swarm = run.fm
@@ -4852,12 +5151,12 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		q.vy += q.g * d
 		q.x += q.vx * d
 		q.y += q.vy * d
-		if q.shard < 0:
+		if q.shard < 0 and q.shard > -3:
 			if q.shard == -2:
 				q.rot += q.vr * d                    # (a stick of TNT spins)
 			continue
-		q.rot += q.vr * d                            # a piece of crate tumbles and bounces
-		var f = floor_at(run, q.x) - 8
+		q.rot += q.vr * d                            # a piece of crate (0.87: or a wall's stone) tumbles and bounces
+		var f = floor_at(run, q.x) - (q.s if q.shard <= -3 else 8.0)   # (a stone: on its own size)
 		if q.y > f and q.vy > 0:
 			q.y = f
 			q.vy *= -0.5
@@ -5352,6 +5651,39 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				if input.pressed:
 					p.vy = minf(p.vy, -flap(run))
 					run.events.append("flap")
+		elif run.flip:
+			# (0.87) the Voûte: the ball on its way up to the vault's rail (its gravity the other way), or stuck there
+			var vlt = vault_over(run, px)
+			if vlt == null or not run.ball_on or p.ball != null:
+				run.flip = false                     # the vault ends, or he unrolled: down he falls
+				p.ground = false
+				p.plat = null
+				p.jumps = 1
+				p.vy = 0.0
+				if vlt != null and not run.ball_on:  # (unrolled: his head against the vault)
+					p.y = minf(fl, vlt.y + vlt.t + HERO_H)
+				run.events.append("unflip")
+			else:
+				var vu = vlt.y + vlt.t
+				if p.ground:
+					p.y = vu + BALL_TALL
+					p.vy = 0
+					p.phase += 1.75 * TAU * d
+					if input.pressed:
+						_flip(run, false)
+					elif randf() < 0.3:              # sparks along the rail
+						part(run, px - 18, vu + 2, rnd(-160, -40), rnd(20, 90), 0.25, colour_of(["#7fd8ff", "#e8faff"]), rnd(3, 6), 600)
+				else:
+					p.vy -= JUMP_GRAVITY * run.grav() * d
+					p.y += p.vy * d
+					if p.y - BALL_TALL <= vu:
+						p.y = vu + BALL_TALL
+						p.vy = 0
+						p.ground = true
+						p.squash = 1
+						for i in 6:
+							part(run, px + rnd(-16, 16), vu + 2, rnd(-140, 140), rnd(20, 90), 0.3, colour_of(["#7fd8ff", "#e8faff", "#9a98aa"]), rnd(3, 7), 900)
+						run.events.append("stick")
 		elif p.hang:
 			# the gorilla under the vines: it swings from one to the next until a press lets go
 			p.y = HANG_Y
@@ -5373,8 +5705,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					p.vy = maxf(p.vy, BOOTS_DIVE)
 					run.events.append("dive")
 			if input.pressed:
-				if p.ground:                         # on foot, a press is a plain jump
-					jump(run, (M["jump"] if mounted else -JUMP_V) * spring)
+				if p.ground:                         # on foot, a press is a plain jump (0.87: under level 3's vault,
+					_ground_press(run, px, mounted, M, spring)   # the ball hops, or goes up to it)
 				elif gorilla and p.jumps < 2:        # the gorilla's second jump goes as high as it takes to reach the vines
 					jump(run, -sqrt(2 * 2400 * maxf(80, p.y - HANG_Y + 40)))
 					p.vine_leap = true
@@ -5382,14 +5714,16 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				elif not mounted and run.lvl("doubleJump") > 0 and p.jumps < 2 and not run.ball_on:   # (0.68: not rolled up)
 					jump(run, -JUMP_DOUBLE * spring)
 					burst(run, px, p.y, Color.WHITE, 6, 120)
-					p.rotor = run.lvl("flight") > 0
-				elif not mounted and run.lvl("flight") > 0 and not p.diving and not run.ball_on:   # in the air, every press lifts him at once
+					p.rotor = run.lvl("flight") > 0 and not _vault_near(run, px)
+				elif not mounted and run.lvl("flight") > 0 and not p.diving and not run.ball_on and not _vault_near(run, px):   # in the air, every press lifts him at once (0.87: never under level 3's vault)
 					p.rotor = true
 					p.spin = 0.22
 					p.vy = minf(p.vy, -flap(run))
 					run.events.append("flap")
 				else:
 					p.buf = 0.12                     # pressed just before landing: remembered
+			if p.rotor and not mounted and _vault_near(run, px):
+				p.rotor = false                      # (0.87) level 3's vault ahead: no room for the rotor
 			if not input.hold:
 				if p.rotor and p.vy < 0:
 					p.vy *= 1.0 - VOL_STOP           # the climb stops (at once with VOL_STOP 1)
@@ -5429,14 +5763,15 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					p.vine_leap = false
 					p.jumps = 0
 					run.events.append("grab")
-				if p.y - tall < CEIL:
-					p.y = CEIL + tall
+				if p.y - tall < CEIL and not (gorilla and (p.vine_leap or p.hang)):   # (0.87: the gorilla's leap to the vines goes
+					p.y = CEIL + tall                                       # past the top: its feet hang at HANG_Y)
 					if p.vy < 0:
 						p.vy = 0
+				var hh = BALL_TALL if run.ball_on and not mounted else HERO_H   # (0.87: rolled up, the ball's own height)
 				for pl in run.plats:                 # under a cave roof: he bumps his head
 					var under: float = pl.y + pl.t
-					if pl.t > 0 and px > pl.x and px < pl.x + pl.w and p.y > under + HERO_H * 0.6 and p.y - HERO_H < under:
-						p.y = under + HERO_H
+					if pl.t > 0 and px > pl.x and px < pl.x + pl.w and ((p.y > under + hh * 0.6 and p.y - hh < under) or (pl.vault > 0 and p.y - hh < under)):
+						p.y = under + hh             # (0.87: under level 3's vault, never above it)
 						if p.vy < 0:
 							p.vy = 0
 				var land = fl if p.y >= fl and not run.sky else NAN   # (0.53: no one stands on the heights' mist)
@@ -5454,6 +5789,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				var on = null
 				if p.vy > 0:                         # ledges only catch a falling hero
 					for pl in run.plats:
+						if pl.vault > 0:
+							continue                 # (0.87: level 3's vault is a roof only)
 						var top = top_at(pl, px)
 						if before <= top + absf(pl.slope) * 0.05 and p.y >= top and px > pl.x - HERO_HALF and px < pl.x + pl.w + HERO_HALF:
 							land = top
@@ -5481,7 +5818,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					if on != null:
 						run.events.append("land")
 					if p.buf > 0:
-						jump(run, (M["jump"] if mounted else -JUMP_V) * spring)
+						_ground_press(run, px, mounted, M, spring)
 			else:
 				# strides per second: quicker as he speeds up, but never a blur
 				p.phase += (1.75 + (minf(900, run.speed) - 360) / 600) * TAU * d * (1.4 if dashing else 1.0)
@@ -5672,6 +6009,24 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 						run.events.append("splash")
 			if o.gone or o.x + 6 > box.r or o.x + o.w - 6 < box.l or o.y + 6 > box.b or o.y + o.h - 6 < box.t:
 				continue
+			if o.kind == "wall":                     # (0.87) the Brèches: the ball (or the Esquive, the boots) breaks
+				var rolled = run.ball_on or dashing or p.diving   # through; on foot he crashes through it: a blow
+				breach(run, o, rolled)
+				if not rolled and p.inv == 0:
+					hit(run, o)
+					if run.dead:
+						return
+					break
+				continue
+			if o.kind == "spikes":                   # (0.87) nothing breaks them; once hurt, he is let through
+				if o.passed or p.inv > 0 or dashing:
+					continue
+				hit(run, o)
+				o.gone = false
+				o.passed = true
+				if run.dead:
+					return
+				break
 			if dashing and o.kind == "acid":
 				continue                             # the Esquive passes through what cannot be broken
 			if dashing or (p.diving and o.kind != "acid"):

@@ -170,6 +170,7 @@ envol jade 2   | Pépito (rieur) | Le dernier arrivé dans la brume a perdu !
 # (un missile évité en sautant au moins une fois), missile-sol (évité sans quitter le sol), vorace (à l'arrivée de
 # Vorace, une fois), saute (Pépito sans rien faire 3 s : parfois), saute-blague (s'il ne saute pas dans les 2 s),
 # saute-stop (la 3e fois : Pépito l'interrompt, puis c'est fini pour la course).
+# 0.87 : breches / voute (le couloir du niveau 3 avec la Sphère, juste avant d'y entrer, une fois par course).
 route debut        | P.I.F. (blasé)        | C'est plus fort que toi.
 route debut        | Pépito (surpris)      | De quoi ?
 route debut        | P.I.F. (sarcastique)  | Tu trouves toujours une occasion pour tout faire sauter...
@@ -191,3 +192,9 @@ route saute        | P.I.F. (surpris)      | SAUTE !!!
 route saute-blague | P.I.F. (sarcastique)  | Non, je rigole. // C'était pour voir si tu suivais.
 route saute-stop   | Pépito (concentré)    | T'as fini, oui !
 route saute-stop   | P.I.F. (surpris)      | SAUTE !!!
+route breches      | P.I.F. (inquiet)      | Des murs fissurés ! En boule, tu passes au travers.
+route breches      | Pépito (concentré)    | Et les pics ?
+route breches      | P.I.F. (sarcastique)  | Debout, et tu sautes. En boule, tu décolles pas.
+route voute        | P.I.F. (fier)         | Une voûte en fer ! En boule, saute : je te colle au plafond.
+route voute        | Pépito (surpris)      | Et pour redescendre ?
+route voute        | P.I.F. (blasé)        | Tu ressautes. C'est pas sorcier.

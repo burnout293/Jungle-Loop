@@ -21,7 +21,7 @@ const TARGETS := {
 	"sign": {"name": "Panneau de record", "tex": [], "family": "social", "none": "Le panneau de bois."},
 	"ghost": {"name": "Fantôme (Affrontement)", "tex": [], "family": "social", "none": "La couleur de sa place."},
 	"emote": {"name": "Émotes à deux", "tex": [], "family": "social", "many": true, "none": ""},
-	"gorilla": {"name": "Gorille", "tex": ["mount-gorilla", "mount-gorilla-hang"]},
+	"gorilla": {"name": "Gorille", "tex": ["mount-gorilla", "mount-gorilla-hang", "mount-gorilla-brachiate"]},
 	"rhino": {"name": "Rhino", "tex": ["mount-rhino"]},
 	"dragonfly": {"name": "Libellule", "tex": ["mount-dragonfly"]},
 	"pygmies": {"name": "Pygmées", "tex": ["guard-spear", "guard-club", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee", "scene-pyg-calumet", "scene-pyg-dort", "scene-pyg-aiguise", "scene-pyg-tambour", "scene-pyg-moustiques"]},

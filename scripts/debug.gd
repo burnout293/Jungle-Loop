@@ -8,7 +8,7 @@ extends RefCounted
 ## shown in red; « Stopper le débogage » puts every field back.
 
 const PATH := "user://jungle-loop-debug.json"
-const SETTINGS := ["info", "hitbox", "god", "start", "biome", "mount", "fm", "floor", "lava", "purse", "speedo", "turbine", "battery", "reprieve"]
+const SETTINGS := ["info", "hitbox", "god", "start", "biome", "mount", "fm", "floor", "dungeon", "lava", "purse", "speedo", "turbine", "battery", "reprieve"]
 ## (0.84) The rule items the menu can put on the next runs: its setting -> the item's id (its highest level).
 const RULE_OF := {"lava": "lavaFloor", "purse": "purse", "speedo": "speedo", "turbine": "turbine", "battery": "battery", "reprieve": "reprieve"}
 const RED := Color("#ff5a6a")
@@ -26,7 +26,7 @@ static var host = null            # main.gd
 
 static func setup() -> void:
 	ORIGIN = {"base": Game.SPEED_BASE, "gain": Game.SPEED_GAIN, "sprint": Game.SPEED_SPRINT, "boss": Game.BOSS_AT, "from_low": Game.FROM_LOW, "from_mid": Game.FROM_MID}
-	BLANK = {"info": false, "hitbox": false, "god": false, "start": 0.0, "biome": 0, "mount": "", "fm": false, "floor": "", "lava": false, "purse": false, "speedo": false, "turbine": false, "battery": false, "reprieve": false, "edits": []}
+	BLANK = {"info": false, "hitbox": false, "god": false, "start": 0.0, "biome": 0, "mount": "", "fm": false, "floor": "", "dungeon": -1, "lava": false, "purse": false, "speedo": false, "turbine": false, "battery": false, "reprieve": false, "edits": []}
 	BLANK.merge(ORIGIN)
 	dbg = BLANK.duplicate(true)
 	if FileAccess.file_exists(PATH) and Lock.unlocked():   # (a locked device keeps no debug settings, even edited by hand)
@@ -113,6 +113,8 @@ static func debug_run(run: Game.Run) -> void:
 		run.items.append(it)
 	if dbg["fm"]:
 		run.next_fm = run.dist + 40
+	if dbg["dungeon"] >= 0:                          # (0.87) level 3's way with the Sphère, to try each
+		run.dplay = dbg["dungeon"]
 
 ## Every field back to the game's own: the strip goes, records count again. (What was done to the save,
 ## coins or purchases, stays: it is the save.)
@@ -334,6 +336,8 @@ static func panel(main) -> Control:
 		mounts.append([k, Game.MOUNTS[k]["name"]])
 	_row(box, "Monture au départ", func() -> bool: return differs("mount"), [_pick("mount", mounts)])
 	_row(box, "Moustiques dès le départ", func() -> bool: return differs("fm"), [_check("fm")])
+	var plays = [[-1, "Celui des réglages"], [1, "Brèches (0.87)"], [2, "Voûte (0.87)"], [0, "Donjon en deux (0.67)"]]
+	_row(box, "Niveau 3 avec la Sphère", func() -> bool: return differs("dungeon"), [_pick("dungeon", plays)])
 	for k in RULE_OF:                                # (0.84) the rule items (Courses du jour)
 		var key: String = k
 		_row(box, "%s (règle)" % SaveData.upgrade(RULE_OF[key])["name"], func() -> bool: return differs(key), [_check(key)])

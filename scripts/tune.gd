@@ -38,6 +38,17 @@ const KEYS := {
 		"chance de saute": ["DIR_SAUTE_CHANCE", "n", PC],
 		"attente apres saute": ["DIR_SAUTE_WAIT", "n", 1.0],
 	},
+	"niveau 3": {                               # (0.87) the dungeon with the Sphère: Brèches or Voûte
+		"gameplay": ["DUNGEON_PLAY", "i", 1.0],
+		"breches saut en boule": ["BREACH_HOP", "n", PC],
+		"breches longueur des pics": ["BREACH_BED", "pair", 1.0],
+		"breches ecart en changeant": ["BREACH_GAP", "pair", 1.0],
+		"breches ecart sans changer": ["BREACH_SAME", "pair", 1.0],
+		"voute elan": ["VAULT_PUSH", "n", M],
+		"voute longueur des pics": ["VAULT_RUN", "pair", 1.0],
+		"voute ecart": ["VAULT_GAP", "pair", 1.0],
+		"progression": ["DG_RAMP", "n", 1.0],
+	},
 	"saut": {
 		"gravite": ["JUMP_GRAVITY", "n", M],
 		"elan du saut": ["JUMP_V", "n", M],

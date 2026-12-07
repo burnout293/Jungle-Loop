@@ -8,7 +8,7 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "ride_t": 2.0, "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0, "pilot": false}
 var t := 0.0
 var next_press := 0.6
 var hold_left := 0.0
@@ -35,8 +35,10 @@ func _ready() -> void:
 			"mount": opts["mount"] = kv[1]
 			"screen": opts["screen"] = kv[1]
 			"ride": opts["ride"] = kv[1]
+			"ride-t": opts["ride_t"] = float(kv[1])     # (0.87) how long it has been ridden (its speed grows)
 			"biome": opts["biome"] = int(kv[1])
 			"still": opts["still"] = true
+			"pilot": opts["pilot"] = true          # (0.87) level 3's corridor played well (films): ball, jumps, vault
 			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
 			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
@@ -78,6 +80,8 @@ func _ready() -> void:
 			"tour70": opts["tour70"] = true        # 0.70: the home's objectives and dots, the pause, the notes, the rhino, Skins
 			"tour69": opts["tour69"] = true        # 0.69: the dungeon in two, its pipes in an X
 			"shape": Game.TUBE_FORCE = kv[1]       # (with --tour69: only that shape of pipe, one shot)
+			"dungeon":                              # (0.87) level 3 with the Sphère: breches, voute (or deux)
+				Game.DUNGEON_PLAY = Game.DUNGEON_PLAYS.find(kv[1]) if kv[1] in Game.DUNGEON_PLAYS else int(kv[1])
 			"tour68": opts["tour68"] = true        # 0.68: the home lifted, the urns opened, the escape
 			"tour67": opts["tour67"] = true        # 0.67: the dungeon in two
 			"tour66": opts["tour66"] = true        # 0.66: the temple's three scenes
@@ -168,7 +172,7 @@ func _start() -> void:
 	if opts["ride"] != "":                           # already on its back (the gorilla up in the vines)
 		var mt := Game.Mount.new()
 		mt.kind = opts["ride"]
-		mt.t = 2
+		mt.t = opts["ride_t"]
 		r.mount = mt
 		if mt.kind == "gorilla":
 			r.vine = 1
@@ -308,6 +312,11 @@ func _process(delta: float) -> void:
 		r.hearts = 1
 		r.p.inv = 0
 		Game.hit(r, null)
+	if opts["pilot"] and _pilot(r, delta):
+		await _shoot(delta)
+		if t >= opts["seconds"]:
+			get_tree().quit()
+		return
 	next_press -= delta
 	if next_press <= 0 and not opts["still"]:                              # a press now and then, held for a moment
 		next_press = randf_range(0.5, 1.4)
@@ -333,6 +342,68 @@ func _process(delta: float) -> void:
 	if t >= opts["seconds"]:
 		print("end: %d runs, %.0f m" % [runs, r.dist])
 		get_tree().quit()
+
+var pilot_air := false
+var pilot_px := 0.0
+
+## (0.87) --pilot: under level 3's vault, the right moves (as tests/level3_087.gd's good player); false elsewhere.
+func _pilot(r: Game.Run, delta: float) -> bool:
+	var inp = main.input
+	var px = r.cam + r.sx
+	var v = maxf(1.0, (px - pilot_px) / maxf(delta, 0.001)) if pilot_px > 0 else r.speed
+	pilot_px = px
+	var here = Game.vault_over(r, px)
+	var near = here if here != null else Game.vault_over(r, px + 400.0)
+	if near == null:
+		return false
+	if near.vault == 1:
+		var nx = null
+		for o in r.obs:
+			if o.gone or not (o.kind in ["wall", "spikes"]) or o.x + o.w < px - Game.BALL_HALF - 8:
+				continue
+			if nx == null or o.x < nx.x:
+				nx = o
+		var want = r.ball_on if nx == null else nx.kind == "wall"
+		if want != r.ball_on and (not pilot_air or nx.kind == "wall"):
+			inp.ball = true
+		if nx != null and nx.kind == "spikes" and r.p.ground and nx.x - px < r.speed * 0.14 + 30 and nx.x - px > -10:
+			inp.pressed = true
+			pilot_air = true
+		inp.hold = pilot_air and not r.p.ground
+		if r.p.ground and not inp.pressed:
+			pilot_air = false
+		return true
+	if not r.ball_on:
+		inp.ball = true
+	elif r.p.ground and here != null:
+		var mine = null                              # what is ahead on his own side
+		for o in r.obs:
+			if o.gone or o.kind != "spikes" or o.up != r.flip or o.x + o.w < px - 30:
+				continue
+			if mine == null or o.x < mine.x:
+				mine = o
+		if mine != null and mine.x - px < v * 0.9 and _pilot_cross(r, px, v, not r.flip):
+			inp.pressed = true
+	return true
+
+func _pilot_cross(r: Game.Run, px: float, v: float, up: bool) -> bool:
+	var vlt = Game.vault_over(r, px)
+	var vu = vlt.y + vlt.t
+	var fl = Game.floor_at(r, px)
+	var tt = 0.0
+	while tt < 1.2:
+		var x = px + v * tt
+		var y = r.p.y - Game.VAULT_PUSH * tt - Game.JUMP_GRAVITY * tt * tt / 2 if up else r.p.y + Game.VAULT_PUSH * tt + Game.JUMP_GRAVITY * tt * tt / 2
+		var done = (up and y - Game.BALL_TALL <= vu) or (not up and y >= fl)
+		if done:
+			y = vu + Game.BALL_TALL if up else fl
+		for o in r.obs:
+			if not o.gone and not (o.x + 6 > x + Game.BALL_HALF or o.x + o.w - 6 < x - Game.BALL_HALF or o.y + 6 > y - 2 or o.y + o.h - 6 < y - Game.BALL_TALL + 6):
+				return false
+		if done and tt > 0.4:
+			return true
+		tt += 1.0 / 60
+	return true
 
 func _shoot(delta: float) -> void:
 	if opts["shots"] == "":

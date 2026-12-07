@@ -28,8 +28,8 @@ const BIOMES := [
 
 const NAMES := ["sky-lily", "sky-lily-am", "sky-lily-big", "sky-toucan", "scene-rhino-run", "scene-rhino-snort", "scene-rhino-walk", "city-crate-a", "city-crate-a-lit", "city-crates", "sign-board", "cliff-a", "fall-pinnacles", "fall-canopy", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee", "scene-pyg-calumet", "scene-pyg-dort", "scene-pyg-aiguise", "scene-pyg-tambour", "scene-pyg-moustiques", "sky-far-0", "sky-far-1", "sky-far-2", "campfire", "temple", "temple-mid", "temple-front", "temple-rubble", "vorace-legs", "vorace-head", "vorace-body", "vorace-log", "crate-big", "lilypad", "walkway", "hover-plat", "vine-garland", "vine-hang",
 	"spikebot", "spider-low", "spider-mid", "bat", "thornball", "beartrap", "vulture", "arrow", "missile", "idol", "drone", "wasp", "drone-big",
-	"pinnacle", "glider", "hornets", "toucan", "rocket", "cliff",
-	"hero-body", "hero-ball", "hero-rotor", "hero-fist", "hero-shoe", "hero-eyes", "pif", "pif-faces", "mount-gorilla", "mount-gorilla-hang", "mount-rhino", "mount-dragonfly",
+	"pinnacle", "glider", "hornets", "toucan", "rocket", "cliff", "dungeon-spikes", "dungeon-breach",
+	"hero-body", "hero-ball", "hero-rotor", "hero-fist", "hero-shoe", "hero-eyes", "pif", "pif-faces", "mount-gorilla", "mount-gorilla-hang", "mount-gorilla-brachiate", "mount-rhino", "mount-dragonfly",
 	"mosquito", "fly", "spiky", "coin", "gem", "gem-y", "gem-r", "gem-b", "heart", "monkey", "coin-icon",
 	"guard-spear", "guard-club", "pick-feather", "pick-urn", "pick-shield", "pick-knife", "isle-forest-1", "isle-forest-2", "fall-tomb", "fall-flower", "fall-cloud", "slime", "slime-full", "sky-pillar-0", "sky-pillar-1",
 	"eagle-fly", "eagle-rush", "eagle-wings", "eagle-roar", "eagle-roast", "storm-fly", "storm-charge", "storm-wings", "storm-roar", "storm-struck", "hail", "storm-cloud", "forest-falls", "forest-falls-wing", "forest-falls-birds",

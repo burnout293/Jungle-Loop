@@ -24,6 +24,17 @@ nouveau decor histoire        | 2000     # m : un décor tous les …, après Vo
 vitesse maximale run illimitee | 30      # m/s : la vitesse ne monte plus au-delà (0.49) ; c'est l'agencement qui durcit
 vitesse maximale histoire     | 26       # m/s
 
+[niveau 3]                                 # (0.87) le donjon quand Pépito a la Sphère (seul ; à deux : le donjon en deux)
+gameplay                      | 1        # 1 : Brèches (murs à casser en boule, pics à sauter debout) ; 2 : Voûte (en boule, on saute au plafond) ; 0 : l'ancien donjon en deux
+breches saut en boule         | 40       # % du saut normal : la boule ne passe jamais au-dessus des pics
+breches longueur des pics     | 0.3 / 0.42    # s de course à pied, du début à la fin de la montée en difficulté
+breches ecart en changeant    | 1 / 0.55      # s entre deux choses à faire quand la forme change (boule / debout)
+breches ecart sans changer    | 0.8 / 0.42    # s quand elle reste (un mur puis un mur, des pics puis des pics)
+voute elan                    | 7.5      # m/s : la boule envoyée vers la voûte, ou vers le sol
+voute longueur des pics       | 1.3 / 1.9     # s de course : trop long pour un saut (jamais moins de 1,25)
+voute ecart                   | 0.9 / 0.55    # s entre des pics d'un côté et les suivants de l'autre
+progression                   | 16       # choses posées dans un même couloir pour aller du début à la fin des valeurs ci-dessus
+
 [saut]
 gravite                       | 60       # m/s par seconde
 elan du saut                  | 19       # m/s : 3 m de haut tapé, 4,8 m tenu
