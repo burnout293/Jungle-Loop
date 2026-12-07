@@ -139,6 +139,12 @@ const KEYS := {
 		"enchainements en plus": ["PRESS_CHAINS", "n", PC],
 		"temps pour retomber en moins": ["PRESS_NEED", "n", PC],
 		"volants dans les grands ecarts en plus": ["PRESS_FILL", "n", PC],
+		"ecart entre les motifs": ["GAP_DIST", "n", M],
+		"temps pour retomber": ["GAP_TIME", "n", 1.0],
+		"motifs calmes en moins": ["CALM_CUT", "pair", PC],
+		"dangers dans les grands ecarts": ["FILL", "pair", PC],
+		"herissons sous les plateformes": ["UNDER", "pair", PC],
+		"herissons en plus": ["MORE_GROUND", "n", 1.0],
 	},
 	"pitons": {
 		"rebond de la brume": ["MIST_BOUNCE", "n", M],

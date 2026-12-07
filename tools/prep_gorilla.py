@@ -3,7 +3,7 @@
 
   mount-gorilla.png       one row: its run (8, course-2 with its feathers mended), its leap in the air (5, saut
                           f3-f7), its violent landing (6, atterrissage g2-g7: the impact's white lines, then gone)
-  mount-gorilla-hang.png  hanging from the vines by one fist, swinging (lianes f4-f8 and back: 8)
+  mount-gorilla-hang.png  hanging from the vines by one fist, swinging (lianes f6-f8 and back: 4)
 
 and their numbers in meta.json["mounts"]: "gorilla" {frames, run, air, land, seats}, "gorilla-hang" {frames, seatX,
 seats}. A seat is where the rider's trunk rests: on its back, just behind its feathers (tied at its shoulders), so
@@ -26,7 +26,13 @@ BOX = (8, 0, 172, 140)                 # the run's, leap's and landing's common 
 RUN = [('course-2', 'g%d' % i) for i in range(8)]
 AIR = [('saut', 'f%d' % i) for i in range(3, 8)]
 LAND = [('atterrissage', 'g%d' % i) for i in range(2, 8)]
-HANG = [('lianes', 'f%d' % i) for i in (4, 5, 6, 7, 8, 7, 6, 5)]
+# (07/12, « TRES mal animé ») only the pictures that agree with each other: hanging, its side view alone (f4, f5
+# turned it to face us: it spun round on its fist); in the air, its run's own strides after the push-off (saut
+# f4-f7 had it flying fist first, a super-hero); landing, its crouch and getting up (g2-g4 drew the impact's white
+# lines over its body). The sheet keeps every picture; meta.json names those used.
+HANG = [('lianes', 'f%d' % i) for i in (6, 7, 8, 7)]
+AIR_USED = [8, 2, 3, 3, 5]             # push-off, rising, over the top (twice: no paddling), falling
+LAND_USED = [16, 17, 18]
 
 
 def load(sub, name):
@@ -81,8 +87,7 @@ rows = [load(*s)[y0:y1, x0:x1] for s in RUN + AIR + LAND]
 st = seats_of(rows)
 sheet(rows).save(OUT / 'mount-gorilla.png')
 n_run, n_air = len(RUN), len(AIR)
-gorilla = {"frames": len(rows), "run": n_run, "air": list(range(n_run, n_run + n_air)),
-           "land": list(range(n_run + n_air, len(rows))), "seatX": st[0][0], "seatY": st[0][1], "seats": st}
+gorilla = {"frames": len(rows), "run": n_run, "air": AIR_USED, "land": LAND_USED, "seatX": st[0][0], "seatY": st[0][1], "seats": st}
 
 # hanging: its gripping fist on the same spot in every picture
 raw = [load(*s) for s in HANG]

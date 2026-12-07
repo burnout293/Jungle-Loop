@@ -22,7 +22,9 @@ OUT = HERE / 'assets' / 'img'
 PYG_BOX = (0, 0, 64, 64)
 RHINO_BOX = (3, 6, 90, 66)          # (0.72) one box for the three rhinos: no jump from one to the other
 STRIPS = [
-    {'out': 'sky-toucan', 'src': 'toucan', 'frames': range(8), 'mirror': True},
+    # (0.86) its wings only from high to level and back: PixelLab's downstroke (4-7) hung them under its belly
+    # like legs (« une anatomie bizarre quand il vole »)
+    {'out': 'sky-toucan', 'src': 'toucan', 'frames': [0, 0, 1, 2, 3, 3, 2, 1], 'mirror': True},
     # the little flying lily pads (AF violet, AM red: 0.72, the user's choice « C, en violet / rouge »)
     {'out': 'sky-lily', 'src': 'lily', 'frames': range(8),
      'hues': [(130, 215, 274, 1.1, 1.02), (60, 129, 300, 0.8, 1.0), (250, 310, 318, 1.05, 1.2)]},

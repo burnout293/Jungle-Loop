@@ -9,8 +9,10 @@ option « porteur » for those the platforms may stand in front of). Made ready 
 
 The heights' two stand in a sea of clouds drawn up to the picture's sides: the clouds are kept whole at the foot
 of what stands in them, and fall away towards the sides in rounded puffs, outlined like the clouds' own tops.
-The gargoyle's wall ends in its two pillars cut straight: its sides are broken stone by stone (the courses of the
-masonry), outlined in the dungeon's darkest blue. Its top is off the screen, its foot in the floor.
+(07/12) « Peux y avoir une pano sans continuation »: the gargoyle is a shrine standing alone, whole on the
+screen: its frieze laid straight on its two pillars (the arches that led to the next bays taken out, and what
+was left of them outside the pillars, but for the moss), a stretch of its falling water taken out so it stands
+lower, its foot on the floor (the floor's own bricks left out).
 
     python tools/prep_panos.py          (then tools/find_falls.py: their water flows)
 """
@@ -145,6 +147,35 @@ def break_sides(a, seed, course=8, deepest=18):
     return out
 
 
+def shrine(a, frieze=22, arches=62, water=(226, 248), foot=316, pillars=(49, 291)):
+    """The gargoyle's wall made a shrine standing alone (rows of the 341 x 341 picture): its frieze straight on the
+    wall under the arches, a stretch of the water column out, nothing under its foot. Under the frieze, outside
+    the pillars, only the moss is left; the stone cut there is outlined in ink."""
+    rows = list(range(0, frieze)) + list(range(arches, water[0])) + list(range(water[1], foot))
+    out = a[rows].copy()
+    H, W = out.shape[:2]
+    ink = np.array([12, 13, 26])
+    cap = frieze + 30                                    # down to the pillars' capitals
+    for y in range(frieze, min(H, cap)):
+        for x in list(range(0, pillars[0])) + list(range(pillars[1] + 1, W)):
+            r, g, b = out[y, x, :3]
+            if out[y, x, 3] > 0 and not (g > r + 12 and g > b):
+                out[y, x, 3] = 0
+    keep = out[..., 3] > 0                               # every stone left at a cut: its edge in ink
+    for y in range(frieze, min(H, cap)):
+        for x in range(1, W - 1):
+            if keep[y, x] and (not keep[y, x - 1] or not keep[y, x + 1]):
+                r, g, b = out[y, x, :3]
+                if not (g > r + 12 and g > b):
+                    out[y, x, :3] = ink
+    for y in range(H):                                   # the frieze's two ends (its coping cut by the picture)
+        xs = np.nonzero(out[y, :, 3] > 0)[0]
+        if y < frieze and len(xs):
+            out[y, xs[0], :3] = ink
+            out[y, xs[-1], :3] = ink
+    return out
+
+
 def save(a, name):
     Image.fromarray(a.astype(np.uint8), 'RGBA').save(OUT / (name + '.png'))
     print(name, a.shape[1], 'x', a.shape[0])
@@ -165,5 +196,5 @@ def band_top_of(a):
 for src, name, seed in [('piliers-A-piton-cascade.png', 'pano-heights-piton', 7), ('piliers-B-ile-flottante.png', 'pano-heights-ile', 11)]:
     a = crop(load(src))
     save(crop(puff_clouds(a, band_top_of(a), seed)), name)
-save(crop(break_sides(crop(load('donjon-A-gargouille.png')), 5, course=9, deepest=34)), 'pano-dungeon-gargouille')
+save(crop(shrine(load('donjon-A-gargouille.png'))), 'pano-dungeon-gargouille')
 save(crop(load('donjon-C-chevalier-sans-cascade.png')), 'pano-dungeon-chevalier')

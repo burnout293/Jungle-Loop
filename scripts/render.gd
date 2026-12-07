@@ -1332,9 +1332,10 @@ func draw_hills(c: CanvasItem) -> void:
 		var h = roundi(hl.h / PIXEL)
 		if x > view_w or x + w + HILL_PIC_MAX < -CULL:   # (0.74: its last picture runs up to HILL_PIC_MAX past its
 			continue                                 # stretch: culled at its stretch's end it vanished behind him)
-		var pics: Array = Art.hill_sets[hl.biome] if hl.biome < Art.hill_sets.size() else []
-		if hl.isles and hl.biome == 0 and pics.size() >= 3:   # 0.49: behind the platforms, the mounds they come from
-			pics = pics.slice(2)                     # (0.50: four of them, darker: tools/prep_mounds.py)
+		var hs: Dictionary = Art.hill_sets[hl.biome] if hl.biome < Art.hill_sets.size() else {}
+		var pics: Array = hs.get("all", [])
+		if hl.isles and not hs.get("porteur", []).is_empty():   # 0.49: behind the platforms, the mounds they come
+			pics = hs["porteur"]                     # from (0.50: four, darker: tools/prep_mounds.py; 0.86: the porteur Panos)
 		if pics.is_empty():                          # (the pictures missing: the old mound, drawn)
 			if hl.biome == Game.SKY and (_porteur(hl) != null or _pano_over(hl.x, hl.w)):
 				continue                                 # (0.86) a Pano stands there instead
@@ -1358,14 +1359,26 @@ func draw_hills(c: CanvasItem) -> void:
 
 # (0.86) The « Panos » (Art.PANOS, his word): the great pieces of scenery behind the floor. The free ones stand now and
 # then in their biome, wholly in it (one place every PANO_EVERY, about half used); a "porteur" one stands behind a
-# stretch of hills and its platforms, in place of its mound, unless a free one stands there. Where they stand comes
-# from the place alone (never from what is built around), so one never comes and goes on the screen.
-const PANO_EVERY := 2900.0        # art pixels between two places where a free one may stand
+# stretch of hills and its platforms, in place of its mound, unless a free one stands there. A free one is decided
+# once, the first time its place is looked at, and kept for the run (run.panos): its foot on the floor line, never
+# on what is built around it, and the next scenery begins past it (run.pano_end, Game.update), so one never comes
+# and goes on the screen (0.86: they did, whenever a change of scenery was laid across one, or a hole under it).
+const PANO_EVERY := Game.PANO_EVERY   # art pixels between two places where a free one may stand (the road keeps
+                                      # the dungeon's free of its deck: Game.pano_gap)
 const PANO_SHY := 110.0           # a porteur one's left side this far past its stretch's start (game units): a
                                   # stretch is built just past the screen's right edge, and its Pano must not pop in
 
 ## The free Pano standing at place `i`, or null: {"p": its entry, "x": its left side (art pixels in the world)}.
 func _pano_at(i: int) -> Variant:
+	if run.panos.has(i):
+		return run.panos[i]
+	var f = _pano_choose(i)
+	run.panos[i] = f
+	if f != null:
+		run.pano_end = maxf(run.pano_end, (f["x"] + Art.panos[f["p"]["name"]]["tex"].get_width()) * PIXEL)
+	return f
+
+func _pano_choose(i: int) -> Variant:
 	if i < 1 or h01(i, 83) < 0.45:
 		return null
 	var cx = i * PANO_EVERY + (h01(i, 31) - 0.5) * PANO_EVERY * 0.5
@@ -1381,6 +1394,8 @@ func _pano_at(i: int) -> Variant:
 	var lx = cx - w / 2.0
 	if Game.biome_at(run, lx * PIXEL) != biome or Game.biome_at(run, (lx + w) * PIXEL) != biome:
 		return null                                  # wholly in its biome
+	if lx * PIXEL < run.trans_calm.y + 300 and (lx + w) * PIXEL > run.trans_calm.x - 300:
+		return null                                  # (none where two sceneries meet: the forest's waterfall stands there)
 	return {"p": p, "x": lx}
 
 ## Whether a free Pano stands over [x, x + w] (game units).
@@ -1409,7 +1424,7 @@ func draw_panos(c: CanvasItem, sky: bool) -> void:
 	for i in range(floori((cam - CULL - 400) / PANO_EVERY), floori((cam + view_w + 400) / PANO_EVERY) + 1):
 		var f = _pano_at(i)
 		if f != null:
-			placed.append([f["p"], f["x"]])
+			placed.append([f["p"], f["x"], true])
 	for hl in run.hills:
 		var p = _porteur(hl)
 		if p == null or _pano_over(hl.x, hl.w):
@@ -1425,9 +1440,13 @@ func draw_panos(c: CanvasItem, sky: bool) -> void:
 		var x0 = snap(pl[1] - cam)
 		if x0 > view_w or x0 + tx.get_width() < -CULL:
 			continue
-		if not (x0 + tx.get_width() <= borne.x or x0 >= borne.y):
-			continue                                 # (none on the forest's waterfall where the sceneries meet)
-		var y0 = _hill_foot(pl[1] * PIXEL, tx.get_width() * PIXEL) - 5 + float(p["sink"]) - tx.get_height()
+		var y0: float
+		if pl.size() > 2:                            # a free one: on the floor line, whatever is built in front
+			y0 = n(Game.GROUND + (Game.HOLLOW if p["biome"] == Game.SKY else 0.0)) + float(p["sink"]) - tx.get_height()
+		else:
+			if not (x0 + tx.get_width() <= borne.x or x0 >= borne.y):
+				continue                             # (none on the forest's waterfall where the sceneries meet)
+			y0 = _hill_foot(pl[1] * PIXEL, tx.get_width() * PIXEL) - 5 + float(p["sink"]) - tx.get_height()
 		blit(c, tx, x0, y0)
 		var F: Dictionary = pn["falls"]
 		if not F.is_empty():                         # its water flowing

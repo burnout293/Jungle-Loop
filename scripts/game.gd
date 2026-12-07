@@ -187,8 +187,8 @@ const JUMP_TOP := 200.0           # ... the height a jump reaches (held), over t
 const DART_LAG := 1.6
 const DART_FOOT_GAP := 0.85
 static var DART_SPEED := 800.0
-const GAP_DIST := 420.0
-const GAP_TIME := 0.72
+static var GAP_DIST := 300.0      # (0.86: 7.5 m, was 10.5: « vraiment trop vide »)
+static var GAP_TIME := 0.6         # (0.86: was 0.72; a tapped jump is 0.63 s in the air, landing included)
 const GAP_MARGIN := 110.0
 # Spiders in a row: SPIDER_GAP_TIME seconds apart at the speed the road is laid for, never closer than
 # SPIDER_GAP_MIN (and as much room after the row). How often a row of spiders, a wave of flyers (the
@@ -304,6 +304,18 @@ static var PRESS_FULL := 3300.0
 static var PRESS_STORY := 0.6
 static var PRESS_GAP := 0.25
 static var PRESS_CHAINS := 1.0
+# (0.86) A fuller road (« faut augmenter le nombre d'obstacles de base et qu'il augmente au cours de la run »): of
+# the patterns with no danger (coins only, a mound, a platform, steps), CALM_CUT[0] are left out at the start and
+# CALM_CUT[1] at full pressure; a wide gap gets a danger at head height (or a fonceur) FILL[0] of the time at the
+# start, FILL[1] at full pressure (it asks no jump: the gaps widen with the speed, and stay full).
+static var CALM_CUT := [0.35, 0.7]
+static var FILL := [0.5, 0.9]
+const CALM_KINDS := ["coins", "plat", "hills", "stairs", "shape", "skyshape", "ledge"]
+# (0.86) Under the pads of these patterns, a hedgehog this often (from the start to full pressure).
+const UNDER_KINDS := ["plat", "padchain", "padzig", "stairs", "hills", "steps"]
+static var UNDER := [0.45, 0.8]
+# (0.86) This many more times two hedgehogs, a row of three, a hedgehog under coins among the patterns.
+static var MORE_GROUND := 2.0
 static var PRESS_NEED := 0.12       # (the time a landing is given, this much shorter at full pressure: the benches say how far)
 static var PRESS_FILL := 0.0        # (a wide gap gets a flyer that much more often at full pressure: 0, a flyer
                                     # more there made a spot no one gets through for two, fair_bfs_coop, seed 701)
@@ -311,11 +323,17 @@ static var PRESS_FILL := 0.0        # (a wide gap gets a flyer that much more of
 # Mounts. `half` and `tall`: the hitbox with the hero on its back; `base` and `gain`: its pace;
 # `ahead`: how fast it moves on while waiting, as a share of the hero's speed.
 static var MOUNTS := {
-	"gorilla": {"name": "Gorille", "jump": -820.0, "half": 34.0, "tall": 118.0, "base": 300.0, "gain": 24.0, "ahead": 0.45},
+	"gorilla": {"name": "Gorille", "jump": -820.0, "half": 50.0, "tall": 236.0, "base": 300.0, "gain": 24.0, "ahead": 0.45, "slam": 260.0},   # (0.86: two of its lanes tall, GORILLA_LANES)
 	"rhino": {"name": "Rhino", "jump": -560.0, "half": 34.0, "tall": 104.0, "smash": true, "tough": true, "time": 8.0, "grab_w": 78.0, "grab_h": 150.0, "mul": 2.0, "ramp": 420.0, "ahead": 0.0},   # mul: twice the hero's own speed, reached within a second or two (ramp)
 	"dragonfly": {"name": "Libellule", "fly": true, "half": 28.0, "tall": 92.0, "base": 320.0, "gain": 56.0, "ahead": 0.5},   # gain: twice the acceleration it had
 }
 const MOUNT_KINDS := ["gorilla", "rhino", "dragonfly"]
+# (0.86, his design of 07/12) The gorilla is two lanes tall: on the floor it fills the two lowest, hanging from the
+# vines the two highest (GORILLA_HANG: its body there, the raised arm left out). Its road has nothing but waves of
+# missiles, each leaving free the two lanes of one level, crates it breaks as it lands, and coins.
+const GORILLA_LANES := [66.0, 198.0, 330.0, 463.0]   # the lanes' middles over the floor
+const GORILLA_HANG := [100.0, 389.0]                 # hanging: its box's top and bottom (world y)
+static var GORILLA_SWITCH := 1.6                     # s between two waves of a volley
 static var MOUNT_FIRST := [700.0, 1000.0]   # metres: the first one, then the next ones after the last
 static var MOUNT_NEXT := [1300.0, 1800.0]
 static var FRIEND_K := 0.25                 # Ami de la nature: that much sooner per level
@@ -1093,6 +1111,8 @@ class Run:
 	var glitch := 0.0
 	var calm_until := 0.0          # after the boss: only coins, then a gentle road (world x)
 	var trans_calm := Vector2(INF, -INF)   # (0.83) around where two sceneries meet: only coins (world x, from .x to .y)
+	var panos := {}                # (0.86) the free Panos decided (render.gd _pano_at): place -> {p, x} or null
+	var pano_end := -INF           # (0.86) the right side of the farthest one (world x): the next scenery begins past it
 	var split_end := -INF          # (0.69) the dungeon in two: where its last cycle ended (a new stretch past it)
 	var split_hard := 0            # ... which part is the hard one in this stretch: 0 below, 1 above
 	var split_next := [0.0, 0.0]   # ... where each part's next danger may stand (kept from one cycle to the next)
@@ -1275,6 +1295,7 @@ class Run:
 # the coop, a friend's challenge. Each run keeps its own (run.rng, seeded by new_run); update() and
 # new_run() make it the current one.
 static var W := RandomNumberGenerator.new()
+static var lay_log = null                # (0.86) an Array to fill with [x, kind, extent, gap] for each pattern, or null
 
 static func wrnd(a: float, b: float) -> float:
 	return a + W.randf() * (b - a)
@@ -2161,6 +2182,35 @@ static func _nest(run: Run, x: float) -> float:
 static func split_at(run: Run, x: float) -> bool:
 	return SPLIT_ON and biome_at(run, x) == 3
 
+# (0.86) The Panos' places (render.gd _pano_choose): one every PANO_EVERY art pixels, about half used. In the dungeon
+# the road keeps their stretch free of its deck (« totalement indépendantes d'autre décors »): no cycle of the
+# dungeon in two runs into it (PANO_W_MAX: the widest of them, PANO_ROOM on each side).
+const PANO_EVERY := 2900.0
+const PANO_W_MAX := 340.0
+const PANO_ROOM := 220.0
+static var PANO_GAPS := true                         # (off: the benches of the dungeon in two alone, split_067)
+
+## The next dungeon Pano's stretch kept free of the deck, from x on (game units), or (INF, INF).
+static func pano_gap(run: Run, x: float) -> Vector2:
+	var a = x / PIXEL
+	for i in range(floori(a / PANO_EVERY) - 1, floori(a / PANO_EVERY) + 3):
+		if i < 1 or Art.h01(i, 83) < 0.45:
+			continue
+		var cx = i * PANO_EVERY + (Art.h01(i, 31) - 0.5) * PANO_EVERY * 0.5
+		if biome_at(run, cx * PIXEL) != 3:
+			continue
+		var g = Vector2((cx - PANO_W_MAX / 2) * PIXEL - PANO_ROOM, (cx + PANO_W_MAX / 2) * PIXEL + PANO_ROOM)
+		if g.y > x:
+			return g
+	return Vector2(INF, INF)
+
+## Whether a cycle of the dungeon in two from x stays clear of a Pano's stretch.
+static func split_clear(run: Run, x: float) -> bool:
+	if not PANO_GAPS:
+		return true
+	var g = pano_gap(run, x)
+	return x + SPLIT_CYCLE * PPM <= g.x or x >= g.y
+
 ## (0.69) One cycle of the dungeon in two, from x: the deck all along; at its start two pipes crossing in an X (up
 ## and down, one shape); then each part's dangers, one at a time in each part (the hard part closer together, with
 ## many coins; the calm part far apart, a few coins). Kept clear: round the mouths (to jump over them) and where
@@ -2625,7 +2675,7 @@ static func spawn_pattern(run: Run) -> void:
 		if cliff:
 			lay_cliff(run, x)
 			return
-	if split_at(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until and not (x + SPLIT_CYCLE * PPM > run.trans_calm.x and x < run.trans_calm.y))):   # (for two: the road alone decides; 0.83: no stretch running into where two sceneries meet)
+	if split_at(run, x) and split_clear(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until and not (x + SPLIT_CYCLE * PPM > run.trans_calm.x and x < run.trans_calm.y))):   # (for two: the road alone decides; 0.83: no stretch running into where two sceneries meet)
 		lay_split(run, x)                            # (0.67) the dungeon in two
 		scatter(run, laid)
 		return
@@ -2639,11 +2689,14 @@ static func spawn_pattern(run: Run) -> void:
 	var more = 1.0 + PRESS_CHAINS * press
 	# The first metres are a warm-up: one obstacle at a time, nothing in the air.
 	var opts: Array
-	if x < 70 * PPM:
-		opts = ["spiky", "spiky", "coins", "plat", "ledge", "hollow"]
+	if x < 70 * PPM:                                 # (0.86: two hedgehogs already, fewer calm ones)
+		opts = ["spiky", "spiky", "double", "double", "coins", "plat", "hollow"]
 	else:
 		opts = ["spiky", "spiky", "double", "perch", "hop", "fly", "coins", "plat", "plat", "log", "gallery", "stairs", "ledge", "ledge", "hollow",
 			"hills", "hills", "hills", "padchain", "padchain", "padchain", "padzig", "padzig"]
+	if x >= 70 * PPM:                                # (0.86, « vraiment trop vide ») more of the ground's dangers
+		for i in roundi(MORE_GROUND):
+			opts.append_array(["double", "row", "hop"])
 	if x / PPM >= FROM_LOW:                          # many spiders: dangers at every height
 		opts.append_array(["hover", "hover", "hover", "hover", "hover"])
 		for i in roundi(CHAIN_SPIDERS * more):
@@ -2672,6 +2725,14 @@ static func spawn_pattern(run: Run) -> void:
 		opts.append_array(["pipeup", "pipedrop", "log"])
 	if run.mode == "story" and biome_at(run, x) == 0:   # (0.59) Histoire, level 1: no pipes in the forest
 		opts = opts.filter(func(k): return k != "log" and k != "gallery")
+	if x >= 70 * PPM:                                # (0.86) fewer calm patterns, fewer and fewer
+		var cut = lerpf(float(CALM_CUT[0]), float(CALM_CUT[1]), press)
+		var kept: Array = []
+		for k in opts:
+			if not k in CALM_KINDS or W.randf() >= cut:
+				kept.append(k)
+		if not kept.is_empty():
+			opts = kept
 	if x < run.calm_until or (x >= run.trans_calm.x and x < run.trans_calm.y):   # (0.83: where two sceneries meet)
 		opts = ["coins"]
 	elif x < run.easy_until:
@@ -2713,6 +2774,7 @@ static func spawn_pattern(run: Run) -> void:
 	var kind: String = wpick(opts)
 	var extent = 0.0
 
+	var n_plats = run.plats.size()
 	match kind:
 		"spiky":
 			add_spiky(run, x)
@@ -2763,6 +2825,13 @@ static func spawn_pattern(run: Run) -> void:
 			add_spiky(run, x)
 			add_spiky(run, x + d)
 			extent = d + SPIKY_W
+		"row":                                       # (0.86) three hedgehogs in step (four once the layout presses)
+			var d = lay_speed(run, x) + 90
+			var n = 3 + (1 if W.randf() < press else 0)
+			for i in n:
+				add_spiky(run, x + i * d)
+			coin_arc(run, x + d * 0.5 - 60, 150, 4, 180)
+			extent = (n - 1) * d + SPIKY_W
 		"fly":
 			add_dart(run, x, wpick(DART_ALTS[tier]) if tier >= 2 else dart_alt(run, tier)).aim = tier >= 2
 			extent = 120
@@ -2884,6 +2953,8 @@ static func spawn_pattern(run: Run) -> void:
 			coin_line(run, x + R + 30, G + HOLLOW - 40, floori((w * 0.4) / 44))
 			if x > 70 * PPM:
 				add_spiky(run, x + R + w * 0.7)
+				if w * 0.45 >= lay_speed(run, x) * GAP_TIME + SPIKY_W + 20 and W.randf() < lerpf(float(UNDER[0]), float(UNDER[1]), press):
+					add_spiky(run, x + R + w * 0.25)     # (0.86) a second one when the hollow is long enough
 			extent = 2 * R + w
 		"ledge":                                     # one level up for a while
 			var R = 150.0
@@ -2891,6 +2962,8 @@ static func spawn_pattern(run: Run) -> void:
 			relief(run, x, [[0, 0], [R, STEP], [R + w, STEP], [2 * R + w, 0]])
 			if x > 70 * PPM and W.randf() < 0.6:
 				add_spiky(run, x + R + w * 0.55)
+				if w * 0.4 >= lay_speed(run, x) * GAP_TIME + SPIKY_W + 20 and W.randf() < lerpf(float(UNDER[0]), float(UNDER[1]), press):
+					add_spiky(run, x + R + w * 0.12)     # (0.86) a second one when the ledge is long enough
 			else:
 				coin_line(run, x + R + 60, G - STEP - 40, 6)
 			extent = 2 * R + w
@@ -2999,6 +3072,27 @@ static func spawn_pattern(run: Run) -> void:
 			run.next_mount = x / PPM + wrnd(MOUNT_NEXT[0], MOUNT_NEXT[1]) / friend(run)
 			extent = 460
 	# Under a roof nobody can jump, so nothing there may have to be jumped over.
+	# (0.86, « vraiment trop vide ») under the pads and platforms of a calm pattern, hedgehogs: up there is the
+	# safe way, as on a perch; never two closer than a landing needs (the dice always rolled: the same road)
+	if kind in UNDER_KINDS and x >= 70 * PPM and not sky and not boss_road(run, x) and x >= run.easy_until and run.fm == null and not run.fm_due:
+		var p_under = lerpf(float(UNDER[0]), float(UNDER[1]), press)
+		var room = lay_speed(run, x) * GAP_TIME + SPIKY_W + 20   # (a jump over one, landed, then the next)
+		var last_sx = -INF
+		for o in run.obs:
+			if o.kind == "spiky" and o.x >= x - room and o.x <= x + extent:
+				last_sx = maxf(last_sx, o.x)
+		for i in range(n_plats, run.plats.size()):
+			var pl: Plat = run.plats[i]
+			var sx = pl.x + pl.w / 2 - SPIKY_W / 2
+			var roll = W.randf()
+			if roll < p_under and absf(sx - last_sx) >= room and absf(floor_at(run, sx) - G) < 1.0 and absf(floor_at(run, sx + SPIKY_W) - G) < 1.0 and G - top_at(pl, sx + SPIKY_W / 2) >= 120:
+				var near = false
+				for o in run.obs:
+					if o.kind == "spiky" and absf(o.x - sx) < room:
+						near = true
+				if not near:
+					add_spiky(run, sx)
+					last_sx = sx
 	for pl in run.plats:
 		if pl.t > 0:
 			for o in run.obs:
@@ -3012,7 +3106,7 @@ static func spawn_pattern(run: Run) -> void:
 	# 0.49: with the pressure, shorter gaps (never shorter than what a landing needs, `need`).
 	var need = lay_speed(run, x) * GAP_TIME * (1 - PRESS_NEED * press) + GAP_MARGIN
 	var dense = BATTERY_GAP if run.lvl("battery") > 0 and kind != "coins" else 1.0   # (0.84) Pile survoltée: twice the dangers
-	var gap = maxf(GAP_DIST * (1 - PRESS_GAP * press) * dense, need) * wrnd(0.85, 1.3 - 0.3 * press) * (1.3 if kind == "coins" else 1.0)
+	var gap = maxf(GAP_DIST * (1 - PRESS_GAP * press) * dense, need) * wrnd(0.85, 1.15 - 0.2 * press) * (1.3 if kind == "coins" else 1.0)
 	if kind == "spiders":
 		gap = maxf(gap, spider_gap(run, x))           # as much room after the row as within it
 	var clear = run.fm == null and not run.fm_due and not boss_road(run, x) and kind != "wave"
@@ -3023,8 +3117,10 @@ static func spawn_pattern(run: Run) -> void:
 	# A wide gap gets something that asks no jump: a danger at head height, or a fonceur.
 	if sky:
 		clear = false                                # (0.54) the heights: nothing dropped between their figures
-	if gap > GAP_FILL and x / PPM >= FROM_MID and clear and W.randf() < 0.5:
+	if gap > GAP_FILL and x / PPM >= FROM_MID and clear and W.randf() < lerpf(float(FILL[0]), float(FILL[1]), press):
 		add_hover(run, x + extent + gap * 0.5, HEAD)
+		if gap > 2.2 * GAP_FILL and W.randf() < press:   # (0.86) a very wide gap (the speed grows): a second one
+			add_hover(run, x + extent + gap * 0.72, HEAD)
 	elif gap > GAP_FILL and x / PPM >= FROM_DARTS and clear and W.randf() < (0.35 if tier >= 2 else 0.15) + PRESS_FILL * press:
 		add_dart(run, x + extent + gap * 0.5, 170.0 if tier >= 2 else dart_alt(run, tier)).aim = tier >= 2
 	if x / PPM > 70 and not boss_road(run, x) and W.randf() < DECOR_RATE and not sky:
@@ -3062,6 +3158,8 @@ static func spawn_pattern(run: Run) -> void:
 			if W.randf() < 0.12 * road_luck(run) and run.lvl("scatter") > 0:
 				coin(run, cx + n * 44 + 30, floor_at(run, cx + n * 44 + 30) - 110, gem(run))
 	run.next_x = x + extent + gap
+	if lay_log != null:                              # (0.86: tests/density_086.gd reads what was laid, and its room)
+		lay_log.append([x, kind, extent, gap, "fm" if (run.fm != null or run.fm_due) else ("calm" if x < run.calm_until else ("trans" if x >= run.trans_calm.x and x < run.trans_calm.y else ("easy" if x < run.easy_until else "")))])
 	scatter(run, laid)
 
 # Coins along the sides of a regular shape: 4 sides is a diamond (or a square, turned), 12 a circle.
@@ -3084,58 +3182,47 @@ static func spawn_ride(run: Run) -> void:
 	var first = run.obs.size()
 
 	if kind == "gorilla":
+		# (0.86, his design of 07/12) waves of missiles, each leaving free the two lanes of one level (the floor or
+		# the vines), crates to break by landing, coins; no other danger. Two waves far enough apart in time to
+		# change level between them (up: a jump and the leap to the vines; down: a press).
 		var top = HANG_Y - 50
-		var vines = G - HANG_Y + 62                    # coins and creatures along the vines
-		var reach = v * 0.9 + 280                       # room to get from the floor to the vines, or back
-		match wpick(["low", "high", "both", "both", "gauntlet", "gauntlet", "darts", "darts", "double", "swing", "diag", "line"]):
-			"gauntlet":                                  # the floor, then the vines, then the floor again
-				var k0 = W.randf() < 0.5
-				for k in 3:
-					var at = x + k * reach
-					if (k % 2 == 0) == k0:
-						add_spiky(run, at)
-					else:
-						add_hover(run, at, vines)
-				extent = 2 * reach + 70
-			"darts":                                     # fonceurs along the vines and along the floor
-				var order = [vines - 30, 46.0] if W.randf() < 0.5 else [46.0, vines - 30]
-				add_dart(run, x, order[0])
-				add_dart(run, x + reach + 200, order[1])
-				extent = reach + 320
-			"double":                                    # two on the floor: up you go
-				add_spiky(run, x)
-				add_spiky(run, x + v * 0.5 + 120)
-				coin_line(run, x, top, 10)
-				extent = v * 0.5 + 200
-			"swing":                                     # coins swinging from the floor to the vines over a hedgehog
+		var L: Array = GORILLA_LANES
+		var apart = v * GORILLA_SWITCH + 260
+		match wpick(["low", "high", "volley", "volley", "volley", "crates", "crates", "diag", "swing"]):
+			"low":                                       # the upper two lanes: stay on the floor
+				add_dart(run, x, L[2])
+				add_dart(run, x, L[3])
+				coin_line(run, x - 200, G - 40, 8)
+				extent = 360
+			"high":                                      # the lower two: up to the vines
+				add_dart(run, x, L[0])
+				add_dart(run, x, L[1])
+				coin_line(run, x - 200, top, 8)
+				extent = 360
+			"volley":                                    # two or three waves, the free level changing each time
+				var n = 2 + (1 if W.randf() < 0.5 else 0)
+				var up = W.randf() < 0.5
+				for k in n:
+					var at = x + k * apart
+					var free_up = up == (k % 2 == 0)
+					add_dart(run, at, L[0] if free_up else L[2])
+					add_dart(run, at, L[1] if free_up else L[3])
+				extent = (n - 1) * apart + 360
+			"crates":                                    # crates on the floor, coins over them: jump, land, break
+				var count = 1 + W.randi() % 3
+				for k in count:
+					add_decor(run, x + 200 + k * 150)
+				coin_arc(run, x, 220, 6, 260)
+				extent = 200 + count * 150 + 120
+			"swing":                                     # coins swinging from the floor to the vines and back
 				for i in 12:
 					coin(run, x + i * 44, G - 40 + (top - G + 40) * sin(i / 11.0 * PI))
-				add_spiky(run, x + 5.5 * 44 - SPIKY_W / 2)
 				extent = 520
-			"low":
-				add_spiky(run, x + 120)
-				coin_line(run, x, top, 8)
-				extent = 320
-			"high":
-				add_hover(run, x + 120, vines)
-				coin_line(run, x, G - 40, 8)
-				extent = 320
-			"both":
-				if W.randf() < 0.5:
-					add_spiky(run, x)
-					add_hover(run, x + reach, vines)
-				else:
-					add_hover(run, x, vines)
-					add_spiky(run, x + reach)
-				extent = reach + 70
 			"diag":
 				var rising = W.randf() < 0.5
 				for i in 10:
 					var k = i / 9.0
 					coin(run, x + i * 44, G - 40 + (top - G + 40) * (k if rising else 1.0 - k))
-				extent = 400
-			"line":
-				coin_line(run, x, top if W.randf() < 0.5 else G - 40, 10)
 				extent = 400
 	elif kind == "rhino":
 		match wpick(["crates", "crates", "spiky", "spiky", "mix", "line", "heap", "heap"]):
@@ -3552,6 +3639,19 @@ static func destroy(run: Run, o: Obs) -> void:
 	run.events.append("break")
 
 # Smashing scenery: four spinning pieces of its own picture (render.gd cuts them out), dust, four coins.
+## (0.86) The gorilla lands: every crate within `r` of it bursts, stones and dust along the floor both ways.
+static func slam(run: Run, x: float, fy: float, r: float) -> void:
+	var broke = 0
+	for dc in run.decor:
+		if not dc.broken and absf(dc.x + DECOR_W / 2 - x) < r:
+			smash(run, dc)
+			broke += 1
+	for i in 10:
+		var side = -1.0 if i % 2 == 0 else 1.0
+		part(run, x + side * rnd(10, 60), fy - rnd(2, 10), side * rnd(80, 320), rnd(-300, -80), rnd(0.3, 0.55), colour_of(["#8a8fa8", "#e9dcc0", "#6a6f8c"]), rnd(4, 9), 1600)
+	run.shake = maxf(run.shake, 0.45 if broke > 0 else 0.25)
+	run.events.append("slam")
+
 static func smash(run: Run, dc: Decor) -> void:
 	dc.broken = true
 	var cx = dc.x + DECOR_W / 2
@@ -5374,6 +5474,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					if p.diving:                         # the boots hit the floor: the quake
 						p.diving = false
 						quake(run, px, land)
+					if gorilla and mounted:              # (0.86) the gorilla lands: the crates around it burst
+						slam(run, px, land, M["slam"])
 					for i in 5:
 						part(run, px + rnd(-16, 16), land - 2, rnd(-140, 140), rnd(-70, -20), 0.3, Color("#f4f0e0"), rnd(4, 8), 0)
 					if on != null:
@@ -5479,6 +5581,9 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		box.r = px + half
 		box.t = p.y - tall + 6
 		box.b = p.y - 2
+		if gorilla and p.hang:                       # (0.86) hanging: its body under the vines, as drawn
+			box.t = GORILLA_HANG[0]
+			box.b = GORILLA_HANG[1]
 		for o in run.obs:
 			if p.ball != null:
 				break                                # nothing reaches him in there
@@ -5675,6 +5780,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		run.by_mark = true                           # from now on the changes come with the distance marks
 		run.next_biome_at = maxf(2 * Z, (floorf(run.dist / Z) + 1) * Z) if run.mode != "endless" else (floorf(run.dist / Z) + 1) * Z
 		var at = run.cam + run.view_w + 400 + TRANS_AHEAD   # the new scenery starts ahead, off screen, and scrolls in
+		at = maxf(at, run.pano_end + TRANS_CALM + 300.0)   # (0.86: past the Panos decided: one stays whole in its scenery)
 		at = maxf(at, run.next_x + TRANS_CALM + 200.0)   # (past what is laid already: a stretch of the dungeon in
 		var calm = Vector2(at - TRANS_CALM - TRANS_CALM_BEFORE, at + TRANS_CALM)   # two ran on behind the city's gate)
 		if run.coop:

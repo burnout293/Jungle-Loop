@@ -73,6 +73,7 @@ func road_zones(mode: String, biome: int, seed_: int) -> Array:
 	return r.zones
 
 func _init() -> void:
+	Game.PANO_GAPS = false                       # (0.86: the deck's breaks for the Panos, checked in gorilla_086)
 	Tune.load_file()
 	Game.set_shapes(FileAccess.get_file_as_string("res://reglages/patterns.txt"))
 	Game.set_talks(FileAccess.get_file_as_string("res://reglages/dialogues.txt"))

@@ -2,7 +2,7 @@
 (0.49, more in 0.50: monticule-1 to 4) and the dungeon's (0.51: donjon-1 to 4, heaps of its fallen masonry).
 Trimmed to what they show, then brought to one brightness per scenery and a little greyer, so that what is
 in front stands out. Writes assets/img/hill-forest-3.png to hill-forest-6.png and hill-dungeon-1.png to
-hill-dungeon-4.png (art.gd HILL_SETS, render.gd draw_hills).
+hill-dungeon-4.png (art.gd PANOS, the small ones; render.gd draw_hills).
 
     python tools/prep_mounds.py
 """

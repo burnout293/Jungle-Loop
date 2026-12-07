@@ -54,17 +54,33 @@ static var hills := {}
 # What stands behind the path, per scenery (0.43, PixelLab, tools/prep_hills.py): the forest's mossy rocks
 # and arched roots, the ruins' broken walls of square stones, the dungeon's walls with a wooden door or iron
 # bars, the city's buildings and containers. A little darker than what can be touched.
-const HILL_SETS := [["hill-forest-1", "hill-forest-2", "hill-forest-3", "hill-forest-4", "hill-forest-5", "hill-forest-6"], [], ["hill-city-1", "hill-city-2"], ["hill-dungeon-1", "hill-dungeon-2", "hill-dungeon-3", "hill-dungeon-4"]]   # (the dungeon: none from 0.44, heaps of its masonry since 0.51)
-static var hill_sets: Array = []
-## (0.86) The « Panos »: the great pieces of scenery behind the floor (tools/prep_panos.py). "porteur": it stands
-## behind the platforms of a stretch of hills (in place of its mound); the others stand alone, now and then. "sink":
-## how far its foot goes into the floor (the heights': their sea of clouds into the cloud floor). "veil": pushed back
-## like the forest's waterfall, not to draw the eye from the path. Their water flows (tools/find_falls.py).
+# (0.86: they are the small Panos, listed in PANOS; hill_sets: each scenery's, veiled, as draw_hills takes them)
+static var hill_sets: Array = []      # per scenery: {"all": [pictures], "porteur": [those behind platforms]}
+## (0.86) The « Panos »: the pieces of scenery behind the floor. The great ones (tools/prep_panos.py) stand alone,
+## now and then, each a whole thing with nothing to continue it; "sink": how far its foot goes into the floor (the
+## heights': their sea of clouds into the cloud floor); "veil": pushed back like the forest's waterfall, not to
+## draw the eye from the path; their water flows (tools/find_falls.py). The small ones ("small") are the mounds
+## of a stretch of hills, side by side; "porteur": behind its platforms (his word of 07/12: « des collines qui
+## déclenchent des pft, on les compte comme des pano mais plus petits »).
 const PANOS := [
 	{"name": "pano-heights-piton", "biome": 1, "porteur": false, "sink": 70, "veil": [186, 204, 202, 0.3]},
 	{"name": "pano-heights-ile", "biome": 1, "porteur": false, "sink": 58, "veil": [186, 204, 202, 0.3]},
-	{"name": "pano-dungeon-gargouille", "biome": 3, "porteur": false, "sink": 8, "veil": [14, 10, 30, 0.5]},
+	{"name": "pano-dungeon-gargouille", "biome": 3, "porteur": false, "sink": 3, "veil": [14, 10, 30, 0.5]},
 	{"name": "pano-dungeon-chevalier", "biome": 3, "porteur": false, "sink": 10, "veil": [14, 10, 30, 0.5]},
+	# the small ones (0.43, PixelLab, tools/prep_hills.py and prep_mounds.py): the forest's mossy rocks and arched
+	# roots, then its mounds the platforms come from; the city's buildings; the dungeon's heaps of masonry
+	{"name": "hill-forest-1", "biome": 0, "porteur": false, "small": true},
+	{"name": "hill-forest-2", "biome": 0, "porteur": false, "small": true},
+	{"name": "hill-forest-3", "biome": 0, "porteur": true, "small": true},
+	{"name": "hill-forest-4", "biome": 0, "porteur": true, "small": true},
+	{"name": "hill-forest-5", "biome": 0, "porteur": true, "small": true},
+	{"name": "hill-forest-6", "biome": 0, "porteur": true, "small": true},
+	{"name": "hill-city-1", "biome": 2, "porteur": false, "small": true},
+	{"name": "hill-city-2", "biome": 2, "porteur": false, "small": true},
+	{"name": "hill-dungeon-1", "biome": 3, "porteur": false, "small": true},
+	{"name": "hill-dungeon-2", "biome": 3, "porteur": false, "small": true},
+	{"name": "hill-dungeon-3", "biome": 3, "porteur": false, "small": true},
+	{"name": "hill-dungeon-4", "biome": 3, "porteur": false, "small": true},
 ]
 static var panos: Dictionary = {}   # name -> {"tex": veiled picture, "falls": its water (Art.falls)}
 static var hill_order: Array = []
@@ -134,22 +150,28 @@ static func load_all() -> void:
 		names.append_array(b["grounds"])
 		for i in b["props"]:
 			names.append(b["prop"] + str(i))
-	for set_ in HILL_SETS:
-		names.append_array(set_)
+	for p in PANOS:
+		if p.get("small", false):
+			names.append(p["name"])
 	for n in names:
 		load_one(n)
 	hill_sets = []
-	for set_ in HILL_SETS:
-		var pics: Array = []
-		for n in set_:
-			if img.has(n):
-				pics.append(make(tinted(img[n], rgba(14, 8, 26, 0.38))))
-		hill_sets.append(pics)
+	for b in 4:
+		var set_ := {"all": [], "porteur": []}
+		for p in PANOS:
+			if p.get("small", false) and p["biome"] == b and img.has(p["name"]):
+				var pic = make(tinted(img[p["name"]], rgba(14, 8, 26, 0.38)))
+				set_["all"].append(pic)
+				if p["porteur"]:
+					set_["porteur"].append(pic)
+		hill_sets.append(set_)
 	for n in ["forest-falls", "forest-falls-wing", "forest-falls-birds"]:   # (0.76) the forest's great waterfall, veiled in a run
 		if img.has(n):
 			tex[n + "-dim"] = make(tinted(img[n], rgba(16, 14, 34, 0.56)))   # (big: darker than a hill, not to draw the eye)
 	panos = {}
 	for p in PANOS:
+		if p.get("small", false):
+			continue
 		load_one(p["name"])
 		if img.has(p["name"]):
 			var v: Array = p["veil"]

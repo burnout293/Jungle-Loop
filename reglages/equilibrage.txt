@@ -109,7 +109,7 @@ campement encore              | 1.6      # s, si tu y restes
 
 [nuees]
 premiere                      | 300 / 380        # m, de … à …
-suivantes                     | 170 / 300        # m après la précédente
+suivantes                     | 320 / 460        # m après la précédente (0.86 : avant 170 / 300 ; pendant une nuée et juste avant, la route ne reçoit que des pièces)
 epaisseur                     | 65       # % de la hauteur d'un couloir pour les bestioles et leur bande rouge (couloirs inchangés)
 
 [plateformes]
@@ -131,6 +131,13 @@ ecarts en moins               | 25       # % au plus dur
 enchainements en plus         | 100      # % de files, nids et vagues en plus au plus dur
 temps pour retomber en moins  | 12       # % : le temps laissé pour retomber entre deux motifs, au plus dur (vérifié par les bancs)
 volants dans les grands ecarts en plus | 0  # % de chances en plus qu'un grand écart reçoive un volant, au plus dur (à 35 : un passage impossible à deux)
+# 0.86 : une route plus pleine dès le départ, et de plus en plus (« vraiment trop vide »)
+ecart entre les motifs        | 7.5      # m entre deux motifs au départ (avant : 10,5) ; plus court au plus dur (« ecarts en moins »)
+temps pour retomber           | 0.6      # s laissées après un motif pour retomber d'un saut (avant : 0,72 ; un saut tapé dure 0,63 s)
+motifs calmes en moins        | 60 / 85  # % des motifs sans danger (pièces seules, butte, plateforme, marches) retirés : au départ / au plus dur
+dangers dans les grands ecarts | 50 / 90 # % des grands écarts qui reçoivent un danger à hauteur de tête : au départ / au plus dur
+herissons sous les plateformes | 45 / 80  # % de chance d'un hérisson sous chaque plateforme des motifs calmes (début / plus dur) ; jamais deux plus près qu'un atterrissage
+herissons en plus             | 3        # motifs de hérissons (deux, une rangée de trois, sous des pièces) ajoutés autant de fois au tirage
 
 [pitons]
 # 0.54 : les pitons brumeux (à la place des ruines) et la falaise qui y mène depuis la forêt

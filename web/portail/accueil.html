@@ -92,8 +92,8 @@ h1 span { display: block; background: linear-gradient(100deg, #fff3cf 30%, #ffc7
 .relic figcaption { position: absolute; left: 0; right: 0; bottom: -8px; text-align: center; font: 12px "Silkscreen", monospace; color: var(--mist); opacity: .75; }
 
 /* the toucan crosses the sky now and then: one element travels, the one inside flaps */
-.toucan { position: absolute; top: 4vh; left: 0; width: 96px; height: 92px; animation: cross 22s linear infinite 3s both; pointer-events: none; }
-.toucan i { --frames: 8; --fw: 96px; inset: 0; background: url("portail/img/sky-toucan.png") 0 0 / 768px 92px; animation: play .7s steps(8) infinite, bob 2.2s ease-in-out infinite; }
+.toucan { position: absolute; top: 4vh; left: 0; width: 96px; height: 78px; animation: cross 22s linear infinite 3s both; pointer-events: none; }
+.toucan i { --frames: 8; --fw: 96px; inset: 0; background: url("portail/img/sky-toucan.png") 0 0 / 768px 78px; animation: play .7s steps(8) infinite, bob 2.2s ease-in-out infinite; }
 @keyframes cross { 0% { transform: translateX(110vw); } 45%, 100% { transform: translateX(-30vw); } }
 @keyframes bob { 50% { translate: 0 22px; } }
 
@@ -369,7 +369,7 @@ try {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(28, 1, 1, 2000); cam.position.set(0, 0, 265);
-  scene.add(new THREE.HemisphereLight(0xffe2b8, 0x0c2622, 1.1));
+  scene.add(new THREE.HemisphereLight(0xffe2b8, 0x8a5a34, 1.5));     // (a warm floor light: the blocks' sides and undersides never go black)
   const key = new THREE.DirectionalLight(0xfff0d8, 1.7); key.position.set(-80, 120, 160); scene.add(key);
   const torch = new THREE.PointLight(0xffa040, 2.4, 0, 0); torch.position.set(60, 20, 120); scene.add(torch);
   const rim = new THREE.DirectionalLight(0x5cf2e0, 1.3); rim.position.set(70, 40, -150); scene.add(rim);
@@ -379,19 +379,23 @@ try {
   const stone = new THREE.MeshStandardMaterial({ roughness: .55, metalness: .25 });
   const gem = new THREE.MeshStandardMaterial({ color: 0x8ffff0, emissive: 0x2fd8c8, emissiveIntensity: 1.2, roughness: .2 });
   // each piece flies apart its own way when the relic opens: [x, y, z, rot x, rot y, rot z]
-  const SPREAD = { couronne: [0, 30, 14, -.4, 0, 0], machoire: [0, -28, 10, .35, 0, 0], "tete-gauche": [-30, 4, 0, 0, -.6, .12], "tete-droite": [30, 4, 0, 0, .6, -.12] };
-  const LAYER = { couronne: 1.4, machoire: .7, "tete-gauche": 0, "tete-droite": 0 };     // (where pieces overlap, the front one wins)
+  const SPREAD = { couronne: [0, 13, 8, -.25, 0, 0], machoire: [0, -12, 6, .2, 0, 0], "tete-gauche": [-13, 2, 0, 0, -.35, .07], "tete-droite": [13, 2, 0, 0, .35, -.07] };   // (opened just enough)
+  const LAYER = { couronne: 1.4, machoire: .7, "tete-gauche": 0, "tete-droite": .35 };     // (where pieces overlap, the front one wins)
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
   const parts = data.pieces.map(p => {
     const n = p.px.length / 5; let cx = 0, cy = 0, glows = 0;
     for (let k = 0; k < n; k++) { cx += p.px[k * 5]; cy += p.px[k * 5 + 1]; glows += p.px[k * 5 + 4]; }
     cx /= n; cy /= n;
+    const depth = new Map(); for (let k = 0; k < n; k++) depth.set(p.px[k * 5] + "," + p.px[k * 5 + 1], p.px[k * 5 + 3]);
+    const eased = k => { const x = p.px[k * 5], y = p.px[k * 5 + 1]; let s = 0, c = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const v = depth.get((x + dx) + "," + (y + dy)); if (v !== undefined) { s += v; c++; } }
+      return Math.round(s / c * 2) / 2; };    // (in half steps: broad terraces, not a noise of single blocks)
     const body = new THREE.InstancedMesh(box, stone, n - glows), shine = new THREE.InstancedMesh(box, gem, Math.max(glows, 1));
     shine.count = glows;
     let b = 0, s = 0;
     for (let k = 0; k < n; k++) {
-      const [x, y, c, d, g] = p.px.slice(k * 5, k * 5 + 5);
-      m4.makeScale(1, 1, d).setPosition(x - cx, cy - y, LAYER[p.name]);
+      const [x, y, c, , g] = p.px.slice(k * 5, k * 5 + 5), d = eased(k);
+      m4.makeScale(1.02, 1.02, d).setPosition(x - cx, cy - y, LAYER[p.name]);
       if (g) shine.setMatrixAt(s++, m4); else { body.setMatrixAt(b, m4); body.setColorAt(b++, col.setHex(c)); }
     }
     const grp = new THREE.Group(); grp.add(body, shine); relic.add(grp);
@@ -407,7 +411,7 @@ try {
   const ease = k => 1 - Math.pow(1 - k, 3);
 
   function frame(t) {
-    const w = holder.clientWidth, ratio = Math.min(devicePixelRatio, 2) * .5;   // half resolution: the blocks stay chunky, like pixels
+    const w = holder.clientWidth, ratio = Math.min(devicePixelRatio, 2);   // (0.86: full resolution; at half, each block was under two pixels and flickered dark)
     if (canvas.width !== Math.round(w * ratio)) { renderer.setPixelRatio(ratio); renderer.setSize(w, w, false); }
     const intro = REDUCE ? 1 : ease(Math.max(0, Math.min(1, (t - t0 - 300) / 1700)));   // on load, the pieces come together from afar
     open += (want - open) * .08;
