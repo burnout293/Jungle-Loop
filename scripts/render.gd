@@ -3531,6 +3531,8 @@ func _draw_plats(c: CanvasItem) -> void:
 			var b_ = x + w - (cap if open_r else 0.0)
 			while p_ < b_ - 0.01:
 				var ph = fposmod(p_ - r0, mid)
+				if mid - ph < 0.01:                  # (09/12) a hair under a whole repeat (the float's error, far
+					ph = 0.0                         # from the row's start): a new one, or p_ never moves again
 				var part_w = minf(mid - ph, b_ - p_)
 				region(c, im, cap + ph, 0, part_w, ih, p_, top, part_w, ih)
 				p_ += part_w
