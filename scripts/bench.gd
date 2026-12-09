@@ -378,7 +378,7 @@ func _pilot(r: Game.Run, delta: float) -> bool:
 	elif r.p.ground and here != null:
 		var mine = null                              # what is ahead on his own side
 		for o in r.obs:
-			if o.gone or o.kind != "spikes" or o.up != r.flip or o.x + o.w < px - 30:
+			if o.gone or not (o.kind in ["spikes", "herse"]) or o.up != r.flip or o.x + o.w < px - 30:
 				continue
 			if mine == null or o.x < mine.x:
 				mine = o

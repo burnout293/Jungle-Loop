@@ -194,14 +194,73 @@ def wall_picture():
     return im, glows, stones
 
 
+# ---------------- the portcullis (08/12) ----------------
+# « faut rajouter des murs/obstacles qui obligent en plus des pics à switch rapidement de sens »: in the Voûte, iron
+# grates from the vault down or out of the floor, all but a slit for the ball on the other side. Iron, not stone (no
+# crack, no amber: nothing breaks it), the grate's holes letting the dungeon show through, sharpened teeth at its
+# free end. Two pictures side by side: hanging (teeth down), then rising out of the floor (teeth up); both lit from
+# the top left, like everything in the game.
+HW, HH = 27, 118   # 100 art pixels in sight at most (the corridor less the slit), the rest behind the slab or the floor
+BARS = [1, 8, 15, 22]   # each bar 4 pixels wide: its outline, its lit side, its body, its outline
+SPEAR = [0.5, 0.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 1.5]   # a spearhead's half width, from its tip: a diamond (of four
+TEETH = len(SPEAR)                                      # tried, the one that reads best at the game's scale)
+CROSS = 15         # a crossbar every so many pixels, from the teeth
+
+
+def herse_picture(teeth_down):
+    im = Image.new('RGBA', (HW, HH), (0, 0, 0, 0))
+    yy = (lambda d: HH - 1 - d) if teeth_down else (lambda d: d)     # d: pixels from the teeth's tips
+    for bx in BARS:                                  # the bars, from the collars to the far end
+        for d in range(TEETH, HH):
+            y = yy(d)
+            put(im, bx, y, INK)
+            put(im, bx + 1, y, STEEL[2])
+            put(im, bx + 2, y, STEEL[1])
+            put(im, bx + 3, y, INK)
+        mid = bx + 2.0
+        for d, half in enumerate(SPEAR):             # its spearhead: wider than the bar, sharp, its gleam on the left
+            for x in range(bx - 1, bx + 5):
+                dd = x + 0.5 - mid
+                if abs(dd) > half:
+                    continue
+                if abs(dd) > half - 1.0:
+                    put(im, x, yy(d), INK)
+                elif dd < 0:
+                    put(im, x, yy(d), STEEL[3] if abs(dd + half - 1.5) < 0.6 else STEEL[2])
+                else:
+                    put(im, x, yy(d), STEEL[1])
+    d = TEETH + 4
+    while d + 4 < HH:                                # the crossbars, rusty, riveted where they meet a bar
+        top = min(yy(d), yy(d + 3))
+        rect(im, 0, top, HW, 4, INK)
+        rect(im, 0, top + 1, HW, 1, RUST[3])
+        rect(im, 0, top + 2, HW, 1, RUST[1])
+        for bx in BARS:
+            put(im, bx + 1, top + 1, STEEL[3])
+            put(im, bx + 2, top + 2, RUST[0])
+        for x in range(HW):                          # rust running from it (down: gravity, whichever way it hangs)
+            if R.random() < 0.18 and x not in [b for b in BARS] and x not in [b + 3 for b in BARS]:
+                for k in range(R.randrange(1, 4)):
+                    q = (x, top + 4 + k)
+                    if 0 <= q[1] < HH and im.getpixel(q)[3] > 0 and im.getpixel(q)[:3] != INK[:3]:
+                        put(im, q[0], q[1], RUST[2] if k == 0 else RUST[1])
+        d += CROSS
+    return im
+
+
 if __name__ == '__main__':
     sp = spikes_picture()
     sp.save(OUT / 'dungeon-spikes.png')
     wall, glows, stones = wall_picture()
     wall.save(OUT / 'dungeon-breach.png')
+    hz = Image.new('RGBA', (HW * 2, HH), (0, 0, 0, 0))
+    hz.paste(herse_picture(True), (0, 0))
+    hz.paste(herse_picture(False), (HW, 0))
+    hz.save(OUT / 'dungeon-herse.png')
     meta_p = OUT / 'meta.json'
     meta = json.loads(meta_p.read_text(encoding='utf-8'))
     meta["gates"] = {"spikes": {"cap": CAP, "mid": MID, "h": SP_H, "bar": BAR},
-                     "breach": {"w": BW, "h": BH, "glow": glows, "stones": stones}}
-    meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding='utf-8')
-    print('dungeon-spikes', sp.size, 'dungeon-breach', wall.size, 'glows', glows, 'stones', len(stones))
+                     "breach": {"w": BW, "h": BH, "glow": glows, "stones": stones},
+                     "herse": {"w": HW, "h": HH, "teeth": TEETH}}
+    meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + chr(10), encoding='utf-8')
+    print('dungeon-spikes', sp.size, 'dungeon-breach', wall.size, 'dungeon-herse', hz.size, 'glows', glows, 'stones', len(stones))

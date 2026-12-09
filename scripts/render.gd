@@ -3012,130 +3012,70 @@ func draw_hang(c: CanvasItem, frame: int, x: float):
 	var st: Array = M["seats"][frame % int(M["frames"])]
 	return {"x": left + float(st[0]), "y": float(st[1]) + 2}
 
-## (0.87) The gorilla under the vines, hand over hand (07/12: « il attrape le truc en haut avec une main puis une
-## autre pour avancer », as it walks: right, left). Its holds are spots on what it hangs from (the liana, the
-## dungeon's chain, the city's cable), fixed there as the world goes by; each is taken by one hand, the next by the
-## other (its near arm; its far one, darker, behind it). Slow, it swings under each hold in turn, a pendulum, the
-## next hand catching as it passes the middle; fast, it lets go behind and flies to the next hold ahead (a gibbon's
-## ricochet), so that it keeps the same rhythm at any speed. Its pieces are turned beforehand
-## (tools/prep_brachiate.py): each arm finds its elbow (two bones), the body leans with its swing, the rider sits
-## on its leaf cape. Only the picture: the game still holds it at HANG_Y.
-const BR_T := [0.38, 0.26]          # s from one hold to the next: at its slowest, at its fastest (its cadence
-const BR_V := [133.0, 350.0]        # quickens as it speeds up, and its reach grows: art px/s, MOUNTS' base to its cap)
-const BR_SPAN := [44.0, 140.0]      # art px: the nearest and the farthest two holds may be
-const BR_LR := 0.94                 # shoulder to hold while it hangs, of its arm's length (nearly straight)
-const BR_A := 0.62                  # flying: how far ahead it catches, how far behind it lets go (of BR_LR)
-const BR_DIP := 10.0                # how far under the support the free hand passes
-const BR_HOP := 7.0                 # flying: how much it rises
-const BR_TILT := 0.35               # its lean: this much of its swing's angle
-const BR_FAR := Color(0.6, 0.6, 0.72)
+## (0.88) The gorilla under the vines, hand over hand, as PixelLab drew it (08/12: « il utilise 2 mains pour se
+## balancer », « faut refaire l'animation avec pixellab »): 14 pictures (tools/prep_brachiate.py), both hands up
+## at what it hangs from (the liana, the dungeon's chain, the city's cable) in turn, its body swinging under them.
+## Its holds stay put in the world: the picture is the one whose holding fist is nearest its hold for how far it
+## has gone (a cycle of two holds), and the top of its arms bends by what is left (the rows above "bend"), so that
+## the fist stays on its hold to the pixel while the body, and the rider on its leaf cape, go on smoothly. Only
+## the picture: the game still holds it at HANG_Y.
 const BR_AT := 21.0                 # its shoulder, right of the hero's column (where the hanging picture had it)
-var _br_g: Array = []               # its holds (world x, art px): two behind, the one it is on, those ahead
-var _br_k := 0                      # how many it has left behind (which hand takes which: its parity)
-var _br_seen := -9.0
-var _br_front: Array = []           # its near arm (shoulder, fist), drawn over the rider: it is on our side of him
+var _br_front: Array = []           # this frame's [picture, left, top, bend]: its near arm, drawn over the rider
 
-func _br_c(j: int, A: float) -> float:           # where it catches hold j
-	return _br_g[j] - minf(A, (_br_g[j] - _br_g[j - 1]) / 2.0)
-
-func _br_r(j: int, A: float) -> float:           # where it lets go of hold j
-	return _br_g[j] + minf(A, (_br_g[j + 1] - _br_g[j]) / 2.0)
-
-## The hand of hold k: on it (from its catch), or on its way to it from k - 2 (world x, how far under the support).
-func _br_hand(X: float, k: int, A: float) -> Vector2:
-	if X >= _br_c(k, A):
-		return Vector2(_br_g[k], 0)
-	var x0 = _br_r(k - 2, A)
-	if X <= x0:
-		return Vector2(_br_g[k - 2], 0)
-	var s = (X - x0) / maxf(1.0, _br_c(k, A) - x0)
-	return Vector2(lerpf(_br_g[k - 2], _br_g[k], smoothstep(0.0, 1.0, s)), BR_DIP * sin(PI * s))
-
-## One of its turned pieces, at angle `a` (radians from straight up, clockwise), its pivot on `at`; the angle drawn.
-func _br_piece(c: CanvasItem, im: Texture2D, S: Dictionary, a: float, at: Vector2, mod: Color) -> float:
-	var i = clampi(roundi((rad_to_deg(a) - float(S["a0"])) / float(S["step"])), 0, int(S["n"]) - 1)
-	if c != null:
-		var w = float(S["w"])
-		var h = float(S["h"])
-		region(c, im, (i % int(S["cols"])) * w, float(S["y"]) + (i / int(S["cols"])) * h, w, h, snap(at.x - float(S["px"])), snap(at.y - float(S["py"])), w, h, mod)
-	return deg_to_rad(float(S["a0"]) + i * float(S["step"]))
-
-## An arm from its shoulder S to its fist on T: the elbow where two bones of its lengths meet (bent forward).
-func _br_arm(c: CanvasItem, im: Texture2D, M: Dictionary, S: Vector2, T: Vector2, mod: Color) -> void:
-	var L1 = float(M["L1"])
-	var L2 = float(M["L2"])
-	var d = T - S
-	var D = clampf(d.length(), absf(L1 - L2) + 0.5, L1 + L2 - 0.05)
-	var a1 = acos(clampf((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1))
-	var al1 = _br_piece(null, im, M["upper"], atan2(d.x, -d.y) + a1, S, mod)
-	var el = S + L1 * Vector2(sin(al1), -cos(al1))
-	_br_piece(c, im, M["upper"], al1, S, mod)
-	_br_piece(c, im, M["fore"], atan2(T.x - el.x, -(T.y - el.y)), el, mod)
+## Its picture `i` from the sheet's rows at `row0` (0: the whole gorilla; M["front"]: its near arm alone), its
+## top-left on (left, top); its fists' rows shifted by `e`, the rows under them less and less down to "bend".
+func _br_draw(c: CanvasItem, im: Texture2D, M: Dictionary, i: int, row0: float, left: float, top: float, e: float, mod: Color) -> void:
+	var w = float(M["w"])
+	var h = float(M["h"])
+	var sx0 = (i % int(M["cols"])) * w
+	var sy0 = row0 + (i / int(M["cols"])) * h
+	var bend = int(M["bend"])
+	var full = float(M["grip"]) + 8.0              # the fists' bottom row
+	var y = 0
+	while y < bend:                                  # a band per whole pixel of shift
+		var o = roundf(e * clampf((bend - y) / maxf(1.0, bend - full), 0.0, 1.0))
+		var y2 = y + 1
+		while y2 < bend and roundf(e * clampf((bend - y2) / maxf(1.0, bend - full), 0.0, 1.0)) == o:
+			y2 += 1
+		region(c, im, sx0, sy0 + y, w, y2 - y, left + o, top + y, w, y2 - y, mod)
+		y = y2
+	region(c, im, sx0, sy0 + bend, w, h - bend, left, top + bend, w, h - bend, mod)
 
 func draw_brachiate(c: CanvasItem, x: float):
 	var im: Texture2D = Art.tex.get("mount-gorilla-brachiate")
 	var M: Dictionary = Art.meta["mounts"].get("gorilla-brachiate", {})
-	if im == null or M.is_empty():
+	if im == null or not M.has("u"):
 		return draw_hang(c, floori(run.p.phase / TAU * 4) % 4, x)
-	var LR = BR_LR * (float(M["L1"]) + float(M["L2"]))
-	var A = BR_A * LR
-	var v = maxf(0, run.speed) / PIXEL
-	var span = clampf(v * lerpf(BR_T[0], BR_T[1], clampf((v - BR_V[0]) / (BR_V[1] - BR_V[0]), 0, 1)), BR_SPAN[0], BR_SPAN[1])
-	var seat: Array = M["seat"]
 	var cam = run.cam / PIXEL
-	var X = cam + x + BR_AT                          # its shoulder, in the world
-	if t - _br_seen > 0.25 or _br_g.size() < 4 or X < _br_g[1]:
-		_br_g = [X - 2 * span, X - span, X + 0.25 * A, X + 0.25 * A + span]   # it has just caught them, one hand
-		_br_k = 0                                                              # just ahead of it
-	_br_seen = t
-	while X > _br_r(_br_g.size() - 2, A):            # the next hold, as far ahead as its speed now takes it
-		_br_g.append(_br_g[-1] + span)
-	while _br_g.size() > 4 and X > _br_r(2, A):      # those left behind
-		_br_g.pop_front()
-		_br_k += 1
-	var j = 2
-	while j < _br_g.size() - 2 and X > _br_r(j, A):
-		j += 1
+	var X = cam + x + BR_AT                          # its shoulder, in the world (art px)
+	var cyc = float(M["cycle"])
+	var P = fposmod(X, cyc)
+	var us: Array = M["u"]
+	var i = 0
+	var d = INF
+	for k in us.size():                              # how far its body is past the spot where picture k's fist
+		var dk = fposmod(P - float(us[k]) + cyc / 2.0, cyc) - cyc / 2.0   # lies on its hold: the nearest
+		if absf(dk) < absf(d):
+			d = dk
+			i = k
 	var G = roundf((run.vine - 1) * 50) + 14         # the support's middle row (draw_vines)
-	var sy: float
-	var phi: float
-	var cj = _br_c(j, A)
-	if X >= cj:                                      # on hold j: a pendulum under it
-		var d = _br_g[j] - X
-		sy = sqrt(maxf(1, LR * LR - d * d))
-		phi = BR_TILT * atan2(d, sy)
-	else:                                            # flying from j - 1 to j
-		var x0 = _br_r(j - 1, A)
-		var s = clampf((X - x0) / maxf(1, cj - x0), 0, 1)
-		var d0 = _br_g[j - 1] - x0
-		var d1 = _br_g[j] - cj
-		var y0 = sqrt(maxf(1, LR * LR - d0 * d0))
-		var y1 = sqrt(maxf(1, LR * LR - d1 * d1))
-		sy = lerpf(y0, y1, s) - minf(BR_HOP, (cj - x0) * 0.08) * 4 * s * (1 - s)
-		phi = lerpf(BR_TILT * atan2(d0, y0), BR_TILT * atan2(d1, y1), smoothstep(0.0, 1.0, s))
-	var B: Dictionary = M["body"]
-	var S = Vector2(snap(X - cam), snap(G + sy))
-	phi = _br_piece(null, im, B, phi, S, Color.WHITE)
-	var rot = Transform2D(phi, Vector2.ZERO)
-	var far: Array = M["far"]
-	var Sf = S + rot * Vector2(float(far[0]), float(far[1]))
-	var hj = _br_hand(X, j, A)
-	var ho = _br_hand(X, j + 1, A)
-	var near = hj if (j + _br_k) % 2 == 0 else ho    # its right hand on the even holds, its left on the odd ones
-	var away = ho if (j + _br_k) % 2 == 0 else hj
-	_br_front = [S, Vector2(near.x - cam, G + near.y)]
+	var at = X - cam - float(M["sx"])
+	var left = snap(at)
+	var top = G - float(M["grip"])
+	var e = at - left - d                            # its fist back onto its hold (and the body's snap undone)
+	_br_front = [i, left, top, e]
 	if c != null:
-		_br_arm(c, im, M, Sf, Vector2(away.x - cam, G + away.y), BR_FAR)
-		_br_piece(c, im, B, phi, S, Color.WHITE)
-	var at = S + rot * Vector2(float(seat[0]), float(seat[1]))
-	return {"x": snap(at.x), "y": snap(at.y)}
+		_br_draw(c, im, M, i, 0.0, left, top, e, Color.WHITE)
+	var st: Array = M["seat"][i]
+	return {"x": snap(left + float(st[0])), "y": snap(top + float(st[1]))}
 
 ## Its near arm, over the rider (after him).
 func draw_brachiate_front(c: CanvasItem) -> void:
 	var im: Texture2D = Art.tex.get("mount-gorilla-brachiate")
-	if im == null or _br_front.size() < 2 or not run.p.hang or run.mount == null:
+	var M: Dictionary = Art.meta["mounts"].get("gorilla-brachiate", {})
+	if im == null or not M.has("front") or _br_front.size() < 4 or not run.p.hang or run.mount == null:
 		return
-	_br_arm(c, im, Art.meta["mounts"]["gorilla-brachiate"], _br_front[0], _br_front[1], Color.WHITE)
+	_br_draw(c, im, M, _br_front[0], float(M["front"]), _br_front[1], _br_front[2], _br_front[3], Color.WHITE)
 
 ## The pose of the ridden mount this frame, and so where the hero sits (`c` null: only worked out).
 func _mount(c: CanvasItem):
@@ -3576,15 +3516,28 @@ func _draw_plats(c: CanvasItem) -> void:
 			var mid = im.get_width() - 2 * cap
 			var top: float = y - S["slab_top"]
 			var ih = float(im.get_height())
-			region(c, im, 0, 0, cap, ih, x, top, cap, ih)
-			var kk = cap
-			while kk < w - cap:
-				var part_w = minf(mid, w - cap - kk)
-				region(c, im, cap, 0, part_w, ih, x + kk, top, part_w, ih)
-				kk += mid
-			region(c, im, im.get_width() - cap, 0, cap, ih, x + w - cap, top, cap, ih)
+			var open_l = true                        # (08/12) slabs end to end: one drawing, its ends only at the
+			var open_r = true                        # row's own (never a notch where two meet)
+			for o in run.plats:
+				if o != pl and o.kind == "slab" and absf(o.y - pl.y) < 2.0:
+					if absf(o.x + o.w - pl.x) < 2.0:
+						open_l = false
+					if absf(pl.x + pl.w - o.x) < 2.0:
+						open_r = false
+			if open_l:
+				region(c, im, 0, 0, cap, ih, x, top, cap, ih)
+			var r0 = sx(pl.x if is_nan(pl.row) else pl.row) + cap   # where the row's middle begins: its repeat goes on across
+			var p_ = x + (cap if open_l else 0.0)
+			var b_ = x + w - (cap if open_r else 0.0)
+			while p_ < b_ - 0.01:
+				var ph = fposmod(p_ - r0, mid)
+				var part_w = minf(mid - ph, b_ - p_)
+				region(c, im, cap + ph, 0, part_w, ih, p_, top, part_w, ih)
+				p_ += part_w
+			if open_r:
+				region(c, im, im.get_width() - cap, 0, cap, ih, x + w - cap, top, cap, ih)
 			if pl.vault == 2:                        # (0.87) the Voûte's rail under it
-				_vault_rail(c, x, y, w)
+				_vault_rail(c, x, y, w, r0 - cap)
 		elif kind == "isle":
 			var pic: String = ("isle-forest-2" if pl.size == 2 else "isle-forest-1") if Game.biome_at(run, pl.x) == 0 else ""
 			if pic != "" and Art.tex.has(pic):     # 0.49: the forest's own, cut from its mound (PixelLab)
@@ -3637,8 +3590,10 @@ func _draw_plats(c: CanvasItem) -> void:
 # ---------- (0.87) level 3's corridor with the Sphère ----------
 
 ## The Brèches' cracked walls, before the vault is drawn: their top goes up behind its slabs (never cut in sight);
-## the amber light of their cracks beats.
+## the amber light of their cracks beats. (08/12) The Voûte's portcullises too: from behind the slab down to their
+## spearheads, or out of the floor (their foot a little into it) up to them.
 func _draw_walls(c: CanvasItem) -> void:
+	_draw_herses(c)
 	var im: Texture2D = Art.tex.get("dungeon-breach")
 	if im == null or not Art.meta.has("gates"):
 		return
@@ -3661,6 +3616,27 @@ func _draw_walls(c: CanvasItem) -> void:
 				continue
 			var beat = 0.5 + 0.5 * sin(t * 5.0 + o.x * 0.01 + float(gp[1]) * 0.1)
 			glow(c, x + float(gp[0]), gy, 10 + 4 * beat, Color(1, 0.55, 0.12, 0.25 + 0.3 * beat))
+
+func _draw_herses(c: CanvasItem) -> void:
+	var im: Texture2D = Art.tex.get("dungeon-herse")
+	if im == null or not Art.meta.has("gates") or not Art.meta["gates"].has("herse"):
+		return
+	var iw = float(Art.meta["gates"]["herse"]["w"])
+	var ih = float(im.get_height())
+	for o in run.obs:
+		if o.kind != "herse" or o.gone:
+			continue
+		var x = snap(sx(o.x))
+		if x > view_w + 10 or x < -CULL:
+			continue
+		if o.up:                                     # hanging: its spearheads at its bottom, its top behind the slab
+			var tips = roundf(n(o.y + o.h))
+			var hgt = minf(ih, tips - (roundf(n(o.y)) - 10))
+			region(c, im, 0, ih - hgt, iw, hgt, x, tips - hgt, iw, hgt)
+		else:                                        # out of the floor: its spearheads at its top
+			var tips = roundf(n(o.y))
+			var hgt = minf(ih, roundf(n(o.y + o.h)) + 3 - tips)
+			region(c, im, iw, 0, iw, hgt, x, tips, iw, hgt)
 
 ## A bed (a strip) of spikes: its two ends whole, its middle repeated whole (add_spikes makes it fit); under the
 ## vault, points down.
@@ -3687,7 +3663,7 @@ func _draw_spikes(c: CanvasItem, o) -> void:
 		c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## The Voûte's iron rail along the underside of the vault (where the ball sticks), its magnets glowing faintly.
-func _vault_rail(c: CanvasItem, x: float, y: float, w: float) -> void:
+func _vault_rail(c: CanvasItem, x: float, y: float, w: float, a: float) -> void:   # (a: where its row begins)
 	var under = y + roundf(Game.SLAB_T / PIXEL) - 2
 	var x0 = maxf(x, -4.0)
 	var x1 = minf(x + w, view_w + 4)
@@ -3697,12 +3673,12 @@ func _vault_rail(c: CanvasItem, x: float, y: float, w: float) -> void:
 	rect(c, x0, under, x1 - x0, 3, Color("#5c5a6c"))
 	rect(c, x0, under, x1 - x0, 1, Color("#9a98aa"))
 	var step = 18.0
-	var first = ceilf((x0 - x) / step) * step + x
+	var first = ceilf((x0 - a) / step) * step + a  # (08/12: from the row's start, even across its slabs)
 	var k = first
 	while k < x1:
 		var wx = snap(k)
 		rect(c, wx, under + 1, 2, 1, Color("#1a1024"))       # a rivet
-		var beat = 0.5 + 0.5 * sin(t * 4.0 + (k - x) * 0.05)
+		var beat = 0.5 + 0.5 * sin(t * 4.0 + (k - a) * 0.05)
 		rect(c, wx - 3, under + 3, 8, 1, Color(0.5, 0.85, 1, 0.25 + 0.35 * beat))   # the magnet's glow under it
 		k += step
 
@@ -3935,7 +3911,7 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		if o.kind == "spikes":                       # (0.87) level 3's spikes
 			_draw_spikes(c, o)
 			continue
-		if o.kind == "wall":                         # (0.87) drawn before the vault (_draw_walls)
+		if o.kind == "wall" or o.kind == "herse":    # (0.87) drawn before the vault (_draw_walls)
 			continue
 		if o.kind == "pinnacle":                     # (0.53) a rock pinnacle out of the heights' mist
 			var pin: Texture2D = Art.tex.get("pinnacle")

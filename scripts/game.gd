@@ -172,7 +172,10 @@ static var SPLIT_CALM := 2.4          # ... × that again (the calm part)
 #    BREACH_HOP). Rolled up, unrolled, in rhythm; the order of the two and their gaps make the difficulty.
 #  2 « Voûte »: an iron rail under the vault; rolled up, a jump sends the ball up against it (P.I.F.'s magnets),
 #    another brings it down. Strips of spikes along the floor and under the vault, too long to jump, never on both
-#    sides at once; spiders in the middle, to pass before or after (the ball crosses in VAULT_CROSS).
+#    sides at once; spiders in the middle, to pass before or after (the ball crosses in VAULT_CROSS). (08/12: « faut
+#    rajouter des murs/obstacles qui obligent en plus des pics à switch rapidement de sens ») Portcullises too: iron
+#    grates from the vault down or out of the floor, all but a slit on the other side; the first alone, then two to
+#    four in a slalom, one side then the other, close together: up, down, up, quickly.
 static var DUNGEON_PLAY := 1
 const DUNGEON_PLAYS := ["deux", "breches", "voute"]
 static var BREACH_HOP := 0.4          # the ball's jump in the Brèches, × its usual (it never clears the spikes)
@@ -182,6 +185,8 @@ static var BREACH_SAME := [0.8, 0.42] # ... when it stays (a wall after a wall, 
 static var VAULT_PUSH := 300.0        # the ball sent to the vault or back: this fast at once, then its gravity
 static var VAULT_RUN := [1.3, 1.9]    # a strip of spikes: seconds of running (no jump clears it), first to hardest
 static var VAULT_GAP := [0.9, 0.55]    # between a strip on one side and the next on the other: seconds, first to hardest
+static var HERSE_GAP := [0.8, 0.55]   # (08/12) between two portcullises of a slalom: seconds at the ball's speed, first to hardest
+static var HERSE_ODDS := 0.55         # ... once the first is known, how often the next thing is a slalom (else a strip)
 static var DG_RESUME := 4000.0        # a break shorter than this (a Pano's place, a swarm) and the stretch goes on
 static var DG_RAMP := 16.0            # things laid in one stretch of corridor to go from the first numbers to the hardest
 const VAULT_CROSS := 0.36             # the ball from the floor to the vault (or back): about this many seconds
@@ -189,6 +194,8 @@ const VAULT_TAIL := 0.4               # the vault goes on this long (s) past a s
 const VAULT_SHORT := 1.25             # a strip shortened to fit is never shorter (s at the ball's speed): no jump clears it
 const SPIKE_H := 49.5                 # a bed (a strip) of spikes: 22 art pixels high, bar and points
 const WALL_W := 72.0                  # a cracked wall: 32 art pixels wide
+const HERSE_W := 56.25                # (08/12) a portcullis: 25 art pixels wide
+const HERSE_SLIT := 74.0              # ... the slit it leaves on the other side: the ball's height and a little
 static var SKY_RACE_AT := 150.0   # (0.65) Affrontement « Pièces »: the cliff to the heights this many metres in
 static var BALL_PLUS := 4.0      # (0.65) m/s more while rolled up (the Sphère's mode)
 static var GRAV_UP := 1.2        # (0.65) Gravité augmentée: gravity times this (jumps 1/1.2 as high, back down sooner)
@@ -958,6 +965,7 @@ class Plat:
 	var bob := 0.0
 	var size := 1
 	var vault := 0                 # (0.87) the vault of level 3's corridor: 1 the Brèches', 2 the Voûte's (its rail)
+	var row := NAN                 # (08/12) a deck's slab: where the drawing of its row begins (render.gd, no seam)
 
 class Part:
 	var x := 0.0
@@ -1151,6 +1159,7 @@ class Run:
 	var dg_n := 0                  # ... things laid since the stretch began (DG_RAMP)
 	var dg_form := 0               # ... the Brèches: the form the last thing wanted (0 on foot, 1 rolled up)
 	var dg_side := 0               # ... the Voûte: the side of the last strip (0 the floor, 1 the vault)
+	var dg_h := 0                  # ... the Voûte: slaloms of portcullises laid in this stretch (the first: one alone)
 	var dg_starts: Array = []      # ... where each stretch began (its sign)
 	var flip := false              # ... the Voûte: the ball going up to the vault, or stuck under it
 	var easy_until := 0.0
@@ -2414,14 +2423,21 @@ static func tube_at(z: Zone, u: float) -> Vector2:
 ## (0.67) The deck of the dungeon in two, from x0 to x1: slabs end to end (their pillars down to the floor).
 static func _deck(run: Run, x0: float, x1: float, y: float) -> void:
 	var at = x0
-	while at < x1 - 40:
+	var row = x0                                     # (08/12) one drawing for slabs end to end, this deck's and the
+	for o in run.plats:                              # one before it (render.gd)
+		if o.kind == "slab" and not is_nan(o.row) and absf(o.y - y) < 2.0 and absf(o.x + o.w - x0) < 2.0:
+			row = o.row
+	while at < x1 - 0.5:
 		var w = minf(1100.0, x1 - at)
+		if x1 - (at + w) < 40.0:                     # (08/12) a short end goes with the last slab: never a gap in
+			w = x1 - at                              # the vault, the ball up there would drop through it
 		var pl = Plat.new()
 		pl.x = at
 		pl.y = y
 		pl.w = w
 		pl.kind = "slab"
 		pl.t = SLAB_T
+		pl.row = row
 		run.plats.append(pl)
 		at += w
 
@@ -2484,6 +2500,7 @@ static func lay_corridor(run: Run, x: float, dp: int) -> bool:
 		run.dg_next = from                           # (room to see the vault come, and to roll up)
 		run.dg_form = 1
 		run.dg_side = 1
+		run.dg_h = 0
 		run.dg_starts.append(x)
 		if run.dg_starts.size() > 4:
 			run.dg_starts.pop_front()
@@ -2546,6 +2563,8 @@ static func _lay_breach(run: Run, x: float, L: float, fl: float, under: float, f
 ## on the floor), from one side to the other, sometimes twice on one side; the first of a stretch on the floor. Between
 ## two, a gap in seconds at the ball's speed (rolled up all along), shorter as the stretch goes on; in the longer
 ## gaps, once the stretch is under way, a spider halfway up at one end of it (cross before it, or after).
+## (08/12) Once two strips are known, portcullises: the first alone, then slaloms of two to four, one side then the
+## other, HERSE_GAP apart (the ball over there in time, with a moment to spare), a coin in each slit.
 static func _lay_vault(run: Run, x: float, L: float, fl: float, under: float, room: float, from: float) -> void:
 	var v = lay_speed(run, x) + BALL_PLUS * PPM
 	var end = run.dg_next                            # where the last strip ended (a new stretch: where the first goes)
@@ -2563,6 +2582,29 @@ static func _lay_vault(run: Run, x: float, L: float, fl: float, under: float, ro
 			if side == run.dg_side:
 				gap = maxf(gap, 0.5 * v)
 		var lo = maxf(end + gap_lo, from)
+		var n_h = 0                                  # (08/12) portcullises this time, how many
+		if run.dg_n >= 2 and (run.dg_h == 0 or W.randf() < HERSE_ODDS):
+			n_h = 1 if run.dg_h == 0 else 2 + mini(2, floori(k * 2.0 + W.randf() * 1.2))
+		if n_h > 0:
+			var hg = lerpf(HERSE_GAP[0], HERSE_GAP[1], k) * v
+			var at_h = maxf(minf(end + gap, last - HERSE_W), lo)
+			while n_h > 0 and at_h + n_h * HERSE_W + (n_h - 1) * hg * 1.15 > last:
+				n_h -= 1                             # (too many for the room: fewer)
+			if n_h == 0 or at_h > x + L - 40:
+				break
+			if run.fm != null or run.fm_due:
+				break
+			var s = side
+			for i in n_h:
+				add_herse(run, at_h, s == 1, under)
+				coin(run, at_h + HERSE_W / 2, (floor_at(run, at_h) - 30.0) if s == 1 else under + 30.0)   # in its slit
+				end = at_h + HERSE_W
+				run.dg_side = s
+				s = 1 - s
+				at_h = end + hg * wrnd(1.0, 1.15)
+			run.dg_h += 1
+			run.dg_n += 1
+			continue
 		var at = maxf(minf(end + gap, last - VAULT_SHORT * v), lo)   # (a gap drawn too long for the room: shorter)
 		var w = minf(maxf(v * lerpf(VAULT_RUN[0], VAULT_RUN[1], k) * wrnd(0.9, 1.1), VAULT_SHORT * v), last - at)
 		if at > x + L - 40 or w < VAULT_SHORT * v:
@@ -2589,6 +2631,17 @@ static func add_wall(run: Run, x: float, under: float) -> Obs:
 	var o = add_obs(run, x, under, WALL_W, f - under, "wall", false)
 	o.biome = 3
 	o.ghost = false                                  # (stone: never one of the tipsy creatures)
+	return o
+
+## (0.87, 08/12) A portcullis of the Voûte: an iron grate from the vault down (`up`) or out of the floor, all but a
+## slit on the other side (HERSE_SLIT): the ball must be over there as it passes. Nothing breaks it.
+static func add_herse(run: Run, x: float, up: bool, under: float) -> Obs:
+	var f = floor_at(run, x)
+	var h = f - under - HERSE_SLIT
+	var o = add_obs(run, x, under if up else f - h, HERSE_W, h, "herse", false)
+	o.biome = 3
+	o.up = up
+	o.ghost = false
 	return o
 
 ## (0.87) A bed (a strip) of spikes, w long: on the floor, or under the vault points down (`up`).
@@ -3936,8 +3989,8 @@ static func smash(run: Run, dc: Decor) -> void:
 static func quake(run: Run, x: float, fy: float) -> void:
 	var R: float = BOOTS_RANGE[mini(run.lvl("boots"), BOOTS_RANGE.size() - 1)]
 	for o in run.obs:
-		if o.gone or o.kind == "acid" or o.kind == "spikes" or absf(o.x + o.w / 2 - x) > R + o.w / 2:
-			continue                                 # (0.87: the spikes of level 3 stand)
+		if o.gone or o.kind == "acid" or o.kind == "spikes" or o.kind == "herse" or absf(o.x + o.w / 2 - x) > R + o.w / 2:
+			continue                                 # (0.87: the spikes and portcullises of level 3 stand)
 		if o.kind == "wall":
 			breach(run, o, true)                     # (0.87) a cracked wall of the Brèches comes down too
 		elif o.kind == "spiky" or o.y + o.h > fy - 150:
@@ -3984,7 +4037,7 @@ static func blast(run: Run, x: float, y: float) -> void:
 	var far = run.cam + run.view_w + 160
 	var broke = 0                                    # (0.82) what it destroyed, a crate included
 	for o in run.obs:
-		if not o.gone and o.kind != "acid" and o.kind != "spikes" and o.x + o.w > px + 20 and o.x < far:
+		if not o.gone and o.kind != "acid" and o.kind != "spikes" and o.kind != "herse" and o.x + o.w > px + 20 and o.x < far:
 			if o.kind == "wall":                     # (0.87: the Brèches' walls come down, their spikes stand)
 				breach(run, o, true)
 			else:
@@ -6018,7 +6071,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 						return
 					break
 				continue
-			if o.kind == "spikes":                   # (0.87) nothing breaks them; once hurt, he is let through
+			if o.kind == "spikes" or o.kind == "herse":   # (0.87) nothing breaks them; once hurt, he is let through
 				if o.passed or p.inv > 0 or dashing:
 					continue
 				hit(run, o)

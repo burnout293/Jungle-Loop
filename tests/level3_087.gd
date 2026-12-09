@@ -5,7 +5,9 @@ extends SceneTree
 #  - Brèches: a perfect player (the ball for the walls, on foot and a jump for the beds) is never hurt; one who
 #    stays rolled up, or on foot, is; the ball's hop never clears a bed;
 #  - Voûte: a perfect player (up to the vault and back, at a safe moment) is never hurt; one who never goes up is;
-#    the ball sticks under the vault and comes back down; no Vol under the vault;
+#    the ball sticks under the vault and comes back down; no Vol under the vault; (08/12) portcullises in slaloms:
+#    the perfect player meets them and goes over and back quickly (flips under a second apart), still unhurt; each
+#    leaves the ball's slit on the other side, and a ball crossing in front of it is hit;
 #  - the gorilla's second jump reaches the vines (0.86 had lost it to the ceiling).
 #   godot --headless --path . -s tests/level3_087.gd
 
@@ -78,7 +80,7 @@ func ahead_of(r, px: float, kinds: Array) -> Array:
 ## Level 3's own things right by him (a blow then is theirs; the road between two stretches has its own).
 func corridor_near(r, px: float) -> bool:
 	for o in r.obs:
-		if not o.gone and o.kind in ["wall", "spikes"] and o.x < px + 160 and o.x + o.w > px - 80:
+		if not o.gone and o.kind in ["wall", "spikes", "herse"] and o.x < px + 160 and o.x + o.w > px - 80:
 			return true
 	return false
 
@@ -174,9 +176,13 @@ func play_vault(r, how: String, seconds: float) -> Dictionary:
 	var hurt = 0
 	var flips = 0
 	var strips := {}
+	var herses := {}
+	var slabs := {}
 	var sticks = 0
 	var lost = 0
 	var own = 0
+	var quick = 0                                    # (08/12) flips less than a second after the one before
+	var last_flip = -9.0
 	var prev = r.cam + r.sx
 	var v = r.speed
 	for i in int(seconds * 60):
@@ -191,7 +197,7 @@ func play_vault(r, how: String, seconds: float) -> Dictionary:
 			var up = not r.flip
 			var mine = null                          # what is ahead on his own side
 			for o in r.obs:
-				if o.gone or o.kind != "spikes" or o.up != r.flip or o.x + o.w < px - 30:
+				if o.gone or not (o.kind in ["spikes", "herse"]) or o.up != r.flip or o.x + o.w < px - 30:
 					continue
 				if mine == null or o.x < mine.x:
 					mine = o
@@ -199,7 +205,7 @@ func play_vault(r, how: String, seconds: float) -> Dictionary:
 				inp.pressed = true
 		r.next_fm = INF                              # (the swarms: their own check below; this player does not dodge them)
 		look(r)
-		var there = ahead_of(r, px, ["spikes"])
+		var there = ahead_of(r, px, ["spikes", "herse"])
 		var close = corridor_near(r, px)
 		Game.update(r, 1.0 / 60, inp)
 		lost += unseen(r, there)
@@ -212,13 +218,21 @@ func play_vault(r, how: String, seconds: float) -> Dictionary:
 					why(r, px)
 			elif e == "flip":
 				flips += 1
+				if i / 60.0 - last_flip < 1.0:
+					quick += 1
+				last_flip = i / 60.0
 			elif e == "stick":
 				sticks += 1
 		r.events.clear()
 		for o in r.obs:
 			if o.kind == "spikes" and o.x < px:
 				strips[o] = true
-	return {"hurt": hurt, "flips": flips, "sticks": sticks, "strips": strips.size(), "lost": lost, "own": own}
+			elif o.kind == "herse" and o.x < px:
+				herses[o] = true
+		for pl in r.plats:
+			if pl.vault > 0:
+				slabs[pl] = Vector2(pl.x, pl.x + pl.w)
+	return {"hurt": hurt, "flips": flips, "sticks": sticks, "strips": strips.size(), "lost": lost, "own": own, "herses": herses.size(), "quick": quick, "slabs": slabs.values()}
 
 func _init() -> void:
 	Tune.load_file()
@@ -285,7 +299,9 @@ func _init() -> void:
 	check(cleared == 0, "Brèches : le petit saut de la boule ne passe jamais un lit de pics (%d passés)" % cleared)
 
 	# --- Voûte ---
-	var vb := {"best": [0, 0, 0, 0], "floor": [0, 0, 0, 0]}
+	var vb := {"best": [0, 0, 0, 0, 0, 0], "floor": [0, 0, 0, 0, 0, 0]}
+	var holes = 0
+	var breaks = 0
 	for how in ["best", "floor"]:
 		for s in [3, 11, 27, 41, 58]:
 			var r = dungeon_run(s, 2)
@@ -294,8 +310,38 @@ func _init() -> void:
 			vb[how][1] += res["flips"]
 			vb[how][2] += res["sticks"]
 			vb[how][3] += res["strips"]
+			vb[how][4] += res["herses"]
+			vb[how][5] += res["quick"]
+			var xs: Array = res["slabs"]             # (08/12) the vault's slabs: end to end within a stretch
+			xs.sort_custom(func(a, b): return a.x < b.x)
+			for j in range(1, xs.size()):
+				var hole = xs[j].x - xs[j - 1].y
+				if hole > 0.5 and hole < 300.0:
+					holes += 1
+				elif hole >= 300.0:
+					breaks += 1
 	check(vb["best"][3] > 30 and vb["best"][2] > 10 and vb["best"][0] == 0, "Voûte : en jouant juste, aucun coup (%d bandes de pics, %d montées, %d coups)" % [vb["best"][3], vb["best"][2], vb["best"][0]])
+	check(holes == 0, "Voûte : jamais de trou dans la voûte au fil d'un tronçon (%d trous, %d coupures entre deux tronçons)" % [holes, breaks])
 	check(vb["floor"][0] > 10, "Voûte : sans jamais monter, les pics le touchent (%d coups)" % vb["floor"][0])
+	check(vb["best"][4] > 40 and vb["best"][5] > 25, "Voûte : des herses en slalom (%d passées), à franchir vite : %d montées ou descentes à moins d'une seconde de la précédente (sur %d)" % [vb["best"][4], vb["best"][5], vb["best"][1]])
+	# a portcullis leaves the ball's slit on the other side, and a ball halfway across in front of it is hit
+	var rh = dungeon_run(9, 2)
+	var inh = Game.Controls.new()
+	var slit_ok = false
+	if to_vault(rh, inh):
+		var pxh = rh.cam + rh.sx
+		var vh = Game.vault_over(rh, pxh)
+		var uh = vh.y + vh.t
+		var flh = Game.floor_at(rh, pxh)
+		var hd = Game.add_herse(rh, pxh + 400, true, uh)
+		var hu = Game.add_herse(rh, pxh + 600, false, uh)
+		var bx0 = pxh + 400 + Game.HERSE_W / 2
+		var bx1 = pxh + 600 + Game.HERSE_W / 2
+		var mid = (uh + flh) / 2 + Game.BALL_TALL / 2
+		var hb = Game.BALL_HALF
+		slit_ok = not overlap(hd, bx0 - hb, bx0 + hb, flh - Game.BALL_TALL + 6, flh - 2) and overlap(hd, bx0 - hb, bx0 + hb, mid - Game.BALL_TALL + 6, mid - 2) \
+			and not overlap(hu, bx1 - hb, bx1 + hb, uh + 6, uh + Game.BALL_TALL - 2) and overlap(hu, bx1 - hb, bx1 + hb, mid - Game.BALL_TALL + 6, mid - 2)
+	check(slit_ok, "Voûte : une herse laisse passer la boule de l'autre côté, pas à mi-chemin")
 	# with the Panos' places (the road between two stretches): the corridor goes on across them, played well
 	# still no blow, and nothing of it goes unseen (07/12: the « roof » rule of the next pattern took it all)
 	Game.PANO_GAPS = true
@@ -306,9 +352,9 @@ func _init() -> void:
 		gl[0] += rb["own"] + rv["own"]          # (the road between two stretches: this player does not play it)
 		gl[1] += rb["lost"] + rv["lost"]
 		gl[2] += rb["walls"]
-		gl[3] += rv["strips"]
+		gl[3] += rv["strips"] + rv["herses"]
 	Game.PANO_GAPS = false
-	check(gl[0] == 0 and gl[1] == 0 and gl[2] > 40 and gl[3] > 30, "avec les places des Panos : aucun coup des murs ni des pics, rien d'effacé devant lui (%d coups, %d effacés ; %d murs, %d bandes)" % gl)
+	check(gl[0] == 0 and gl[1] == 0 and gl[2] > 40 and gl[3] > 30, "avec les places des Panos : aucun coup des murs ni des pics, rien d'effacé devant lui (%d coups, %d effacés ; %d murs, %d bandes et herses)" % gl)
 	# up, stuck, down
 	var r2 = dungeon_run(9, 2)
 	var in2 = Game.Controls.new()
