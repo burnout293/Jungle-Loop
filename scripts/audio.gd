@@ -27,6 +27,7 @@ var pending := ""                              # music to start once the wind-do
 var pending_t := 0.0
 var pool: Array = []
 var sounds := {}                               # name -> AudioStreamWAV
+var played := {}                               # (0.89) how many times each sound was asked for (the bench's --sounds)
 var todo: Array = []                           # effects still to render
 var recipes := {}
 var last_danger := -9.0
@@ -169,6 +170,7 @@ func set_biome(_i: int) -> void:
 # ---------- effects ----------
 
 func sfx(name: String, pitch: float = 1.0, db: float = 0.0) -> void:
+	played[name] = int(played.get(name, 0)) + 1
 	if sfx_vol <= 0 or not sounds.has(name):
 		return
 	if name == "warn":
@@ -347,6 +349,10 @@ func _recipes() -> Dictionary:
 		"rustle": [T(2400, 0.06, "sawtooth", 0.03, 0, 900)],
 		"monkey": [T(700, 0.09, "square", 0.1, 0, 1100), T(800, 0.09, "square", 0.1, 0.12, 1250), T(950, 0.12, "square", 0.1, 0.24, 1400)],
 		"tick": [T(1500, 0.03, "square", 0.05)],
+		# (0.89) back from the pause: a clear beep on 3, 2, 1 (as loud as the run's cues: the tick of the count is
+		# meant to be soft), and a higher, longer one as the world starts again
+		"count": [T(880, 0.11, "square", 0.17), T(1760, 0.11, "sine", 0.06)],
+		"go": [T(1320, 0.2, "square", 0.135), T(2640, 0.2, "sine", 0.04)],
 		"fill": [T(880, 0.045, "square", 0.06, 0, 1040)],                                          # a bar filling (pitched up as it fills)
 		"impact": [T(110, 0.42, "sine", 0.55, 0, 44), N(0.24, 0.38, 900), T(660, 0.3, "triangle", 0.15, 0.03, 990)],   # the count's punch
 		"quest": arp([7, 12, 16], 0.2, "triangle", 0.2, 0.08),

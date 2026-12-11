@@ -81,6 +81,7 @@ static var STORY_CHAP := 0
 static var HURT_INV := 1.6          # invincible this long after a blow
 static var STOP_HIT := 0.07         # (0.89) the world stops this long at a blow (main.gd: alone, never for two or in a race)
 static var STOP_KO := 0.14          # (0.89) and at the blow that ends the run
+static var END_FAST := 5.0           # (0.89) knocked out, no chance left: a press hurries the end this many times (1: never)
 static var RESUME_WAIT := 1.2       # (0.89) back from the pause: 3, 2, 1 this long, the world still (alone; 0: none)
 static var LAVA_KICK := 620.0       # (0.84) Sol de lave: thrown up out of the lava this fast
 static var LAVA_FROM := 6.0         # (0.84) ... from this many metres (the temple's doorstep is stone)
@@ -1320,6 +1321,7 @@ class Run:
 	var catch_t := 0.0
 	var guards: Array = []             # Histoire: the guards after him, [{x (world), v, on}] (render draws them)
 	var caught = null                  # ... alone, planted with them at his heels: {t, x (the spit, world), gx}
+	var fast := false                  # (0.89) the end hurried by a press (skip_end): END_FAST times as fast
 	var bubble_pos := Vector2.ZERO     # where his bubble is (world)
 	var mate_bubble := Vector2.ZERO    # where the partner's bubble is, following him (world)
 	var strip_biome := -1          # Relique altérée: a short strip of another scenery, from strip_x0 to strip_x1
@@ -4525,7 +4527,7 @@ static func _capture(run: Run, d: float, px: float, fl: float) -> bool:
 		for i in 22:
 			part(run, px + rnd(-30, 30), fl - rnd(0, 50), rnd(-420, 420), rnd(-420, -60), rnd(0.4, 0.8), colour_of(["#e8dcc0", "#c9b89a", "#a8926e"]), rnd(6, 12), 900)
 	if c.t < CATCH_FIGHT:                            # the fight: blows, dust, things flying out
-		if floori(c.t / 0.17) > floori(t0 / 0.17):
+		if floori(c.t / 0.17) > floori(t0 / 0.17) and (not run.fast or randf() < 0.3):   # (hurried: not every blow heard)
 			run.events.append("scuffle" if randf() < 0.6 else "bonk")
 			run.shake = maxf(run.shake, 0.25)
 		if randf() < 0.5:
@@ -4627,6 +4629,31 @@ static func story_revive_ok(run: Run) -> bool:
 		return false
 	var lv = story_level(run)
 	return lv in [1, 3] and not run.revives.has(lv)
+
+## (0.89) Knocked out, planted, nothing left to play for: no chance offered now or to come (no Couteau suisse, no
+## Histoire's one chance), the rope held, or planted where no one comes. Alone, not in a race; not the long fall
+## of the heights (Histoire's staging). Then a press hurries the end (skip_end).
+static func end_skippable(run: Run) -> bool:
+	if END_FAST <= 1.0 or run.coop or run.race or run.dead or run.fast or run.skyfall != null:
+		return false
+	if run.leap == null or not run.leap.planted:
+		return false
+	var c = run.caught
+	if c == null:
+		return true
+	if c.phase == "gone":
+		return true
+	var chance = run.knives + run.free_knives > 0 or story_revive_ok(run)
+	return not chance and c.phase in ["fight", "hop"]
+
+## (0.89) The end hurried: the capture (or the slime, or the planting) plays on END_FAST times as fast, all of
+## it (the photo of him on the spit included), to the count.
+static func skip_end(run: Run) -> bool:
+	if not end_skippable(run):
+		return false
+	run.fast = true
+	run.events.append("hurry")
+	return true
 
 ## Alone, any mode, no boss: whether the pygmies come for him when he falls (0.47: wherever he is).
 static func capture_ok(run: Run) -> bool:
@@ -5499,13 +5526,14 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		_skyfall(run, d, px)
 		return
 	if run.leap != null and run.leap.planted:        # --- head first in the ground, legs kicking ---
+		var dd = d * END_FAST if run.fast else d     # (0.89) hurried by a press: all of it, only faster
 		var kicks = floori(run.leap.pt / 0.28)
-		run.leap.pt += d
+		run.leap.pt += dd
 		if run.caught != null and run.caught.get("by", "") == "slime":   # (0.59) a slime got him
-			if _slime_capture(run, d, px):
+			if _slime_capture(run, dd, px):
 				return
 		elif run.caught != null:                     # (Histoire: the guards were at his heels)
-			if _capture(run, d, px, fl):
+			if _capture(run, dd, px, fl):
 				return
 		elif floori(run.leap.pt / 0.28) > kicks and run.leap.pt < PLANT_TIME:
 			run.events.append("wriggle")             # his legs kicking, the earth crumbling round his head

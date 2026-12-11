@@ -70,6 +70,7 @@ const KEYS := {
 		"invincible apres un coup": ["HURT_INV", "n", 1.0],
 		"arret sur image au coup": ["STOP_HIT", "n", 1.0],   # (0.89)
 		"arret sur image au ko": ["STOP_KO", "n", 1.0],
+		"fin acceleree par un appui": ["END_FAST", "n", 1.0],   # (0.89)
 	},
 	"objets": {
 		"couteau suisse zone": ["SWISS_ZONE", "n", 1.0],

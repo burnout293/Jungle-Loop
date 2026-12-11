@@ -8,7 +8,7 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "ride_t": 2.0, "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0, "pilot": false, "pauseat": -1.0}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "ride_t": 2.0, "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0, "pilot": false, "pauseat": -1.0, "states": false, "quick": false, "sounds": false}
 var t := 0.0
 var resume_in := 0.0                   # (0.89) --pauseat: back from the pause this long after it
 var next_press := 0.6
@@ -43,6 +43,9 @@ func _ready() -> void:
 			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
 			"pauseat": opts["pauseat"] = float(kv[1])   # (0.89) seconds into the run: a pause, back 0.6 s later (its 3, 2, 1)
+			"states": opts["states"] = true        # (0.89) each change of screen, of the run's end, printed with its time
+			"quick": opts["quick"] = true          # (0.89) a player in a hurry at the end: the capture hurried, « Rejouer » on the count
+			"sounds": opts["sounds"] = true        # (0.89) at the end, how many times each sound was heard (a minute's worth)
 			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
 			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true
@@ -194,10 +197,25 @@ func _start() -> void:
 		r.wait = 0
 	runs += 1
 
+var last_state := ""
+
+func _exit_tree() -> void:
+	if opts["sounds"] and t > 0:                       # (0.89) each sound, how often a minute
+		var names = Audio.played.keys()
+		names.sort_custom(func(x, y): return Audio.played[x] > Audio.played[y])
+		for k in names:
+			print("SOUND %-12s %6.1f a minute" % [k, Audio.played[k] * 60.0 / t])
+
 func _process(delta: float) -> void:
 	if main.state == "loading":
 		return
 	t += delta
+	if opts["states"]:                                # (0.89) how long from a blow to the count, to the next run
+		var r_: Game.Run = main.run
+		var st_ = "%s%s%s%s" % [main.state, " dead" if r_ != null and r_.dead else "", " caught" if r_ != null and r_.caught != null else "", " hearts=%d" % r_.hearts if r_ != null else ""]
+		if st_ != last_state:
+			last_state = st_
+			print("STATE %.2f %s" % [t, st_])
 	if opts["tour"]:
 		await _tour()
 		return
@@ -288,6 +306,13 @@ func _process(delta: float) -> void:
 		return
 	if main.state == "tally":
 		over_for += delta
+		if opts["quick"] and over_for > 0.25:        # (0.89) in a hurry: a touch, then « Rejouer » once it is there
+			over_for = 0
+			if main.w["tally-again"].visible:
+				main._tally_again()
+			else:
+				main._tally_tap()
+			return
 		if over_for > 1.5:
 			over_for = 0
 			main._tally_next()
@@ -325,6 +350,8 @@ func _process(delta: float) -> void:
 		r.hearts = 1
 		r.p.inv = 0
 		Game.hit(r, null)
+	if opts["quick"] and main.state == "play" and Game.end_skippable(r) and main.skip_for > 1.0:   # (0.89) ... and a press once
+		main.press()                                   # its line has been read a moment (a player's reaction)
 	if opts["pilot"] and _pilot(r, delta):
 		await _shoot(delta)
 		if t >= opts["seconds"]:

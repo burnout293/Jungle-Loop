@@ -63,7 +63,8 @@ var hit_stop := 0.0
 var froze := false
 var resume_t := 0.0                    # (0.89) back from the pause: 3, 2, 1 (Game.RESUME_WAIT), the world still
 var count_shown := 0
-var count_in_test := false             # (a bench filming it: --pauseat)
+var count_in_test := false
+var skip_for := 0.0                    # (0.89) how long the end has been ready to be hurried (its line shown after a moment)             # (a bench filming it: --pauseat)
 const COUNT_LEAD := 0.42               # (the pause's panels on their way out first: their slide, show_screen)
 ## (11/12) Réglages → Secousses: 2 strong (as before), 1 soft, 0 none; the shake and the flashes it gives.
 const SHAKES := {2: ["Oui", "L'écran tremble et s'éclaire aux chocs.", 1.0, 1.0],
@@ -1161,6 +1162,26 @@ func _build_hud() -> void:
 	w["count"].visible = false
 	w["count"].set_meta("still", true)
 	s.add_child(w["count"])
+	var skip_row = CenterContainer.new()             # (0.89) knocked out, nothing left to play for: a press hurries the end
+	skip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(skip_row, 0, 320 * 0.5 - 13, 569, 26)     # (where the hints are; on a dark pill: read on any scenery)
+	var skip_pill = PanelContainer.new()
+	skip_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var skip_sb = StyleBoxFlat.new()
+	skip_sb.bg_color = Color(0, 0, 0, 0.55)
+	skip_sb.set_corner_radius_all(roundi(a(6)))
+	skip_sb.content_margin_left = a(10)
+	skip_sb.content_margin_right = a(10)
+	skip_sb.content_margin_top = a(3)
+	skip_sb.content_margin_bottom = a(3)
+	skip_pill.add_theme_stylebox_override("panel", skip_sb)
+	w["skip-text"] = _label("", ts("m"), INK, 0)
+	skip_pill.add_child(w["skip-text"])
+	skip_row.add_child(skip_pill)
+	w["skip"] = skip_row
+	w["skip"].visible = false
+	w["skip"].set_meta("still", true)
+	s.add_child(w["skip"])
 	var say = PanelContainer.new()                   # Histoire: what the guards say, typed out, at the top
 	say.add_theme_stylebox_override("panel", _kit_tall("menu-info"))
 	say.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2368,8 +2389,9 @@ func _build_tally() -> void:
 	p.add_child(col)
 	_place(p, 569 / 2.0 - 150, 42, 300, 150)
 	s.add_child(p)
+	w["tally-again"] = _button("Rejouer", "", _tally_again)   # (0.89) straight on, when nothing more is to be seen
 	w["tally-next"] = _button("Suivant", "big", _tally_next)
-	_actions(s, [w["tally-next"]])
+	_actions(s, [w["tally-again"], w["tally-next"]])
 
 func _tally_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
@@ -2393,6 +2415,7 @@ func tally_play() -> void:
 	for k in ["tally-gain", "tally-best", "tally-level", "tally-xprow"]:
 		w[k].modulate.a = 0
 	w["tally-next"].visible = false
+	w["tally-again"].visible = false
 	tally_level = Progress.level_info(xp0)["level"]
 	_tally_dist(0)
 	_tally_gold(0)
@@ -2528,14 +2551,14 @@ func _tally_end() -> void:
 	tally_phase = "done"
 	if state != "tally":
 		return
-	var b: Control = w["tally-next"]
-	b.visible = true
-	b.pivot_offset = b.size / 2
-	b.scale = Vector2(0.6, 0.6)
-	b.modulate.a = 0
 	var tw = create_tween().set_parallel()
-	tw.tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(b, "modulate:a", 1.0, 0.2)
+	for b in [w["tally-next"], w["tally-again"]]:
+		b.visible = b == w["tally-next"] or _again_ok()
+		b.pivot_offset = b.size / 2
+		b.scale = Vector2(0.6, 0.6)
+		b.modulate.a = 0
+		tw.tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "modulate:a", 1.0, 0.2)
 
 ## A touch (or the jump key) during the count: the step under way, finished at once.
 func _tally_tap() -> void:
@@ -2576,8 +2599,23 @@ func tally_view() -> void:
 	w["tally-next"].visible = true
 	w["tally-next"].modulate.a = 1
 	w["tally-next"].scale = Vector2.ONE
+	w["tally-again"].visible = _again_ok()
+	w["tally-again"].modulate.a = 1
+	w["tally-again"].scale = Vector2.ONE
 
 ## « Suivant »: the end screen, where the objectives move on and the photo comes in.
+## (0.89) « Rejouer » on the count, beside « Suivant »: only when nothing more is to be seen (no level gained, no urn
+## won: those wait for their panels), and alone.
+func _again_ok() -> bool:
+	return levels_due.is_empty() and urns_due.is_empty() and not coop_last
+
+func _tally_again() -> void:
+	if state != "tally":
+		return
+	_tally_kill()
+	Audio.sfx("click")
+	_replay()
+
 func _tally_next() -> void:
 	if state != "tally":
 		return
@@ -8529,6 +8567,8 @@ func press() -> void:
 	if state == "play" and run != null and run.caught != null and run.caught.phase == "escape":
 		Game.escape_tap(run)                         # the escape: a touch anywhere bites the rope
 		return
+	if state == "play" and run != null and Game.skip_end(run):
+		return                                       # (0.89) knocked out, nothing left to play for: the end, hurried
 	if state == "play":
 		input.pressed = true
 		input.hold = true
@@ -8784,6 +8824,8 @@ func _step(h: float) -> void:
 			hit_stop = maxf(hit_stop, Game.STOP_KO if ev == "fatal" else Game.STOP_HIT)
 		if (ev == "hurt" or ev == "fatal") and _touch() and int(save["shake"]) > 0:   # (0.89) and a phone buzzes (Secousses)
 			Input.vibrate_handheld(roundi((90 if ev == "fatal" else 45) * (1.0 if int(save["shake"]) == 2 else 0.6)))
+		if ev == "hurry":                            # (0.89) the end hurried: a quick whoosh
+			Audio.sfx("whoosh", 1.3)
 		render.react(ev)                             # (0.78) Pépito's face, P.I.F.'s moves and moods
 		match ev:
 			"coin": stats["coins"] += 1
@@ -8926,6 +8968,8 @@ func _process(delta: float) -> void:
 				run.board = race.board() if race.running else []
 		elif resume_t > 0 and state == "play":       # (0.89) back from the pause: 3, 2, 1, the world still
 			resume_t -= dt
+			if resume_t <= 0:
+				Audio.sfx("go")                      # (and off again)
 		elif hit_stop > 0 and state == "play":       # (0.89) a blow: the world holds an instant, the screen still shakes
 			hit_stop -= dt
 			froze = true
@@ -9005,11 +9049,19 @@ func _process(delta: float) -> void:
 			if cnt != count_shown:
 				count_shown = cnt
 				w["count"].text = str(cnt)
-				Audio.sfx("tick")
+				Audio.sfx("count")
 			var ph = fposmod(resume_t / maxf(0.01, Game.RESUME_WAIT) * 3, 1.0)
 			w["count"].scale = Vector2.ONE * (1.0 + 0.45 * ph * ph * ph)
+	if w.has("skip"):                                # (0.89) the end can be hurried: said after a moment, softly
+		var can = state == "play" and run != null and Game.end_skippable(run)
+		if can and skip_for == 0.0:
+			var jk: Array = Keys.map.get("jump", [])
+			w["skip-text"].text = ("%s : passer" % Keys.label(jk[0])) if _has_keyboard() and not _touch() and not jk.is_empty() else "Touche pour passer"
+		skip_for = skip_for + delta if can else 0.0
+		w["skip"].visible = skip_for > 0.6
+		w["skip"].modulate.a = clampf((skip_for - 0.6) / 0.3, 0.0, 1.0) * (0.85 + 0.15 * sin(time * 4.0))
 	if w.has("hint") and hint_step > 0 and run != null:   # (0.89) not over the guards' lines: there a press is for the words
-		w["hint"].visible = run.saying == "" and run.say_queue.is_empty()
+		w["hint"].visible = run.saying == "" and run.say_queue.is_empty() and run.leap == null and not run.dead   # (nor once knocked out)
 	if w.has("hint") and w["hint"].visible:          # it pulses gently
 		w["hint"].scale = Vector2.ONE * (1.0 + 0.025 * (1 - cos(time * TAU)))
 	for i in title_letters.size():                   # the title's letters hop one after the other
