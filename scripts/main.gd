@@ -52,6 +52,15 @@ var dead_for := 0.0
 var banner_timer := 0.0
 var last_dist := 0.0
 var hint_step := 0                     # 0 none, 1 "tap to jump", 2 "hold to jump higher"
+## (11/12) Coins one after the other climb a scale (its steps in semitones); a pause of COIN_GAP starts it again.
+const COIN_SCALE := [0, 2, 4, 7, 9]
+const COIN_GAP := 0.35
+var coin_chain := 0
+var coin_at := -9.0
+## (11/12) Réglages → Secousses: 2 strong (as before), 1 soft, 0 none; the shake and the flashes it gives.
+const SHAKES := {2: ["Oui", "L'écran tremble et s'éclaire aux chocs.", 1.0, 1.0],
+	1: ["Peu", "Moitié moins de tremblements, des éclairs plus pâles.", 0.45, 0.6],
+	0: ["Non", "Ni tremblement ni éclair vif : l'écran reste calme.", 0.0, 0.35]}
 var hint_timer := 0.0
 var picked := "doubleJump"
 var tab := "up"
@@ -247,6 +256,7 @@ func _load() -> void:
 	var t_art = Time.get_ticks_msec() - t0
 	Art.set_danger_rim(save["dangerRim"])
 	render.shift = save["alertShift"]
+	_apply_shake()
 	Keys.load_from(save["keys"])                     # (0.74) the keyboard's keys
 	Keys.ask_layout()
 	_full_hook()                                     # (0.75) a phone: full screen at the end of a touch
@@ -3030,6 +3040,9 @@ func _build_settings() -> void:
 	show.add_child(full)
 	show.add_child(_set_toggle("Police pixel", "tg-font", "Non : une police ronde, plus facile à lire."))
 	show.add_child(_set_toggle("Images par seconde", "tg-fps", "Leur nombre, affiché pendant la course."))
+	var shk = _set_toggle("Secousses", "tg-shake", "")   # (11/12) the screen's shake and flashes, softer or none
+	w["shake-sub"] = shk.get_meta("sub")
+	show.add_child(shk)
 	w["panel-show"] = show
 	all.add_child(show)
 	# Sauvegarde: the three parties
@@ -3508,6 +3521,9 @@ func refresh_settings() -> void:
 		b.text = "Oui" if pair[1] else "Non"
 		_style_button(b, "small on" if pair[1] else "small plain")
 	w["tg-quality"].text = {"max": "Max", "perf": "Perf", "eco": "Éco"}[quality()]
+	w["tg-shake"].text = SHAKES[int(save["shake"])][0]
+	w["shake-sub"].text = SHAKES[int(save["shake"])][1]
+	_style_button(w["tg-shake"], "small on" if int(save["shake"]) == 2 else "small plain")
 	w["q-sub"].text = {"max": "L'image la plus fine.",
 		"perf": "Plus légère, 60 images/s : plus fluide.",
 		"eco": "30 images/s : la batterie dure plus."}[quality()]
@@ -3693,8 +3709,17 @@ func _toggle(id: String) -> void:
 			render.shift = save["alertShift"]
 		"tg-fps":
 			save["showFps"] = not save["showFps"]
+		"tg-shake":                                  # (11/12) Oui, Peu, Non in turn (three letters: one column of buttons)
+			save["shake"] = (int(save["shake"]) + 2) % 3
+			_apply_shake()
 	SaveData.store(save)
 	refresh_settings()
+
+## (11/12) Réglages → Secousses into the drawing (Render.shake_k, Render.flash_k).
+func _apply_shake() -> void:
+	var sh: Array = SHAKES[int(save["shake"])]
+	Render.shake_k = sh[2]
+	Render.flash_k = sh[3]
 
 func _is_full_web() -> bool:
 	return _js_yes("document.fullscreenElement")
@@ -5002,7 +5027,7 @@ class UrnShow extends Control:
 		var shake = Vector2.ZERO
 		var since = t - burst_at if burst_at >= 0 else -1.0
 		if since >= 0 and since < 0.4:              # the whole screen shakes as it bursts
-			var amp = {"common": 4.0, "rare": 7.0, "legendary": 11.0}[rar] * u * (1 - since / 0.4)
+			var amp = {"common": 4.0, "rare": 7.0, "legendary": 11.0}[rar] * u * (1 - since / 0.4) * Render.shake_k   # (11/12: Secousses)
 			shake = Vector2(randf_range(-amp, amp), randf_range(-amp, amp))
 		draw_set_transform(shake)
 		draw_rect(Rect2(-40, -40, size.x + 80, size.y + 80), Color(6 / 255.0, 4 / 255.0, 16 / 255.0, 0.88 * clampf(t / 0.25, 0, 1)))
@@ -8714,7 +8739,13 @@ func _step(h: float) -> void:
 		stats[run.mount.kind + "Dist"] = run.dist - last_dist
 	last_dist = run.dist
 	for ev in run.events:
-		Audio.sfx(ev)
+		if ev == "coin":                             # (11/12) a line of coins climbs a scale; a pause starts it again
+			var since = run.t - coin_at
+			coin_chain = mini(coin_chain + 1, COIN_SCALE.size() - 1) if since >= 0 and since < COIN_GAP else 0
+			coin_at = run.t
+			Audio.sfx(ev, pow(2.0, COIN_SCALE[coin_chain] / 12.0))
+		else:
+			Audio.sfx(ev)
 		render.react(ev)                             # (0.78) Pépito's face, P.I.F.'s moves and moods
 		match ev:
 			"coin": stats["coins"] += 1

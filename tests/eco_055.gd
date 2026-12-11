@@ -102,6 +102,8 @@ func _init() -> void:
 	var ys = []
 	var k2 = 0
 	while o.state != "go" and k2 < 600:
+		m.obs = m.obs.filter(func(q): return q == o)   # (11/12) a road that asks nothing where it meets him: else, rightly,
+		m.pits.clear()                               # it changes height as it stops (_dart_lane: a way through)
 		m.p.y = Game.GROUND - 100 - 200 * absf(sin(k2 * 0.1))
 		m.p.ground = false
 		Game.update(m, 1.0 / 60, inp)

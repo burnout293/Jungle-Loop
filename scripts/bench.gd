@@ -273,8 +273,10 @@ func _process(delta: float) -> void:
 	if opts["screen"] != "":                         # only a screen to look at: no run
 		if opts["screen"] == "debug" and main.debug_panel == null and t < 0.5:
 			main.open_debug()
-		elif opts["screen"] != "debug" and main.state != opts["screen"] and t < 0.5:
-			main.go(opts["screen"])
+		elif opts["screen"] != "debug" and main.state != opts["screen"].get_slice(":", 0) and t < 0.5:
+			if opts["screen"].contains(":"):             # (11/12) "settings:show": a tab of Réglages
+				main.set_tab = opts["screen"].get_slice(":", 1)
+			main.go(opts["screen"].get_slice(":", 0))
 		await _shoot(delta)
 		if t >= opts["seconds"]:
 			get_tree().quit()

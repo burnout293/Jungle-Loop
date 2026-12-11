@@ -29,7 +29,7 @@ static func setup() -> void:
 	BLANK = {"info": false, "hitbox": false, "god": false, "start": 0.0, "biome": 0, "mount": "", "fm": false, "floor": "", "dungeon": -1, "lava": false, "purse": false, "speedo": false, "turbine": false, "battery": false, "reprieve": false, "edits": []}
 	BLANK.merge(ORIGIN)
 	dbg = BLANK.duplicate(true)
-	if FileAccess.file_exists(PATH) and Lock.unlocked():   # (a locked device keeps no debug settings, even edited by hand)
+	if FileAccess.file_exists(PATH) and Lock.unlocked() and not SaveData.fresh():   # (a locked device keeps no debug settings, even edited by hand; nor a fresh bench)
 		var kept = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if kept is Dictionary:
 			if kept.get("changed") is Array:

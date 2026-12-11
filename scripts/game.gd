@@ -144,6 +144,7 @@ static var SPEED_GAIN := 5.0
 static var SPEED_SPRINT := 160.0
 const RAMP := 70.0
 static var JUMP_V := 760.0
+const COYOTE := 0.1                     # (11/12) a press a moment after he ran off an edge still jumps, as from the floor
 static var JUMP_DOUBLE := 700.0
 static var JUMP_GRAVITY := 2400.0
 static var JUMP_HELD := 1500.0
@@ -880,6 +881,7 @@ class Player:
 	var cruise := 0.0
 	var jumps := 0
 	var buf := 0.0
+	var coyote := 0.0        # (11/12) off an edge without jumping, a moment ago: a press is still a jump from the floor
 	var phase := 0.0
 	var flying := false
 	var rotor := false
@@ -4904,6 +4906,7 @@ static func jump(run: Run, v: float) -> void:
 	p.plat = null
 	p.jumps += 1
 	p.buf = 0
+	p.coyote = 0.0
 	run.events.append("jump")
 
 # ---------- follower monsters ----------
@@ -5559,6 +5562,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		var spring = 1.0 + SPRING_K * run.lvl("spring")
 		p.inv = maxf(0, p.inv - dt)
 		p.buf = maxf(0, p.buf - dt)
+		p.coyote = maxf(0, p.coyote - dt)
 		p.spin = maxf(0, p.spin - dt)
 		p.flying = false
 		var half: float = M["half"] if mounted else (BALL_HALF if run.ball_on else HERO_HALF)
@@ -5760,6 +5764,9 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			if input.pressed:
 				if p.ground:                         # on foot, a press is a plain jump (0.87: under level 3's vault,
 					_ground_press(run, px, mounted, M, spring)   # the ball hops, or goes up to it)
+				elif p.coyote > 0 and not run.ball_on:   # (11/12) just off an edge: still the jump from the floor
+					p.jumps = 0
+					_ground_press(run, px, mounted, M, spring)
 				elif gorilla and p.jumps < 2:        # the gorilla's second jump goes as high as it takes to reach the vines
 					jump(run, -sqrt(2 * 2400 * maxf(80, p.y - HANG_Y + 40)))
 					p.vine_leap = true
@@ -5785,12 +5792,14 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				p.ground = false                     # ran off the end of a ledge
 				p.plat = null
 				p.jumps = 1
+				p.coyote = COYOTE
 			if p.ground and p.plat != null:
 				p.y = top_at(p.plat, px)             # a pad carries him up and down, a slope up or down
 			if p.ground and p.plat == null:          # on a slope he follows it; where the floor gives way, he falls
 				if fl - p.y > 40:
 					p.ground = false
 					p.jumps = maxi(p.jumps, 1)
+					p.coyote = COYOTE
 				else:
 					p.y = fl
 			if not p.ground:
@@ -6155,8 +6164,10 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 	var edge = run.cam + run.view_w + 200
 	var obs0 = run.obs.size()
 	var pits0 = run.pits.size()
-	while run.next_x < edge and not road_held(run):
+	var spawned = 0                                  # (11/12) a bound, as in the loop above: a piece of road that
+	while run.next_x < edge and not road_held(run) and spawned < 80:   # moved nothing on would hang the game
 		spawn_pattern(run)
+		spawned += 1
 	_darts_vs_new(run, obs0, pits0)                  # (0.55) a flyer stopped where the new road asks otherwise
 
 	for z in run.talk_zones:                         # Histoire: the guards start talking here

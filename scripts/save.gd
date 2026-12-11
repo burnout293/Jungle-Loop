@@ -114,9 +114,22 @@ static func set_slot(n: int) -> void:
 		f.store_string(str(slot))
 		f.close()
 
+## (11/12) "--fresh" with "--bac": a save that starts blank at each launch, as for a first player (benches), and
+## no debug settings (debug.gd).
+static func fresh() -> bool:
+	return _bac() and "--fresh" in OS.get_cmdline_user_args()
+
+static var _wiped := false
+
 static func path(n: int = 0) -> String:
 	var k = n if n > 0 else current_slot()
-	return "user://jungle-loop-save-v1" + ("-bac" if _bac() else "") + ("" if k == 1 else "-p%d" % k) + ".json"
+	var p = "user://jungle-loop-save-v1" + ("-bac" if _bac() else "") + ("-fresh" if fresh() else "") + ("" if k == 1 else "-p%d" % k) + ".json"
+	if fresh() and not _wiped:
+		_wiped = true
+		for f in [p, p + ".new"]:
+			if FileAccess.file_exists(f):
+				DirAccess.remove_absolute(f)
+	return p
 
 ## Whether a partie has been played (its file is there).
 static func slot_used(n: int) -> bool:
@@ -154,7 +167,7 @@ static func is_power(id: String) -> bool:
 static func blank() -> Dictionary:
 	# best: the record of the Histoire mode; bestEndless: the Run illimitée's
 	return {"v": 1, "coins": 0, "best": 0, "bestEndless": 0, "mode": "story", "loops": 0, "upgrades": {}, "musicVol": 7, "sfxVol": 7, "pixelFont": true,
-		"dangerRim": false, "alertShift": false, "showFps": false, "quality": "", "full": true, "seenIntro": false,
+		"dangerRim": false, "alertShift": false, "showFps": false, "shake": 2, "quality": "", "full": true, "seenIntro": false,
 		"equipped": [], "powersOff": [], "xp": 0.0, "quests": [], "questsDone": 0, "questSteps": {}, "lastQuest": "", "rerollDay": "", "daily": {}, "stock": {}, "urns": 0, "urnBag": {"common": 0, "rare": 0, "legendary": 0}, "urnPity": {"r": 0, "l": 0}, "skins": {"owned": [], "worn": {}}, "online": {}, "mountsOff": [], "xpv": 2, "relic": 0, "storyTry": 0, "seen": {}, "keys": {}}
 
 static func _int(x) -> int:
@@ -187,6 +200,8 @@ static func sanitize(raw) -> Dictionary:
 	s["dangerRim"] = raw.get("dangerRim") == true
 	s["alertShift"] = raw.get("alertShift") == true
 	s["showFps"] = raw.get("showFps") == true
+	var shk = raw.get("shake")                       # (11/12) Secousses: 2 strong, 1 soft, 0 none
+	s["shake"] = int(shk) if (shk is int or shk is float) and float(shk) in [0.0, 1.0, 2.0] else 2
 	var ql = {"smooth": "max", "sharp": "perf"}.get(raw.get("quality"), raw.get("quality"))
 	s["quality"] = ql if ql in QUALITIES else ""
 	s["full"] = raw.get("full") != false

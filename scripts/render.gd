@@ -97,6 +97,10 @@ var view_w := 569.0
 var t := 0.0
 var q := 4.0                           # drawing steps per art pixel
 var shift := false                     # « Signalements décalés »: the fonceurs' warnings stand further in
+## (11/12) Réglages → Secousses: how hard the screen shakes (1 full, 0 never) and how bright its flashes are
+## (never quite 0: a blow must still be seen). Static, for the Trésor's urns too.
+static var shake_k := 1.0
+static var flash_k := 1.0
 const PLANT_SINK := 22.0              # art pixels of him under the floor, stuck head first: his whole head
 var show_dead := false                 # the photo of his fall: he is still drawn, the one frame it is taken
 var hitbox := false                    # the debug menu's « Hitbox »: the boxes the rules test, over everything
@@ -176,8 +180,8 @@ func show_run(r: Game.Run, time: float, q_: int) -> void:
 	scale = Vector2(q, q) * zoom                     # (0.73: the Skins preview, closer)
 	Ambient.q = q
 	var off = Vector2.ZERO
-	if r.shake > 0:
-		off = Vector2(roundf((randf() - 0.5) * r.shake * 7), roundf((randf() - 0.5) * r.shake * 7))
+	if r.shake > 0 and shake_k > 0:
+		off = Vector2(roundf((randf() - 0.5) * r.shake * 7 * shake_k), roundf((randf() - 0.5) * r.shake * 7 * shake_k))
 	lift = roundf(HOME_LIFT * clampf(-r.cam / Game.TEMPLE_PAN, 0.0, 1.0))
 	var fall_dy = roundf(float(r.skyfall.get("dy", 0.0))) if r.skyfall != null else 0.0   # (0.73) the long fall
 	for l in [back, hero_clip, front]:
@@ -4221,13 +4225,15 @@ func _draw_over(c: CanvasItem) -> void:
 		_draw_race_board(c)
 	_draw_dir(c)                                     # (0.82) P.I.F. and Pépito on the way: over the scenery, crisp
 	if run.boom > 0:
-		rect(c, 0, 0, view_w, VH, Color(1, 244 / 255.0, 214 / 255.0, run.boom * 0.8))
+		rect(c, 0, 0, view_w, VH, Color(1, 244 / 255.0, 214 / 255.0, run.boom * 0.8 * flash_k))
 	if run.flash > 0 and not show_dead:                 # (not in the photo of the fall)
-		rect(c, 0, 0, view_w, VH, Color(1, 70 / 255.0, 90 / 255.0, run.flash * 0.3))
+		rect(c, 0, 0, view_w, VH, Color(1, 70 / 255.0, 90 / 255.0, run.flash * 0.3 * flash_k))
 	if run.slow.t > 0:                               # the Sablier: the world tinted blue; in its last seconds the tint
 		var left = run.slow.t                       # blinks faster and faster, the edges flash and a count rises over him
 		var u = Game.SLOW_WARN - left
 		var on = left > Game.SLOW_WARN or floori(2 * (3 * u + 3 * u * u)) % 2 == 0
+		if flash_k < 1.0:                            # (11/12) calmer flashes: a steady beat, once a second
+			on = left > Game.SLOW_WARN or floori(2 * u) % 2 == 0
 		rect(c, 0, 0, view_w, VH, Color(120 / 255.0, 200 / 255.0, 1, 0.16 if on else 0.05))
 		if left <= Game.SLOW_WARN:
 			if on:
@@ -4239,6 +4245,6 @@ func _draw_over(c: CanvasItem) -> void:
 			draw_digit(c, ceili(left), n(run.sx), n(run.p.y) - 64, 3)
 	if run.glitch > 0:                               # time tear
 		var g = run.glitch
-		rect(c, 0, 0, view_w, VH, Color(1, 1, 1, g * 0.45))
+		rect(c, 0, 0, view_w, VH, Color(1, 1, 1, g * 0.45 * flash_k))
 		for k in 6:
 			rect(c, 0, roundf(randf() * VH), view_w, 1 + roundf(randf() * 6), Color(92 / 255.0, 242 / 255.0, 224 / 255.0, g * 0.5))
