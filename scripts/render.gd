@@ -101,6 +101,7 @@ var shift := false                     # « Signalements décalés »: the fonce
 ## (never quite 0: a blow must still be seen). Static, for the Trésor's urns too.
 static var shake_k := 1.0
 static var flash_k := 1.0
+static var held := false                # (0.89) the world held (the pause, its 3, 2, 1): he is seen, no blinking
 const PLANT_SINK := 22.0              # art pixels of him under the floor, stuck head first: his whole head
 var show_dead := false                 # the photo of his fall: he is still drawn, the one frame it is taken
 var hitbox := false                    # the debug menu's « Hitbox »: the boxes the rules test, over everything
@@ -896,6 +897,19 @@ func sheet(c: CanvasItem, tx: Texture2D, frames: int, frame: int, x: float, y: f
 ## A soft round glow: the white disc of Art, tinted, stretched over the rectangle.
 func glow(c: CanvasItem, cx: float, cy: float, r: float, col: Color) -> void:
 	c.draw_texture_rect(Art.radial, Rect2(cx - r, cy - r, 2 * r, 2 * r), false, col)
+
+## (0.89) A colour on the frame's edges, fading to nothing inward (`side`, `top`, `bottom`: how far, a share of the
+## frame): the middle stays clear. Thin at the bottom: the floor, where things come at him.
+func edge_glow(c: CanvasItem, col: Color, side: float, top: float, bottom: float) -> void:
+	var clear = Color(col.r, col.g, col.b, 0)
+	var dx = view_w * side
+	var dt = VH * top
+	var db = VH * bottom
+	var w_ = view_w
+	c.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w_, 0), Vector2(w_ - dx, dt), Vector2(dx, dt)]), PackedColorArray([col, col, clear, clear]))
+	c.draw_polygon(PackedVector2Array([Vector2(0, VH), Vector2(dx, VH - db), Vector2(w_ - dx, VH - db), Vector2(w_, VH)]), PackedColorArray([col, clear, clear, col]))
+	c.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(dx, dt), Vector2(dx, VH - db), Vector2(0, VH)]), PackedColorArray([col, clear, clear, col]))
+	c.draw_polygon(PackedVector2Array([Vector2(w_, 0), Vector2(w_, VH), Vector2(w_ - dx, VH - db), Vector2(w_ - dx, dt)]), PackedColorArray([col, col, clear, clear]))
 
 ## A colour fading along x, from col0 at x0 to col1 at x1.
 func hgrad(c: CanvasItem, x0: float, x1: float, y: float, h: float, col0: Color, col1: Color) -> void:
@@ -2825,7 +2839,7 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 	if reprieve:                                     # (0.84) the Sursis: a red aura beating faster as it runs out
 		var beat = 7.0 if run.reprieve_t > 2.0 else 16.0
 		glow(c, ox, oy - 18 * SIZE, (28 + sin(t * beat) * 4) * SIZE, Color(1, 0.3, 0.36, 0.5))
-	if me and p.inv > 0 and leap == null and not reprieve and not (st != null and st["k"] < 1) and floori((Game.HURT_INV - p.inv) * 14) % 2 == 1:
+	if me and p.inv > 0 and leap == null and not reprieve and not held and not (st != null and st["k"] < 1) and floori((Game.HURT_INV - p.inv) * 14) % 2 == 1:
 		return                                       # blinking while invincible (0.89: by the run's time: seen in the blow's stop)
 	if p.ball != null or (me and run.ball_on and leap == null):   # the Sphère (0.65: or its mode): a ball of leaves
 		var base: Texture2D = Art.tex.get("hero-ball")
@@ -4227,7 +4241,9 @@ func _draw_over(c: CanvasItem) -> void:
 	if run.boom > 0:
 		rect(c, 0, 0, view_w, VH, Color(1, 244 / 255.0, 214 / 255.0, run.boom * 0.8 * flash_k))
 	if run.flash > 0 and not show_dead:                 # (not in the photo of the fall)
-		rect(c, 0, 0, view_w, VH, Color(1, 70 / 255.0, 90 / 255.0, run.flash * 0.3 * flash_k))
+		var fl = run.flash * flash_k                 # (0.89) a blow reddens the frame's edges, barely its middle: the road
+		rect(c, 0, 0, view_w, VH, Color(1, 70 / 255.0, 90 / 255.0, fl * 0.08))   # ahead still read
+		edge_glow(c, Color(1, 70 / 255.0, 90 / 255.0, fl * 0.62), 0.2, 0.28, 0.06)
 	if run.slow.t > 0:                               # the Sablier: the world tinted blue; in its last seconds the tint
 		var left = run.slow.t                       # blinks faster and faster, the edges flash and a count rises over him
 		var u = Game.SLOW_WARN - left

@@ -61,6 +61,10 @@ var coin_at := -9.0
 ## tap made meanwhile is kept for the step after it.
 var hit_stop := 0.0
 var froze := false
+var resume_t := 0.0                    # (0.89) back from the pause: 3, 2, 1 (Game.RESUME_WAIT), the world still
+var count_shown := 0
+var count_in_test := false             # (a bench filming it: --pauseat)
+const COUNT_LEAD := 0.42               # (the pause's panels on their way out first: their slide, show_screen)
 ## (11/12) Réglages → Secousses: 2 strong (as before), 1 soft, 0 none; the shake and the flashes it gives.
 const SHAKES := {2: ["Oui", "L'écran tremble et s'éclaire aux chocs.", 1.0, 1.0],
 	1: ["Peu", "Moitié moins de tremblements, des éclairs plus pâles.", 0.45, 0.6],
@@ -1148,6 +1152,15 @@ func _build_hud() -> void:
 	w["banner"].modulate.a = 0
 	w["banner"].set_meta("still", true)
 	s.add_child(w["banner"])
+	w["count"] = _label("", ts("huge"), INK)         # (0.89) back from the pause: 3, 2, 1
+	w["count"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	w["count"].label_settings.outline_size = roundi(a(4))
+	w["count"].label_settings.outline_color = RELIC.darkened(0.5)
+	_place(w["count"], 0, 320 * 0.4 - 30, 569, 60)
+	w["count"].pivot_offset = Vector2(W / 2, a(30))
+	w["count"].visible = false
+	w["count"].set_meta("still", true)
+	s.add_child(w["count"])
 	var say = PanelContainer.new()                   # Histoire: what the guards say, typed out, at the top
 	say.add_theme_stylebox_override("panel", _kit_tall("menu-info"))
 	say.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1181,7 +1194,7 @@ func _build_hud() -> void:
 	s.add_child(skip)
 	w["hint"] = _label("", ts("l"))
 	w["hint"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(w["hint"], 0, 320 * 0.76 - 20, 569, 24)
+	_place(w["hint"], 0, 320 * 0.5 - 12, 569, 24)   # (0.89: mid-height, off the lane where things come at him)
 	w["hint"].pivot_offset = Vector2(W / 2, a(12))
 	w["hint"].visible = false
 	w["hint"].set_meta("still", true)
@@ -3233,6 +3246,15 @@ func _key_take(k: InputEventKey) -> void:
 	refresh_settings()
 
 ## (0.74) A computer (a keyboard likely): not a phone or a tablet.
+## (0.89) Entrée, when no action of Réglages → Touches has it: the whole talk at once (as « Passer »).
+func _enter_skips() -> bool:
+	if Keys.map.is_empty():
+		Keys.load_from({})
+	for a in Keys.map:
+		if KEY_ENTER in Keys.map[a] or KEY_KP_ENTER in Keys.map[a]:
+			return false
+	return true
+
 func _has_keyboard() -> bool:
 	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
 		return false
@@ -8166,6 +8188,8 @@ func resume() -> void:
 		state = "play"
 		show_screen("hud")
 		Audio.duck(false)
+		resume_t = Game.RESUME_WAIT + COUNT_LEAD if run != null and not run.race and not run.coop and (count_in_test or not testing) and Game.RESUME_WAIT > 0 else 0.0
+		count_shown = 0
 
 ## Feeds the objectives and the level with what just happened. Experience: a point every
 ## Progress.cfg.mpp metres (reglages/progression.txt), plus what each completed objective pays. The levels
@@ -8447,6 +8471,7 @@ func hud() -> void:
 		if on:
 			if w["say-text"].text != run.saying:
 				w["say-text"].text = run.saying
+				w["say-more"].text = ("%s : la suite%s" % [Keys.label(Keys.map["jump"][0]), " · Entrée : tout passer" if _enter_skips() else ""]) if _has_keyboard() and not _touch() else "Touche pour continuer"   # (0.89: the keys, on a computer)
 				var who_ = run.who.to_upper() if run.who != "" else "LES GARDES"
 				w["say-who"].text = who_
 				w["say-who"].label_settings.font_color = _who_colour(who_)
@@ -8604,6 +8629,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_prologue_next()
 			get_viewport().set_input_as_handled()
 			return
+		if state == "play" and act == "" and Keys.code_of(k) in [KEY_ENTER, KEY_KP_ENTER] and run != null and run.saying != "" and Game.say_by_touch(run):
+			Game.skip_talk(run)                      # (0.89) Entrée (no action's key): the whole talk at once, as « Passer »
+			get_viewport().set_input_as_handled()
+			return
 		if jump_key:
 			if state == "play":
 				press()
@@ -8753,6 +8782,8 @@ func _step(h: float) -> void:
 			Audio.sfx(ev)
 		if (ev == "hurt" or ev == "fatal") and not run.coop and not run.race:   # (0.89) the blow: the world holds
 			hit_stop = maxf(hit_stop, Game.STOP_KO if ev == "fatal" else Game.STOP_HIT)
+		if (ev == "hurt" or ev == "fatal") and _touch() and int(save["shake"]) > 0:   # (0.89) and a phone buzzes (Secousses)
+			Input.vibrate_handheld(roundi((90 if ev == "fatal" else 45) * (1.0 if int(save["shake"]) == 2 else 0.6)))
 		render.react(ev)                             # (0.78) Pépito's face, P.I.F.'s moves and moods
 		match ev:
 			"coin": stats["coins"] += 1
@@ -8893,6 +8924,8 @@ func _process(delta: float) -> void:
 				race.reach(race.me, run.dist)
 				race.gained(run.gold)                    # (0.56) my coins so far, for everyone's end screen
 				run.board = race.board() if race.running else []
+		elif resume_t > 0 and state == "play":       # (0.89) back from the pause: 3, 2, 1, the world still
+			resume_t -= dt
 		elif hit_stop > 0 and state == "play":       # (0.89) a blow: the world holds an instant, the screen still shakes
 			hit_stop -= dt
 			froze = true
@@ -8964,6 +8997,19 @@ func _process(delta: float) -> void:
 		elif rb.rotation != 0:
 			rb.rotation = 0
 			rb.scale = Vector2.ONE
+	Render.held = state == "pause" or (state == "play" and resume_t > 0)
+	if w.has("count"):                               # (0.89) 3, 2, 1: each digit comes in big and settles, with a tick
+		var cnt = ceili(resume_t / maxf(0.01, Game.RESUME_WAIT) * 3) if resume_t > 0 and resume_t <= Game.RESUME_WAIT and state == "play" else 0
+		w["count"].visible = cnt > 0
+		if cnt > 0:
+			if cnt != count_shown:
+				count_shown = cnt
+				w["count"].text = str(cnt)
+				Audio.sfx("tick")
+			var ph = fposmod(resume_t / maxf(0.01, Game.RESUME_WAIT) * 3, 1.0)
+			w["count"].scale = Vector2.ONE * (1.0 + 0.45 * ph * ph * ph)
+	if w.has("hint") and hint_step > 0 and run != null:   # (0.89) not over the guards' lines: there a press is for the words
+		w["hint"].visible = run.saying == "" and run.say_queue.is_empty()
 	if w.has("hint") and w["hint"].visible:          # it pulses gently
 		w["hint"].scale = Vector2.ONE * (1.0 + 0.025 * (1 - cos(time * TAU)))
 	for i in title_letters.size():                   # the title's letters hop one after the other

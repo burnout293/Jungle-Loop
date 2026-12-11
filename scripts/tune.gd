@@ -26,6 +26,7 @@ const KEYS := {
 		"nouveau decor histoire": ["ZONE", "n", 1.0],
 		"vitesse maximale run illimitee": ["SPEED_CAP", "n", M],
 		"vitesse maximale histoire": ["STORY_CAP", "n", M],
+		"decompte a la reprise": ["RESUME_WAIT", "n", 1.0],   # (0.89)
 	},
 	"dialogues en route": {                     # (0.82) Histoire: P.I.F. and Pépito on the way
 		"duree minimale": ["DIR_MIN", "n", 1.0],

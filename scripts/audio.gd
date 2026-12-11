@@ -9,6 +9,9 @@ const RATE := 32000
 # A fonceur's warning is a klaxon (no voice in the game), never twice within DANGER_GAP seconds.
 const DANGER_GAP := 1.6
 const DUCK := 0.3                              # how much of the music is left on the pause screen
+# (0.89) The sounds heard again and again: each time a little higher or lower (up to this much), never the very same
+const VARY := {"jump": 0.04, "bounce": 0.04, "break": 0.05, "crate": 0.05, "thud": 0.05, "flap": 0.06, "dodge": 0.04,
+	"dash": 0.04, "roll": 0.04, "pop": 0.05, "rustle": 0.06, "bonk": 0.05}
 
 var music_vol := 7
 var sfx_vol := 7
@@ -182,6 +185,8 @@ func sfx(name: String, pitch: float = 1.0, db: float = 0.0) -> void:
 		free_p = pool[0]
 		pool.push_back(pool.pop_front())
 	free_p.stream = sounds[name]
+	if VARY.has(name):
+		pitch *= 1.0 + randf_range(-VARY[name], VARY[name])
 	free_p.pitch_scale = pitch
 	free_p.volume_db = linear_to_db(maxf(0.0001, gain_of(sfx_vol))) + db   # (0.89: `db`, a sound a little softer or louder)
 	free_p.play()

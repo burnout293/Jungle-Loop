@@ -8,8 +8,9 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "ride_t": 2.0, "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0, "pilot": false}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "ride_t": 2.0, "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0, "pilot": false, "pauseat": -1.0}
 var t := 0.0
+var resume_in := 0.0                   # (0.89) --pauseat: back from the pause this long after it
 var next_press := 0.6
 var hold_left := 0.0
 var next_print := 1.0
@@ -41,6 +42,7 @@ func _ready() -> void:
 			"pilot": opts["pilot"] = true          # (0.87) level 3's corridor played well (films): ball, jumps, vault
 			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
+			"pauseat": opts["pauseat"] = float(kv[1])   # (0.89) seconds into the run: a pause, back 0.6 s later (its 3, 2, 1)
 			"chase": opts["chase"] = float(kv[1])   # (0.83) the rhino's chase on the home screen, Jouer this many s in
 			"trans": Game.TRANS = kv[1]            # (0.83) forced: borne, brume, porte (none: by the scenery)
 			"hitbox": opts["hitbox"] = true
@@ -305,6 +307,15 @@ func _process(delta: float) -> void:
 		r.mate = {"x": r.cam + r.sx - 110, "y": Game.floor_at(r, r.cam + r.sx - 110), "vy": 0.0, "g": true, "f": false, "ph": r.p.phase + 1.5, "b": opts["mate"] == "bubble", "d": r.dist}
 		if not was:
 			r.mate_bubble = Vector2(r.cam + r.sx, Game.GROUND - 150)
+	if opts["pauseat"] >= 0 and r.t > opts["pauseat"] and main.state == "play" and not r.dead:   # (0.89) a pause...
+		opts["pauseat"] = -1.0
+		main.count_in_test = true
+		main.pause()
+		resume_in = 0.6
+	if resume_in > 0:                                 # ... and back: the 3, 2, 1
+		resume_in -= delta
+		if resume_in <= 0 and main.state == "pause":
+			main.resume()
 	if opts["switch"] >= 0 and r.t > opts["switch"]:   # (0.83) the next scenery now (a transition, filmed)
 		opts["switch"] = -1.0
 		r.next_biome_at = r.dist

@@ -81,6 +81,7 @@ static var STORY_CHAP := 0
 static var HURT_INV := 1.6          # invincible this long after a blow
 static var STOP_HIT := 0.07         # (0.89) the world stops this long at a blow (main.gd: alone, never for two or in a race)
 static var STOP_KO := 0.14          # (0.89) and at the blow that ends the run
+static var RESUME_WAIT := 1.2       # (0.89) back from the pause: 3, 2, 1 this long, the world still (alone; 0: none)
 static var LAVA_KICK := 620.0       # (0.84) Sol de lave: thrown up out of the lava this fast
 static var LAVA_FROM := 6.0         # (0.84) ... from this many metres (the temple's doorstep is stone)
 
