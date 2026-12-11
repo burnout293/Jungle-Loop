@@ -165,7 +165,7 @@ func set_biome(_i: int) -> void:
 
 # ---------- effects ----------
 
-func sfx(name: String, pitch: float = 1.0) -> void:
+func sfx(name: String, pitch: float = 1.0, db: float = 0.0) -> void:
 	if sfx_vol <= 0 or not sounds.has(name):
 		return
 	if name == "warn":
@@ -183,7 +183,7 @@ func sfx(name: String, pitch: float = 1.0) -> void:
 		pool.push_back(pool.pop_front())
 	free_p.stream = sounds[name]
 	free_p.pitch_scale = pitch
-	free_p.volume_db = linear_to_db(maxf(0.0001, gain_of(sfx_vol)))
+	free_p.volume_db = linear_to_db(maxf(0.0001, gain_of(sfx_vol))) + db   # (0.89: `db`, a sound a little softer or louder)
 	free_p.play()
 
 static func hz(semi: float) -> float:

@@ -57,6 +57,10 @@ const COIN_SCALE := [0, 2, 4, 7, 9]
 const COIN_GAP := 0.35
 var coin_chain := 0
 var coin_at := -9.0
+## (0.89) A blow stops the world an instant (Game.STOP_HIT, STOP_KO), alone only: the screen still shakes, a
+## tap made meanwhile is kept for the step after it.
+var hit_stop := 0.0
+var froze := false
 ## (11/12) Réglages → Secousses: 2 strong (as before), 1 soft, 0 none; the shake and the flashes it gives.
 const SHAKES := {2: ["Oui", "L'écran tremble et s'éclaire aux chocs.", 1.0, 1.0],
 	1: ["Peu", "Moitié moins de tremblements, des éclairs plus pâles.", 0.45, 0.6],
@@ -5479,6 +5483,7 @@ func go(name: String) -> void:
 		Game.launch(run)                             # rumble, then the doorway blows out
 		Debug.debug_run(run)                         # what the debug menu asks for, if anything
 		dead_for = 0
+		hit_stop = 0.0
 		_fill_hud()
 		photo = null
 		photo_taken = false
@@ -8743,9 +8748,11 @@ func _step(h: float) -> void:
 			var since = run.t - coin_at
 			coin_chain = mini(coin_chain + 1, COIN_SCALE.size() - 1) if since >= 0 and since < COIN_GAP else 0
 			coin_at = run.t
-			Audio.sfx(ev, pow(2.0, COIN_SCALE[coin_chain] / 12.0))
+			Audio.sfx(ev, pow(2.0, COIN_SCALE[coin_chain] / 12.0), -0.5 * coin_chain)   # (higher sounds louder: a little softer)
 		else:
 			Audio.sfx(ev)
+		if (ev == "hurt" or ev == "fatal") and not run.coop and not run.race:   # (0.89) the blow: the world holds
+			hit_stop = maxf(hit_stop, Game.STOP_KO if ev == "fatal" else Game.STOP_HIT)
 		render.react(ev)                             # (0.78) Pépito's face, P.I.F.'s moves and moods
 		match ev:
 			"coin": stats["coins"] += 1
@@ -8886,6 +8893,10 @@ func _process(delta: float) -> void:
 				race.reach(race.me, run.dist)
 				race.gained(run.gold)                    # (0.56) my coins so far, for everyone's end screen
 				run.board = race.board() if race.running else []
+		elif hit_stop > 0 and state == "play":       # (0.89) a blow: the world holds an instant, the screen still shakes
+			hit_stop -= dt
+			froze = true
+			run.flash = maxf(0, run.flash - dt * 4)  # (its red fades as ever: no longer for the stop)
 		else:
 			_step(dt)
 		if hint_step == 2:
@@ -8930,7 +8941,9 @@ func _process(delta: float) -> void:
 		if req_t <= 0:
 			req_t = 8.0
 			_poll_requests()
-	_taps_done()
+	if not froze:                                    # (0.89: a tap during a blow's stop waits for the step after it)
+		_taps_done()
+	froze = false
 	if scanning:
 		_scan_tick()
 	if held != null and is_instance_valid(held) and state == "menu" and not tip_held and time - held_t > 0.45:

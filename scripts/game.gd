@@ -79,6 +79,8 @@ const RELIC_PIECE_NAMES := ["La couronne de Vorace", "La tête d'ambre", "La tê
 static var STORY_TRY := 1
 static var STORY_CHAP := 0
 static var HURT_INV := 1.6          # invincible this long after a blow
+static var STOP_HIT := 0.07         # (0.89) the world stops this long at a blow (main.gd: alone, never for two or in a race)
+static var STOP_KO := 0.14          # (0.89) and at the blow that ends the run
 static var LAVA_KICK := 620.0       # (0.84) Sol de lave: thrown up out of the lava this fast
 static var LAVA_FROM := 6.0         # (0.84) ... from this many metres (the temple's doorstep is stone)
 
@@ -144,7 +146,8 @@ static var SPEED_GAIN := 5.0
 static var SPEED_SPRINT := 160.0
 const RAMP := 70.0
 static var JUMP_V := 760.0
-const COYOTE := 0.1                     # (11/12) a press a moment after he ran off an edge still jumps, as from the floor
+static var COYOTE := 0.1                # (0.89) a press a moment after he ran off an edge still jumps, as from the floor
+static var JUMP_BUF := 0.12             # a press a moment before he lands: remembered, the jump comes as he lands
 static var JUMP_DOUBLE := 700.0
 static var JUMP_GRAVITY := 2400.0
 static var JUMP_HELD := 1500.0
@@ -5781,7 +5784,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					p.vy = minf(p.vy, -flap(run))
 					run.events.append("flap")
 				else:
-					p.buf = 0.12                     # pressed just before landing: remembered
+					p.buf = JUMP_BUF                 # pressed just before landing: remembered
 			if p.rotor and not mounted and _vault_near(run, px):
 				p.rotor = false                      # (0.87) level 3's vault ahead: no room for the rotor
 			if not input.hold:

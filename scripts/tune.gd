@@ -55,6 +55,8 @@ const KEYS := {
 		"elan du double saut": ["JUMP_DOUBLE", "n", M],
 		"gravite en montee bouton tenu": ["JUMP_HELD", "n", M],
 		"ressort": ["SPRING_K", "n", PC],
+		"grace au bord": ["COYOTE", "n", 1.0],     # (0.89)
+		"appui retenu avant l atterrissage": ["JUMP_BUF", "n", 1.0],
 	},
 	"vol": {
 		"montee": ["FLAP_LV", "lv", M],
@@ -65,10 +67,12 @@ const KEYS := {
 		"coeurs au depart": ["HEARTS", "i", 1.0],
 		"coeurs en histoire": ["STORY_HEARTS", "i", 1.0],
 		"invincible apres un coup": ["HURT_INV", "n", 1.0],
+		"arret sur image au coup": ["STOP_HIT", "n", 1.0],   # (0.89)
+		"arret sur image au ko": ["STOP_KO", "n", 1.0],
 	},
 	"objets": {
-		"couteau suisse, zone": ["SWISS_ZONE", "n", 1.0],
-		"couteau suisse, vitesse": ["SWISS_SLOW", "n", PC],
+		"couteau suisse zone": ["SWISS_ZONE", "n", 1.0],
+		"couteau suisse vitesse": ["SWISS_SLOW", "n", PC],
 		"aimant": ["MAGNET", "lv", M],
 		"gemmes dispersees": ["SCATTER", "lv", PC],
 		"valeur des gemmes": ["GEMS", "gems", 1.0],
