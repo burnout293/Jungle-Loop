@@ -63,8 +63,9 @@ var hit_stop := 0.0
 var froze := false
 var resume_t := 0.0                    # (0.89) back from the pause: 3, 2, 1 (Game.RESUME_WAIT), the world still
 var count_shown := 0
-var count_in_test := false
-var skip_for := 0.0                    # (0.89) how long the end has been ready to be hurried (its line shown after a moment)             # (a bench filming it: --pauseat)
+var count_in_test := false             # (a bench filming it: --pauseat)
+var skip_for := 0.0                    # (0.89) how long the end has been ready to be hurried (its line shown after a moment)
+var pad_seen := false                              # (0.89) the last press came from a gamepad (the keys named on « Rejouer »)
 const COUNT_LEAD := 0.42               # (the pause's panels on their way out first: their slide, show_screen)
 ## (11/12) Réglages → Secousses: 2 strong (as before), 1 soft, 0 none; the shake and the flashes it gives.
 const SHAKES := {2: ["Oui", "L'écran tremble et s'éclaire aux chocs.", 1.0, 1.0],
@@ -2414,8 +2415,23 @@ func tally_play() -> void:
 	w["tally-up"].modulate.a = 0
 	for k in ["tally-gain", "tally-best", "tally-level", "tally-xprow"]:
 		w[k].modulate.a = 0
-	w["tally-next"].visible = false
-	w["tally-again"].visible = false
+	var again: Button = w["tally-again"]             # (0.89) « Rejouer » almost at once: straight on, the count going on
+	var next_b: Button = w["tally-next"]             # behind; « Suivant » keeps its place, unseen (Rejouer never moves)
+	again.visible = _again_ok()
+	next_b.visible = again.visible
+	for b in [again, next_b]:
+		b.modulate.a = 0
+		b.scale = Vector2.ONE
+		b.disabled = true
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE # (a touch there meanwhile: the count's, as anywhere)
+	again.text = _again_text()
+	if again.visible:
+		var at = create_tween()
+		at.tween_interval(0.35)                      # (not a press still going on from the run)
+		at.tween_callback(func() -> void:
+			again.disabled = false
+			again.mouse_filter = Control.MOUSE_FILTER_STOP)
+		at.tween_property(again, "modulate:a", 1.0, 0.2)
 	tally_level = Progress.level_info(xp0)["level"]
 	_tally_dist(0)
 	_tally_gold(0)
@@ -2551,14 +2567,22 @@ func _tally_end() -> void:
 	tally_phase = "done"
 	if state != "tally":
 		return
+	var b: Button = w["tally-next"]
+	b.visible = true
+	b.disabled = false
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.pivot_offset = b.size / 2
+	b.scale = Vector2(0.6, 0.6)
+	b.modulate.a = 0
 	var tw = create_tween().set_parallel()
-	for b in [w["tally-next"], w["tally-again"]]:
-		b.visible = b == w["tally-next"] or _again_ok()
-		b.pivot_offset = b.size / 2
-		b.scale = Vector2(0.6, 0.6)
-		b.modulate.a = 0
-		tw.tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(b, "modulate:a", 1.0, 0.2)
+	tw.tween_property(b, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "modulate:a", 1.0, 0.2)
+	var again: Button = w["tally-again"]             # (0.89: there since the start, unless it was not wanted)
+	if again.visible:
+		again.disabled = false
+		again.mouse_filter = Control.MOUSE_FILTER_STOP
+		if again.modulate.a < 1:
+			tw.tween_property(again, "modulate:a", 1.0, 0.2)
 
 ## A touch (or the jump key) during the count: the step under way, finished at once.
 func _tally_tap() -> void:
@@ -2597,17 +2621,30 @@ func tally_view() -> void:
 	tally_level = 999
 	_tally_xp(over_info.get("xp0", save["xp"]), over_info.get("xp1", save["xp"]))
 	w["tally-next"].visible = true
-	w["tally-next"].modulate.a = 1
-	w["tally-next"].scale = Vector2.ONE
 	w["tally-again"].visible = _again_ok()
-	w["tally-again"].modulate.a = 1
-	w["tally-again"].scale = Vector2.ONE
+	w["tally-again"].text = _again_text()
+	for b in [w["tally-next"], w["tally-again"]]:
+		b.modulate.a = 1
+		b.scale = Vector2.ONE
+		b.disabled = false
+		b.mouse_filter = Control.MOUSE_FILTER_STOP
 
 ## « Suivant »: the end screen, where the objectives move on and the photo comes in.
 ## (0.89) « Rejouer » on the count, beside « Suivant »: only when nothing more is to be seen (no level gained, no urn
 ## won: those wait for their panels), and alone.
 func _again_ok() -> bool:
 	return levels_due.is_empty() and urns_due.is_empty() and not coop_last
+
+## (0.89) « Rejouer » with its key: Entrée on a computer, Y on a gamepad (the jump key goes through the count).
+func _again_text() -> String:
+	if pad_seen:
+		return "Rejouer (Y)"
+	if _has_keyboard() and not _touch() and _enter_skips():
+		return "Rejouer (Entrée)"
+	return "Rejouer"
+
+func _again_live() -> bool:
+	return state == "tally" and w["tally-again"].visible and not w["tally-again"].disabled
 
 func _tally_again() -> void:
 	if state != "tally":
@@ -8509,7 +8546,7 @@ func hud() -> void:
 		if on:
 			if w["say-text"].text != run.saying:
 				w["say-text"].text = run.saying
-				w["say-more"].text = ("%s : la suite%s" % [Keys.label(Keys.map["jump"][0]), " · Entrée : tout passer" if _enter_skips() else ""]) if _has_keyboard() and not _touch() else "Touche pour continuer"   # (0.89: the keys, on a computer)
+				w["say-more"].text = "A : la suite" if pad_seen else ("%s : la suite%s" % [Keys.label(Keys.map["jump"][0]), " · Entrée : tout passer" if _enter_skips() else ""]) if _has_keyboard() and not _touch() else "Touche pour continuer"   # (0.89: the keys, on a computer; a gamepad's own)
 				var who_ = run.who.to_upper() if run.who != "" else "LES GARDES"
 				w["say-who"].text = who_
 				w["say-who"].label_settings.font_color = _who_colour(who_)
@@ -8662,6 +8699,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if k.echo:
 			return
+		pad_seen = false
 		if state == "prologue":                      # (0.77) any key: the next line; Échap: straight to the game
 			if Keys.code_of(k) == KEY_ESCAPE:
 				_prologue_end()
@@ -8671,6 +8709,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if state == "play" and act == "" and Keys.code_of(k) in [KEY_ENTER, KEY_KP_ENTER] and run != null and run.saying != "" and Game.say_by_touch(run):
 			Game.skip_talk(run)                      # (0.89) Entrée (no action's key): the whole talk at once, as « Passer »
+			get_viewport().set_input_as_handled()
+			return
+		if state == "tally" and act == "" and Keys.code_of(k) in [KEY_ENTER, KEY_KP_ENTER]:
+			if _again_live():
+				_tally_again()                       # (0.89) Entrée: « Rejouer » (else, as the jump key: the count's next step)
+			else:
+				_tally_tap()
 			get_viewport().set_input_as_handled()
 			return
 		if jump_key:
@@ -8708,6 +8753,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventJoypadButton:          # 0.48: a gamepad (Steam Deck, a pad on a PC or a phone)
 		var j: InputEventJoypadButton = event
+		if j.pressed:
+			pad_seen = true
 		if j.button_index == JOY_BUTTON_A:
 			if not j.pressed:
 				input.hold = false
@@ -8728,7 +8775,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif j.button_index == JOY_BUTTON_X:
 			input.slow = true
 		elif j.button_index == JOY_BUTTON_Y:
-			input.tnt = true
+			if state == "tally":
+				if _again_live():
+					_tally_again()                   # (0.89) Y on the count: « Rejouer »
+			else:
+				input.tnt = true
 		elif j.button_index == JOY_BUTTON_RIGHT_SHOULDER:
 			input.monster = true
 		elif j.button_index == JOY_BUTTON_LEFT_SHOULDER or j.button_index == JOY_BUTTON_DPAD_DOWN:
@@ -8987,7 +9038,7 @@ func _process(delta: float) -> void:
 				if not run.race:                     # (0.57: not in a race: no end screen for it, and reading the
 					_take_photo()                    # picture back is heavy on a slow phone)
 			dead_for += dt
-			if dead_for > 0.9:
+			if dead_for > (0.45 if run.fast else 0.9):   # (0.89: hurried by a press, a shorter beat)
 				game_over()
 		if state == "play" and run.spectating and not race.running and not watch_done:
 			watch_done = true                        # (0.57) decided: its results over the view, which stays
@@ -9056,7 +9107,7 @@ func _process(delta: float) -> void:
 		var can = state == "play" and run != null and Game.end_skippable(run)
 		if can and skip_for == 0.0:
 			var jk: Array = Keys.map.get("jump", [])
-			w["skip-text"].text = ("%s : passer" % Keys.label(jk[0])) if _has_keyboard() and not _touch() and not jk.is_empty() else "Touche pour passer"
+			w["skip-text"].text = "A : passer" if pad_seen else ("%s : passer" % Keys.label(jk[0])) if _has_keyboard() and not _touch() and not jk.is_empty() else "Touche pour passer"
 		skip_for = skip_for + delta if can else 0.0
 		w["skip"].visible = skip_for > 0.6
 		w["skip"].modulate.a = clampf((skip_for - 0.6) / 0.3, 0.0, 1.0) * (0.85 + 0.15 * sin(time * 4.0))

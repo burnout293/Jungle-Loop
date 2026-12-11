@@ -306,12 +306,14 @@ func _process(delta: float) -> void:
 		return
 	if main.state == "tally":
 		over_for += delta
-		if opts["quick"] and over_for > 0.25:        # (0.89) in a hurry: a touch, then « Rejouer » once it is there
-			over_for = 0
-			if main.w["tally-again"].visible:
-				main._tally_again()
-			else:
-				main._tally_tap()
+		if opts["quick"] and over_for > 0.25:        # (0.89) in a hurry: Entrée, as a player's keyboard would (« Rejouer »
+			over_for = 0                             # once it is there, else the count's next step)
+			for down in [true, false]:
+				var ev = InputEventKey.new()
+				ev.keycode = KEY_ENTER
+				ev.physical_keycode = KEY_ENTER
+				ev.pressed = down
+				Input.parse_input_event(ev)
 			return
 		if over_for > 1.5:
 			over_for = 0

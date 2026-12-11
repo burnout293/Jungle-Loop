@@ -81,6 +81,7 @@ static var STORY_CHAP := 0
 static var HURT_INV := 1.6          # invincible this long after a blow
 static var STOP_HIT := 0.07         # (0.89) the world stops this long at a blow (main.gd: alone, never for two or in a race)
 static var STOP_KO := 0.14          # (0.89) and at the blow that ends the run
+static var LAND_SOUND_V := 250.0     # (0.89) coming down at least this fast (units a second): a soft thud
 static var END_FAST := 5.0           # (0.89) knocked out, no chance left: a press hurries the end this many times (1: never)
 static var RESUME_WAIT := 1.2       # (0.89) back from the pause: 3, 2, 1 this long, the world still (alone; 0: none)
 static var LAVA_KICK := 620.0       # (0.84) Sol de lave: thrown up out of the lava this fast
@@ -5891,6 +5892,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 							on = pl
 							break
 				if not is_nan(land):
+					var vy_in = p.vy                     # (0.89: how hard he comes down, for the sound)
 					p.y = land
 					p.vy = 0
 					p.ground = true
@@ -5902,11 +5904,14 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					p.flew = false
 					p.spin = 0
 					p.vine_leap = false
+					var thumped = p.diving or (gorilla and mounted)
 					if p.diving:                         # the boots hit the floor: the quake
 						p.diving = false
 						quake(run, px, land)
 					if gorilla and mounted:              # (0.86) the gorilla lands: the crates around it burst
 						slam(run, px, land, M["slam"])
+					if vy_in > LAND_SOUND_V and not thumped:
+						run.events.append("touchdown")   # (0.89) a soft thud: his weight (the quake, the slam have theirs)
 					for i in 5:
 						part(run, px + rnd(-16, 16), land - 2, rnd(-140, 140), rnd(-70, -20), 0.3, Color("#f4f0e0"), rnd(4, 8), 0)
 					if on != null:

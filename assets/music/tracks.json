@@ -1,4 +1,5 @@
 {
   "menu": { "file": "menu-mystere.mp3" },
-  "run": { "file": "run-brass.mp3" }
+  "run": { "file": "run-brass.mp3" },
+  "lufs": { "menu-mystere.mp3": -13.2, "run-brass.mp3": -12.1, "run-orage.mp3": -11.0 }
 }

@@ -9,9 +9,12 @@ const RATE := 32000
 # A fonceur's warning is a klaxon (no voice in the game), never twice within DANGER_GAP seconds.
 const DANGER_GAP := 1.6
 const DUCK := 0.3                              # how much of the music is left on the pause screen
+## (0.89) Every piece of music as loud as the quietest one: tracks.json's "lufs" holds each file's loudness
+## (BS.1770 integrated, measured on the file), and a louder file is brought down to this. Never up.
+const MUSIC_LUFS := -13.2
 # (0.89) The sounds heard again and again: each time a little higher or lower (up to this much), never the very same
 const VARY := {"jump": 0.04, "bounce": 0.04, "break": 0.05, "crate": 0.05, "thud": 0.05, "flap": 0.06, "dodge": 0.04,
-	"dash": 0.04, "roll": 0.04, "pop": 0.05, "rustle": 0.06, "bonk": 0.05}
+	"dash": 0.04, "roll": 0.04, "pop": 0.05, "rustle": 0.06, "bonk": 0.05, "touchdown": 0.07}
 
 var music_vol := 7
 var sfx_vol := 7
@@ -28,6 +31,7 @@ var pending_t := 0.0
 var pool: Array = []
 var sounds := {}                               # name -> AudioStreamWAV
 var played := {}                               # (0.89) how many times each sound was asked for (the bench's --sounds)
+var trim_db := 0.0                             # (0.89) the playing file's own trim (MUSIC_LUFS)
 var todo: Array = []                           # effects still to render
 var recipes := {}
 var last_danger := -9.0
@@ -81,7 +85,14 @@ func gain_of(v: int) -> float:
 
 func _level() -> void:
 	var g = gain_of(music_vol) * (DUCK if ducked else 1.0)
-	player.volume_db = linear_to_db(maxf(0.0001, g))
+	player.volume_db = linear_to_db(maxf(0.0001, g)) + trim_db
+
+## (0.89) How much a file is brought down to sound as loud as the others (0: not measured, or the quietest).
+func trim_of(file: String) -> float:
+	var lufs = tracks.get("lufs", {})
+	if lufs is Dictionary and lufs.has(file):
+		return minf(0.0, MUSIC_LUFS - float(lufs[file]))
+	return 0.0
 
 func set_volumes(music_v: int, sfx_v: int) -> void:
 	music_vol = music_v
@@ -116,6 +127,7 @@ func _play_file(which: String) -> void:
 		stream.loop = true
 	player.stream = stream
 	player.pitch_scale = 1
+	trim_db = trim_of(path.get_file())
 	_level()
 	player.play()
 
@@ -353,6 +365,8 @@ func _recipes() -> Dictionary:
 		# meant to be soft), and a higher, longer one as the world starts again
 		"count": [T(880, 0.11, "square", 0.17), T(1760, 0.11, "sine", 0.06)],
 		"go": [T(1320, 0.2, "square", 0.135), T(2640, 0.2, "sine", 0.04)],
+		# (0.89) a landing: a soft dusty thud, 6 dB under the jump, around 500 Hz (heard on a phone's speaker too)
+		"touchdown": [N(0.05, 0.45, 520), T(180, 0.05, "sine", 0.13, 0, 100)],
 		"fill": [T(880, 0.045, "square", 0.06, 0, 1040)],                                          # a bar filling (pitched up as it fills)
 		"impact": [T(110, 0.42, "sine", 0.55, 0, 44), N(0.24, 0.38, 900), T(660, 0.3, "triangle", 0.15, 0.03, 990)],   # the count's punch
 		"quest": arp([7, 12, 16], 0.2, "triangle", 0.2, 0.08),
