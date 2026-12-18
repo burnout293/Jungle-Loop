@@ -75,6 +75,7 @@ const KEYS := {
 	"frole": {                                  # (12/12) « Frôlé ! »: a danger gone by him this near, untouched
 		"distance maximale": ["GRAZE_MAX", "n", M],
 		"serie": ["GRAZE_CHAIN", "n", 1.0],
+		"mouvement recent": ["GRAZE_MOVE", "n", 1.0],
 		"or": ["GRAZE_GOLD", "i", 1.0],
 		"or maximum": ["GRAZE_GOLD_MAX", "i", 1.0],
 		"duree du mot": ["POP_LIFE", "n", 1.0],
@@ -84,6 +85,8 @@ const KEYS := {
 		"repos": ["FOREST_REST", "pair", 1.0],
 		"troncons par vague": ["FOREST_WAVE", "i", 1.0],
 		"motifs entre deux vagues": ["FOREST_TALE", "i", 1.0],
+		"champignon": ["SHROOM_V", "n", 1.0],
+		"annonce des fleches": ["ARROW_WARN", "n", 1.0],
 		"palier": ["FOREST_STEP", "n", 1.0],
 	},
 	"objets": {

@@ -40,6 +40,28 @@ func road(sd: int, metres: float) -> Dictionary:
 			secs[s["x0"]] = s
 	return {"marks": marks, "secs": secs.values(), "branches": grounds}
 
+## One step of the run with a press (down) and the button held or not.
+func press(r, inp, down: bool, held: bool) -> void:
+	if down:
+		inp.pressed = true
+	inp.hold = held
+	Game.update(r, 1.0 / 60, inp)
+	inp.pressed = false
+	r.events.clear()
+
+## An empty road, him back on the ground, three hearts.
+func bare(r, inp) -> void:
+	r.obs.clear()
+	r.plats.clear()
+	r.p.plat = null                                  # (the walkway he stood on is gone too)
+	r.p.ground = false
+	r.next_x = r.cam + 9000.0
+	for i in 90:
+		press(r, inp, false, false)
+	r.next_x = r.cam + 9000.0
+	r.p.inv = 0
+	r.hearts = 3
+
 func _init() -> void:
 	Tune.load_file()
 	Game.set_shapes(FileAccess.get_file_as_string("res://reglages/patterns.txt"))
@@ -109,6 +131,52 @@ func _init() -> void:
 	Game.add_hover(r, r.cam + r.sx + 300, Game.FOREST_SKIM, PI * 1.5).amp = 0.0
 	for i in 60 * 2:
 		Game.update(r, 1.0 / 60, inp)
-	check(r.grazes == 1 and r.gold > g0 and r.hearts == 2, "au ras des cheveux : « Frôlé ! », un peu d'or, aucun coup (%d)" % r.grazes)
+	check(r.grazes == 0 and r.hearts == 2, "courir dessous sans rien faire : pas un frôlé (%d)" % r.grazes)
+	r.obs.clear()
+	Game.add_hover(r, r.cam + r.sx + r.speed * 0.82, Game.FOREST_SKIM, PI * 1.5).amp = 0.0
+	for i in 60 * 2:                                 # a tap: back on the ground just before it
+		press(r, inp, i == 0, i < 2)
+	check(r.grazes == 1 and r.gold > g0 and r.hearts == 2, "retombé juste avant, au ras des cheveux : « Frôlé ! », un peu d'or, aucun coup (%d)" % r.grazes)
+
+	# --- the mushroom: it throws him to the second floor, whatever he does, and never hurts ---
+	for held in [false, true]:
+		bare(r, inp)
+		Game.add_shroom(r, r.cam + r.sx + 300, 0)
+		Game.add_branch(r, r.cam + r.sx + 300 + r.speed * 0.5, 2000.0, 2)
+		var top := 1e9
+		var there := false
+		for i in 60 * 3:
+			press(r, inp, false, held)
+			top = minf(top, r.p.y)
+			there = there or (r.p.ground and r.p.plat != null and r.p.y < Game.GROUND - Game.FLOOR_H * 1.5)
+		check(there and r.hearts == 3, "un champignon jette au 2e étage, %s (sommet %d u)" % ["appui tenu" if held else "sans appui", roundi(Game.GROUND - top)])
+
+	# --- an arrow meets him where it is drawn, its « ! » shown long enough before ---
+	for sd in [1, 2, 3]:
+		r = Game.new_run({}, "endless", 7 + sd)
+		r.max_hearts = 3
+		Game.launch(r)
+		bare(r, inp)
+		r.p.inv = 0
+		var at = r.cam + r.sx + r.speed * (2.0 + sd * 0.4)
+		var o = Game.add_arrow(r, at, 0)
+		var warned := -1.0
+		var hit := INF
+		for i in 60 * 5:
+			Game.update(r, 1.0 / 60, inp)
+			if warned < 0 and o.state == "warn":
+				warned = r.t
+			if hit == INF and r.hearts < 3:
+				hit = r.cam + r.sx
+				warned = r.t - warned
+		check(absf(hit - at) < r.speed * 0.12 and warned >= 0.6, "une flèche arrive là où elle est dessinée (à %d u près, annoncée %.2f s avant)" % [roundi(absf(hit - at)) if hit < INF else -1, warned])
+
+	# --- a section begun is laid to its end: nothing (a talk, a swarm, Vorace) cuts it halfway ---
+	var cut: Array = []
+	for sd in [1, 2, 3, 4]:
+		for q in road(sd, 1300.0)["secs"].slice(0, -1):   # (the last one: still being laid)
+			if q["c"] < q["cols"]:
+				cut.append("%s à %d m (graine %d)" % [q["name"], q["x0"] / Game.PPM, sd])
+	check(cut.is_empty(), "un tronçon commencé est posé jusqu'au bout %s" % ", ".join(cut))
 	print("BILAN forêt 0.90 : %d vérifications, %d échecs" % [n, fails])
 	quit(1 if fails else 0)

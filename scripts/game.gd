@@ -86,8 +86,9 @@ static var END_FAST := 5.0           # (0.89) knocked out, no chance left: a pre
 static var RESUME_WAIT := 1.2       # (0.89) back from the pause: 3, 2, 1 this long, the world still (alone; 0: none)
 # (12/12) « Frôlé ! »: a danger gone by him untouched, its box (as the blows test it) this near his at the closest, is a
 # near miss: a word over him, a ping, a little gold. Several in a row (each within GRAZE_CHAIN of the last) climb a scale.
-static var GRAZE_MAX := 22.0         # game units between the two boxes at the closest (the pictures' edges: about 6 art px)
+static var GRAZE_MAX := 28.0         # game units between the two boxes at the closest (the pictures' edges: about 6 art px)
 static var GRAZE_CHAIN := 3.5        # seconds: a near miss this soon after the last one carries on the series
+static var GRAZE_MOVE := 0.2         # seconds: ... only if he has been in the air this lately (0: running on under it is enough)
 static var GRAZE_GOLD := 1           # coins of gold for one, and one more each step of a series, up to GRAZE_GOLD_MAX
 static var GRAZE_GOLD_MAX := 4
 static var POP_LIFE := 0.85          # seconds a word stays over him (it rises, then fades its last third)
@@ -883,8 +884,13 @@ static var FOREST_ON := true
 static var FOREST_FROM := 70.0         # metres: the warm-up's end
 static var FLOOR_H := 158.0            # one floor up: a full press climbs it, a tap (under 0.15 s) never does
 const FOREST_CELL := 0.1               # seconds: one column of a drawing
+const FOREST_SHORT := 5.6              # seconds: less room than that, no section is begun (the shortest fits)
 const FOREST_CHUNK := 8                # columns laid at a time
 const BRAMBLE_H := 58.0               # the brambles on the ground (their thorns a little higher)
+const SHROOM_W := 94.5                 # the bouncing mushroom: its cap (42 px), how high it stands out of the grass
+const SHROOM_H := 58.0
+static var SHROOM_V := 1336.0          # ... its throw: the walkway of the second floor, with a little to spare
+static var ARROW_WARN := 1.25          # a flyer sent along a floor: its "!" shows that long before it goes
 const FOREST_SKIM := 132.0             # a spider that stops just over his hair (its middle over the floor)
 const FOREST_LOW_CEIL := 290.0         # ... just under a tap's height: a full press hits it
 static var FOREST_REST := [0.5, 1.4]   # seconds of calm after a section, and after a wave of them
@@ -923,6 +929,7 @@ class Player:
 	var squash := 0.0
 	var hang := false
 	var vine_leap := false
+	var sprung := false         # (19/12) thrown up by a bouncing mushroom: the same height, the button held or not
 	var ball = null
 	var balled := 0.0
 	var diving := false     # Bottes de métal: plunging down, the quake when he lands
@@ -966,6 +973,8 @@ class Obs:
 	var vy := 0.0
 	var g := 0.0
 	var up := false          # (0.87) spikes hanging under the vault, points down
+	var lead := 0.0          # (19/12) a flyer sent along a floor (reglages/foret.txt, D): its own warning time, its height kept
+	var squash := 0.0        # (19/12) a bouncing mushroom, pressed down: 1 as he leaves it, back to 0
 	var tuft := false        # (19/12) a "hover" hanging under a walkway: a tuft of brambles, no spider
 	var near := INF          # (12/12) « Frôlé ! »: the nearest he went by it so far (box to box, game units)
 	var touch := false       # ... he touched it (a blow, or let through): never a near miss then
@@ -1376,6 +1385,7 @@ class Run:
 	var graze_n := 0               # ... near misses in a row (each within GRAZE_CHAIN of the last)
 	var graze_t := -99.0           # ... the run's time of the last one
 	var grazes := 0                # ... all of this run's
+	var air_t := -99.0             # ... the run's time he was last in the air: a danger he did nothing about is no exploit
 
 	## (0.65) The gravity powers: Gravité augmentée (lower, quicker jumps), Gravité réduite (higher, slower).
 	func grav() -> float:
@@ -1609,11 +1619,15 @@ static func forest_open(run: Run, x: float, tier: int) -> bool:
 		return false
 	if x < run.calm_until or x < run.easy_until or (x >= run.trans_calm.x and x < run.trans_calm.y):
 		return false
-	if run.fm != null or run.fm_due or boss_road(run, x) or not run.drop_kinds.is_empty():
+	if run.fm != null or boss_road(run, x) or not run.drop_kinds.is_empty():
 		return false
 	if run.coop and x >= run.coop_xb - COOP_CALM and x < run.coop_xb + COOP_VIEW:
 		return false
-	if run.sec == null:                              # (a section once begun is not cut for an animal)
+	if run.sec != null and absf(run.sec["x"] - x) > 1.0:   # cut short by something else on the road: never taken up
+		run.sec = null                               # again further on (its brambles without their walkway)
+	if run.sec == null:                              # (once begun, it is not cut for an animal nor for a swarm due)
+		if run.fm_due or forest_room(run, x) < FOREST_SHORT:
+			return false
 		if run.chase_due > 0 and x / PPM >= run.chase_due:
 			return false
 		if x / PPM >= run.next_mount and run.mounts.size() > 0 and run.items.is_empty():
@@ -1621,6 +1635,22 @@ static func forest_open(run: Run, x: float, tier: int) -> bool:
 	if forest == null:
 		set_forest(FileAccess.get_file_as_string("res://reglages/foret.txt"))
 	return not forest.is_empty()
+
+## How many seconds of road are free from x on, before what is due further on (the guards' talks, Vorace, the next
+## scenery): a section that does not fit is never begun.
+static func forest_room(run: Run, x: float) -> float:
+	var v = lay_speed(run, x)
+	var room = 12.0
+	for z in run.talk_zones:
+		var stop: float = z["x0"] + (0.0 if run.coop else run.held) - 900
+		if not z["done"] and stop > x - 900:
+			room = minf(room, (stop - x) / v)
+	for k in 12:
+		var at = x + (k + 1) * v
+		if boss_road(run, at) or biome_at(run, at) != 0 or (at >= run.trans_calm.x and at < run.trans_calm.y) \
+				or (run.coop and at >= run.coop_xb - COOP_CALM and at < run.coop_xb + COOP_VIEW):
+			return minf(room, k)
+	return room
 
 ## Which section comes next: in waves, each wave rising, a step harder every FOREST_STEP metres.
 static func _forest_pick(run: Run, x: float) -> Section:
@@ -1632,14 +1662,16 @@ static func _forest_pick(run: Run, x: float) -> Section:
 	var top = 1.0 + (m - FOREST_FROM) / FOREST_STEP  # 1 at the start, 2 a step on, 3 two steps on...
 	var at = run.sec_n % FOREST_WAVE
 	var want = clampi(floori(top + (float(at) / maxf(1.0, FOREST_WAVE - 1) - 0.5)), 1, 3)
+	var room = forest_room(run, x) / FOREST_CELL
+	var fits = forest.filter(func(s): return s.cols <= room)
 	var pool: Array = []
-	for s in forest:
+	for s in fits:
 		if s.from > m or s.level > want or s.name in run.sec_last:
 			continue
 		for i in (3 if s.level == want else (1 if s.level == want - 1 else 0)):
 			pool.append(s)
 	if pool.is_empty():
-		pool = forest.filter(func(s): return s.level <= want)
+		pool = fits.filter(func(s): return s.level <= want and s.from <= m)
 	return wpick(pool if not pool.is_empty() else forest)
 
 ## Lays the next columns of the section under way (or begins one), and moves next_x on. Everything comes from x,
@@ -1651,8 +1683,8 @@ static func lay_forest(run: Run, x: float) -> void:
 		run.sec_last.append(s.name)
 		if run.sec_last.size() > 4:
 			run.sec_last.pop_front()
-		run.sec = {"s": s, "c": 0}
-		run.secs.append({"x0": x, "x1": x + s.cols * cw, "name": s.name, "level": s.level})
+		run.sec = {"s": s, "c": 0, "x": x}
+		run.secs.append({"x0": x, "x1": x + s.cols * cw, "name": s.name, "level": s.level, "c": 0, "cols": s.cols})
 		if run.secs.size() > 12:
 			run.secs.pop_front()
 	var s: Section = run.sec["s"]
@@ -1687,6 +1719,8 @@ static func lay_forest(run: Run, x: float) -> void:
 	run.block_end = maxf(run.block_end, far)
 	run.next_x = x + (c1 - c0) * cw
 	run.sec["c"] = c1
+	run.sec["x"] = run.next_x
+	run.secs[-1]["c"] = c1
 	if lay_log != null:
 		lay_log.append([x, "foret", (c1 - c0) * cw, 0.0, s.name])
 	if c1 >= s.cols:                                 # its end: a breath, longer after a wave
@@ -1719,6 +1753,41 @@ static func add_bramble(run: Run, x: float, w: float) -> Obs:
 	o.ph = wrnd(0, 100)
 	return o
 
+## A bouncing mushroom, its middle at x: who runs or falls on it is thrown up to the second floor (bounce()).
+static func add_shroom(run: Run, x: float, n: int) -> Obs:
+	var y = floor_at(run, x) - FLOOR_H * n
+	var o = add_obs(run, x - SHROOM_W / 2, y - SHROOM_H, SHROOM_W, SHROOM_H, "shroom", false)
+	o.biome = biome_at(run, x)
+	o.ghost = true                                   # (it never hurts)
+	_forest_trail(run, x, y, SHROOM_V, 0.0, FLOOR_H * 2)
+	return o
+
+## He comes down on a mushroom, or runs into it.
+static func bounce(run: Run, o: Obs) -> void:
+	var p = run.p
+	o.squash = 1.0
+	p.y = minf(p.y, o.y + 8)
+	jump(run, -SHROOM_V * sqrt(maxf(0.25, run.grav())))
+	p.sprung = true
+	p.jumps = 1
+	p.squash = 1
+	run.events.pop_back()                            # (its own sound, not the jump's)
+	run.events.append("spring")
+	burst(run, o.x + o.w / 2, o.y + 10, Color("#ffe9b0"), 12, 260)
+
+## A flyer sent along floor `n`, to meet him when he is at x.
+static func add_arrow(run: Run, x: float, n: int) -> Obs:
+	var v = lay_speed(run, x)
+	var start = x - v * (ARROW_WARN + _cross_time(run)) + run.view_w + 40 - run.sx
+	var o = add_dart(run, start, FLOOR_H * n + DART_ALTS[0][0])
+	o.lead = ARROW_WARN
+	o.meet = x
+	return o
+
+## How long a flyer takes from the screen's edge to him, at the speed he runs now.
+static func _cross_time(run: Run) -> float:
+	return (run.view_w + 60 - run.sx) / (DART_SPEED + maxf(run.speed, 1.0))
+
 static func _forest_thing(run: Run, ch: String, x: float, n: int) -> void:
 	var up = FLOOR_H * n
 	var f = floor_at(run, x) - up
@@ -1746,6 +1815,8 @@ static func _forest_thing(run: Run, ch: String, x: float, n: int) -> void:
 						sk.tuft = true
 						sk.amp = 0.0
 		"C": add_hover(run, x - HOVER_W / 2, up + FOREST_LOW_CEIL, PI * 1.5)
+		"M": add_shroom(run, x, n)
+		"D": add_arrow(run, x, n)
 		"o": coin(run, x, f - 40)
 		"G": coin(run, x, f - 70, gem(run))
 		"x": add_decor(run, x)
@@ -3028,7 +3099,7 @@ static func _darts_vs_new(run: Run, obs0: int, pits0: int) -> void:
 	var fresh = run.obs.slice(obs0)
 	var holes = run.pits.slice(pits0)
 	for o in run.obs:
-		if o.kind != "dart" or o.gone or o.aim or o.meet <= 0:
+		if o.kind != "dart" or o.gone or o.aim or o.lead > 0 or o.meet <= 0:
 			continue
 		var asks = _asks(run, fresh, holes, o.meet - DART_FAIR, o.meet + DART_FAIR)
 		if (o.alt < DART_LOW_MAX and asks[1]) or (o.alt >= DART_LOW_MAX and o.alt < DART_HIGH_MAX and asks[0]):
@@ -5039,7 +5110,7 @@ static func _age_pops(run: Run, d: float) -> void:
 	run.pops = run.pops.filter(func(q): return q["t"] < q["life"])
 
 ## (12/12) « Frôlé ! »: how near he goes by a danger (its box and his, as the blows test them). While it is
-## about level with him its nearest gap is kept; once it is behind him, untouched, a gap of GRAZE_MAX or less
+## about level with him (and he is in the air, or was a moment ago) its nearest gap is kept; once it is behind him, untouched, a gap of GRAZE_MAX or less
 ## is a near miss. Only what hurts counts (never a crate, a ghost, nor what he broke or went through).
 static func _graze_track(run: Run, o: Obs, box: Box) -> void:
 	var l = o.x + 6
@@ -5052,6 +5123,8 @@ static func _graze_track(run: Run, o: Obs, box: Box) -> void:
 	var gx = maxf(0.0, maxf(l - box.r, box.l - r))
 	if gx > GRAZE_MAX * 3:
 		return
+	if GRAZE_MOVE > 0 and run.t - run.air_t > GRAZE_MOVE:
+		return                                       # (19/12) he only ran on under it: he risked nothing
 	var gy = maxf(0.0, maxf(o.y + 6 - box.b, box.t - (o.y + o.h - 6)))
 	o.near = minf(o.near, sqrt(gx * gx + gy * gy))
 
@@ -5231,6 +5304,7 @@ static func jump(run: Run, v: float) -> void:
 	if run.lvl("battery") > 0 and run.mount == null:   # (0.84) Pile survoltée: a quicker, shorter jump
 		v *= BATTERY_JUMP
 	p.vy = v
+	p.sprung = false
 	p.ground = false
 	p.plat = null
 	p.jumps += 1
@@ -5894,6 +5968,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		p.inv = maxf(0, p.inv - dt)
 		p.buf = maxf(0, p.buf - dt)
 		p.coyote = maxf(0, p.coyote - dt)
+		if not p.ground:
+			run.air_t = run.t
 		p.spin = maxf(0, p.spin - dt)
 		p.flying = false
 		var half: float = M["half"] if mounted else (BALL_HALF if run.ball_on else HERO_HALF)
@@ -6144,7 +6220,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				elif p.flew:
 					p.vy += JUMP_GRAVITY * VOL_DROP * heavy * run.grav() * d    # released after flying: down quickly
 				else:
-					p.vy += (JUMP_HELD if (input.hold and p.vy < 0 and not p.vine_leap) else JUMP_GRAVITY * heavy) * run.grav() * d
+					p.vy += (JUMP_HELD if (input.hold and p.vy < 0 and not p.vine_leap and not p.sprung) else JUMP_GRAVITY * heavy) * run.grav() * d
 				p.flying = p.rotor or p.spin > 0 or (run.sky and not mounted)   # (0.73: in the heights, always under
 				if p.flying and randf() < 0.25:                                 # his rotor: nowhere to stand there)
 					_leaves(run, px, p.y)
@@ -6202,6 +6278,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					p.flew = false
 					p.spin = 0
 					p.vine_leap = false
+					p.sprung = false
 					var thumped = p.diving or (gorilla and mounted)
 					if p.diving:                         # the boots hit the floor: the quake
 						p.diving = false
@@ -6328,14 +6405,17 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				if o.state == "wait" and o.x <= run.cam + run.view_w + 40:
 					o.state = "warn"
 					o.t = 0
+					if o.lead > 0:                   # (19/12: it goes in time to meet him where it was drawn)
+						o.lead = maxf(0.6, (o.meet - px) / maxf(run.speed, 1.0) - _cross_time(run))
 					run.events.append("warn")
 				if o.state == "warn":
 					o.x = run.cam + run.view_w + 60
 					var was_t = o.t
 					o.t += d
+					var lasts = o.lead if o.lead > 0 else DART_WARN
 					var still = DART_WARN - DART_FREEZE
 					if not o.aim:                    # (0.55) on foot: the height it was laid at, over his floor
-						if was_t < still and o.t >= still and run.mount == null and not o.own:
+						if was_t < still and o.t >= still and run.mount == null and not o.own and o.lead == 0:
 							_dart_lane(run, o, px)   # (as it stops: a height that leaves him a way through)
 						o.y = floor_at(run, px) - o.alt - DART_H / 2
 					elif o.t < still:                # its "!" follows his height, then (0.54) stays still its last
@@ -6352,7 +6432,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 							var down_ok = down >= DART_ALTS[0][0]
 							a = up if up_ok and (not down_ok or absf(up - a) <= absf(down - a)) else down
 							o.y = fl_ - clampf(a, DART_ALTS[0][0], DART_TOP) - DART_H / 2
-					if o.t >= DART_WARN:
+					if o.t >= lasts:
 						o.state = "go"
 						o.alt = floor_at(run, px) - (o.y + DART_H / 2)   # (over the floor: a dip on the way changes nothing)
 						if o.aim and not o.own:
@@ -6408,6 +6488,12 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				if p.inv > 0 or dashing:
 					o.touch = o.touch or o.x + 6 < box.r + GRAZE_MAX * 3   # (blinking, or in an Esquive: no risk taken)
 				_graze_track(run, o, box)
+			if o.kind == "shroom":                   # (19/12) falling or running on it: thrown up
+				o.squash = move_toward(o.squash, 0.0, d * 3.2)
+				if p.vy >= 0 and p.y > o.y + 4 and p.y < o.y + o.h + 30 and absf(px - o.x - o.w / 2) < o.w / 2 - 8 \
+						and run.mount == null and not run.ball_on and run.leap == null and not p.diving:
+					bounce(run, o)
+				continue
 			if o.gone or o.x + 6 > box.r or o.x + o.w - 6 < box.l or o.y + 6 > box.b or o.y + o.h - 6 < box.t:
 				continue
 			o.touch = true                           # (12/12) touched: never a near miss

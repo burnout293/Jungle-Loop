@@ -293,6 +293,7 @@ func _recipes() -> Dictionary:
 		"rush": [T(300, 0.5, "sawtooth", 0.12, 0, 1400)],
 		"dodge": [T(990, 0.08, "triangle", 0.14), T(1320, 0.14, "triangle", 0.14, 0.07)],
 		# (12/12) « Frôlé ! »: the air cut by him (a short high hiss), then a bright ping (main.gd: higher in a series)
+		"spring": [T(190, 0.3, "sine", 0.34, 0, 900), T(380, 0.2, "triangle", 0.14, 0.02, 1500), N(0.05, 0.14, 900)],
 		"graze": [N(0.08, 0.2, 5600), T(1568, 0.05, "triangle", 0.12, 0.03), T(2093, 0.13, "triangle", 0.12, 0.075), T(2093, 0.09, "square", 0.03, 0.075)],
 		"break": [T(180, 0.18, "sawtooth", 0.25, 0, 50)],
 		# a crate: the crack, the planks giving way, the thud

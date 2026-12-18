@@ -94,6 +94,7 @@ const STORM_FPS := 8.0                   # (0.81) the Oiseau Tempête's flap: 8 
 var eagle_k := 1.0                     # (0.80) the boss of level 2 drawn this much bigger (a try: bench --storm=)
 var run: Game.Run = null
 var view_w := 569.0
+var acts_w := 0.0               # (19/12) what the HUD's buttons cover at the bottom right: no warning behind them
 var t := 0.0
 var q := 4.0                           # drawing steps per art pixel
 var shift := false                     # « Signalements décalés »: the fonceurs' warnings stand further in
@@ -4047,6 +4048,15 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		if o.kind == "bramble":
 			_draw_bramble(c, o, x)
 			continue
+		if o.kind == "shroom":                       # (19/12) the bouncing mushroom: pressed, stretched, at rest
+			var sh: Texture2D = Art.tex.get("shroom")
+			if sh != null:
+				var fw_ = sh.get_width() / 3.0
+				var fr = 1 if o.squash > 0.72 else (2 if o.squash > 0.3 else 0)
+				var hop_ = 1.0 if fr == 0 and sin(t * 5 + o.x) > 0.55 else 0.0   # (alive: the cap breathes)
+				shadow(c, x + n(o.w) / 2, foot - 1, fw_ - 10)
+				region(c, sh, fr * fw_, 0, fw_, sh.get_height(), snap(x + n(o.w) / 2 - fw_ / 2), foot - sh.get_height() + 5 + hop_, fw_, sh.get_height())
+			continue
 		if o.kind == "hover" and o.tuft and not o.ghost:   # (_draw_tufts)
 			continue
 		if o.kind == "wall" or o.kind == "herse":    # (0.87) drawn before the vault (_draw_walls)
@@ -4088,7 +4098,7 @@ func _draw_obstacles(c: CanvasItem) -> void:
 				glow(c, cx, foot - im.get_height() + 3, 9, Color(90 / 255.0, 240 / 255.0, 1, 0.8))
 		elif o.kind == "dart":                       # a "!" at the edge, at its height; then across in one go
 			if o.state == "warn":
-				warn_mark(c, (roundf(view_w * 0.64) if shift else view_w - 20) - stack.get(o, 0) * 27, cy, o.t)
+				warn_mark(c, (roundf(view_w * 0.64) if shift else view_w - 20 - (acts_w if cy > 236 else 0.0)) - stack.get(o, 0) * 27, cy, o.t)
 				if name == "rocket" and not shift:   # (0.59) the heights: a pygmy on his glider, who fires it
 					var gl: Texture2D = Art.tex.get("glider")
 					if gl != null:

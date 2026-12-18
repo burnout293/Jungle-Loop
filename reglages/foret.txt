@@ -16,6 +16,9 @@
 #   r  araignée rouge rase-cheveux : elle descend et s'arrête juste au-dessus de sa tête (ne pas sauter)
 #   C  araignée rouge haute, au-dessus du sol : un appui court passe dessous, un appui long la touche
 #   o  une pièce        G  une gemme            x  une caisse à casser
+#   w  des ronces au sol, d'un bout à l'autre des « w » : le sol est fermé, il faut passer au-dessus
+#   M  champignon-tremplin : qui court ou tombe dessus est lancé au 2e étage (un appui court le saute)
+#   D  une flèche lancée le long de cet étage : un « ! » au bord, puis elle le croise ici (à sauter)
 #   /  la trace en pièces d'un appui long d'ici jusqu'à l'étage du dessus
 #   ^  la trace en pièces d'un appui court      \  la trace en pièces d'une chute depuis le bout d'une passerelle
 #
@@ -98,10 +101,10 @@ de 200
 [les pierres de gué]
 niveau 2
 de 150
-2.                 o o     o o                     o o     o o
-2=              ================                ================
-1.         o/o H   o o                     o/o H   o o
-1=      ================                ================
+2.                 o o     o o     o o                     o o     o o
+2=              ========================                ================
+1.         o/o H   o o     o o             o o     o/o     o o H   o o
+1=      ========================        ================================
 0.  /  H      oro      H      oro   /  H      oro      H      oro
 
 [le saut de l'ange]
@@ -123,24 +126,90 @@ de 350
 [le grand huit]
 niveau 3
 de 400
-2.               o o H  o o    o o H  o o    o o H  o o
-2=             ============   ===========================
-1.        o/o H  o o    o o H  o o    o o H  o o    o o H  o o
-1=      ============   =========================   =============
-0.  /  H     oro     H     oro     H     oro     H     oro     H
+2.                 o o H   o o     o o H   o o     o o H   o o
+2=              ==============   ===============================
+1.         o/o H   o o     o o H   o o     o o H   o o     o o H   o o
+1=      ==============   =============================   ===============
+0.  /  H      oro      H      oro      H      oro      H      oro      H
 
 [l'étau]
 niveau 3
 de 450
-1.        o o H  o o    o o r  o o    o o H  o o    o o H  o o
-1=      ============   ===========   ===========   =============
-0.  /  H     oro     H      H      H     oro     H     oro     H
+1.         o o H   o o     o o r   o o     o o H   o o     o o H   o o
+1=      ==============   =============   =============   ===============
+0.  /  H      oro      H       H       H      oro      H      oro      H
 
 [les trois vies]
 niveau 3
 de 550
-2.               o o H  o o    o o H  o o    o o H  o o
-2=             ============   ===========   =============
-1.        o/o H  o o    o o r  o o    o o H  o o    o o H  o o
-1=      ==========================   ===========================
-0.  /  H     oro     H      H      H     oro     H     oro     H
+2.                 o o H   o o     o o H   o o     o o H   o o
+2=              ==============   =============   ===============
+1.         o/o H   o o     o o r   o o     o o H   o o     o o H   o o
+1=      ==============================   ===============================
+0.  /  H      oro      H       H       H      oro      H      oro      H
+
+[le champignon]
+niveau 1
+2.                                   o o o H  o o o    o o o
+2=                            ================================
+0.     H                 M                 H                 H
+
+[les rebonds]
+niveau 1
+de 180
+2.                 o o o H  o o o    o o o                      o o o H  o o o
+2=          ================================             =======================
+0.     M                 H                 M                 H                 H
+
+[les ronces]
+niveau 2
+de 220
+1.         o o     o o     o o H   o o     o o H   o o
+1=      ================================================
+0.  /  H               H   wwwwwwwwwwwwwwwwwwwwwwwww                   H
+
+[le pont troué]
+niveau 2
+de 300
+1.         o o     o o     o o     o o H   o o     o o     o o
+1=      ==============   =====================   ===============
+0.  /  H           wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                   H
+
+[les flèches]
+niveau 2
+de 260
+1.         o o D   o o     o o H   o o     o o D   o o     o o
+1=      ========================================================
+0.  /  H               H       D       H               H       D       H
+
+[par en haut]
+niveau 2
+de 280
+2.                                 o o H   o o     o o     o o
+2=                          ====================================
+1.         o o     o o     o o H   o o     o o     o o     o o     o o
+1=      ======================================   =======================
+0.  /  H               M           wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                   H
+
+[l'embuscade]
+niveau 3
+de 480
+1.         o o H   o o     o o     o o     o o H   o o     o o D   o o
+1=      ==============   =============   ===============================
+0.  /  H               H       D       H      oro      H               H
+
+[la fosse]
+niveau 3
+de 520
+1.        o o    o o    o o H  o o    o o    o o    o o H  o o    o o    o o    o o
+1=      =================================   =========================   =============
+0.  /  H                wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                       H
+
+[tout là-haut]
+niveau 3
+de 560
+2.                             o o H  o o    o o    o o    o o H  o o    o o
+2=                        ======================   ===========================
+1.        o o    o o    o o H  o o    o o    o o    o o H  o o    o o    o o
+1=      =================================   ==================================
+0.  /  H             M         wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                H

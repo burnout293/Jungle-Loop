@@ -998,6 +998,8 @@ func _fill_hud() -> void:
 	for k in ACTS:
 		w["btn-" + k].visible = run.lvl(k) > 0
 	w["btn-ball"].visible = run.lvl("sphere") > 0
+	var shown = ACTS.filter(func(k): return run.lvl(k) > 0).size() + (1 if run.lvl("sphere") > 0 else 0)
+	render.acts_w = 12.0 + 58.0 * shown if shown > 0 else 0.0
 	var hint_i = 1                                   # (0.74) on a computer, each button's key in its corner
 	for k in ["ball"] + ACTS:
 		var hl: Label = w["key-hint-" + k]
@@ -8533,6 +8535,8 @@ func hint(step: int) -> void:
 		hint_timer = 3.5
 
 func hud() -> void:
+	if run != null and w["hint"].visible:            # (19/12) up on the second floor he would run through it
+		w["hint"].modulate.a = move_toward(w["hint"].modulate.a, 0.2 if run.p.y < Game.GROUND - 250 else 1.0, 0.12)
 	if run != null and run.daily and w.has("hud-daily"):   # (0.57) the next tier of the day, or all won
 		var st = Daily.state(save)
 		var nxt = st["got"].slice(0, 4).find(false)

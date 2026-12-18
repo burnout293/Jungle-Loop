@@ -2,7 +2,9 @@
 #   python tools/road_lab/draw.py            shows them; --write puts them in the file (its head is kept)
 #
 # One column = 0.1 s. Each lane is a string, one sign per beat of B columns:
-#   H h Y r S C x   a thing there (the file's own signs)        .   nothing
+#   H h Y r S C x M D   a thing there (the file's own signs)    .   nothing
+#   w   brambles on the ground, from 4 columns before the beat to 4 after (beats side by side: one patch)
+#   {   (floor 2) a walkway that begins where the mushroom of that beat, on the ground, throws him
 #   walkways (floors 1 and 2): "=" a plain piece, "G" the same with a gem, "<" it begins just after the beat (a
 #   climb pressed for that beat lands on it), ">" it ends just after the beat (he falls over what lies below),
 #   "|" it is cut at the beat (hop, or fall), " " no walkway
@@ -25,19 +27,24 @@ def sec(name, level, B, g, one="", two="", frm=0, start=4, coins=True):
                 things[c] = ch
         for k, ch in enumerate(text):
             b = at(k)
-            if f and ch not in "< ":
+            if f and ch not in "<{ ":
                 if a is None:
                     a = b - B // 2
             if ch == "<":
                 a = b + 1
+            elif ch == "{":
+                a = b + 5
             elif ch == ">":
                 ways.append((a, b + 1)); a = None
             elif ch == "|":
                 ways.append((a, b - 1)); a = b + 2
             elif ch == " " and a is not None:
                 ways.append((a, b - B + B // 2 + 1)); a = None
-            if ch in "HhYrSCx":
+            if ch in "HhYrSCxMD":
                 put(b, ch)
+            if ch == "w":
+                for c in range(b - 4, b + 5):
+                    put(c, "w")
         if a is not None:
             ways.append((a, at(len(text) - 1) + B // 2 + 1))
         if coins:
@@ -45,7 +52,7 @@ def sec(name, level, B, g, one="", two="", frm=0, start=4, coins=True):
                 b, nx = at(k), text[k + 1] if k + 1 < len(text) else " "
                 if ch == "G":
                     put(b, "G")
-                if f and ch != " " and nx not in " " and ch != ">":          # between two beats, up there
+                if f and ch != " " and nx not in " " and ch not in ">{":          # between two beats, up there
                     m = b + B // 2 + 1
                     for c in (m - 2, m, m + 2) if B >= 9 else (m - 1, m + 1):
                         if any(p <= c < q for p, q in ways + ([(a, 999)] if a else [])):

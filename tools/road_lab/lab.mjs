@@ -16,7 +16,7 @@ const opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => { c
 const files = args.filter(a => !a.startsWith('--'));
 const FROM = +(opt.from ?? 70), TO = +(opt.to ?? 1400);
 const HOLDS = [2, 5, 9, 15, 22, 31];          // frames the button stays down (5: a plain tap, 31: a full press)
-const GRAZE = 22;
+const GRAZE = 28;
 
 function load(file) {
   const L = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(s => JSON.parse(s));
@@ -35,12 +35,13 @@ function study(file) {
       const k = Math.min(1, Math.max(0, (r.px - p[1]) / p[2]));
       pl.push({ id: p[0], top: p[3] + p[4] * k, sl: Math.abs(p[4]), t: p[5] });
     }
-    return { px: r.px, d: r.d, fl: r.fl, hit, pl, dist: r.dist, sp: r.sp, ph: r.ph, t: r.t, all: r.bx, quiet: r.talk || r.eat || r.boss || !r.ph, fm: r.fm };
+    return { px: r.px, d: r.d, fl: r.fl, hit, pl, sh: r.sh, dist: r.dist, sp: r.sp, ph: r.ph, t: r.t, all: r.bx, quiet: r.talk || r.eat || r.boss || !r.ph, fm: r.fm };
   });
   const blow = (f, y) => { for (const b of f.hit) if (!(b[4] > y - 2 || b[5] < y - C.HERO_H + 6)) return b; return null; };
   // near misses: the smallest distance to a box while it is level with him
   const near = (f, y, m) => { for (const b of f.hit) { const dy = Math.max(b[4] - (y - 2), (y - C.HERO_H + 6) - b[5], 0); if (dy < (m.get(b[0]) ?? 1e9)) m.set(b[0], dy); } };
 
+  const cap = (f, y) => { if (f.sh) for (const m of f.sh) if (y > m[1] + 4 && y < m[2] + 30) return m; return null; };   // a mushroom under his feet
   // one flight from frame i (included) with the speed vy at height y; held frames left h. -> landing
   function fly(i, y, vy, h, trace) {
     for (; i < N; i++) {
@@ -54,6 +55,7 @@ function study(file) {
       let ly = f.fl;
       if (vy > 0) for (const p of f.pl) if (before <= p.top + p.sl * 0.05 && y >= p.top) { s = p.id; ly = p.top; break; }
       if (s !== null) y = ly;
+      if (vy >= 0 || s !== null) { const m = cap(f, y); if (m) { y = Math.min(y, m[1] + 8); vy = -C.SHROOM_V; h = 0; s = null; } }
       if (trace) trace(i, y);
       const b = blow(f, y);
       if (b) return { i, s: null, hit: b };
@@ -68,6 +70,7 @@ function study(file) {
     const j = i + 1;
     if (j >= N) return { end: true };
     const f = F[j];
+    { const y = s === -1 ? f.fl : stand(j, s), m = y !== null && cap(f, y); if (m) return { spring: true, y: Math.min(y, m[1] + 8) }; }
     if (s === -1) {
       if (f.fl - F[i].fl > 40) return { off: true, y: F[i].fl };
       return blow(f, f.fl) ? { hit: blow(f, f.fl) } : { i: j, s };
@@ -88,7 +91,8 @@ function study(file) {
       const y = stand(i, s);
       for (const h of HOLDS) w.press.push({ at: i + 1, h, ...fly(i + 1, y, -C.JUMP_V, h) });
       const r = run(i, s);
-      if (r.off) {
+      if (r.spring) w.next = { fall: true, spring: true, ...fly(i + 2, r.y, -C.SHROOM_V, 0) };
+      else if (r.off) {
         const r1 = fly(i + 1, r.y, 0, 0);
         w.next = { fall: true, ...r1 };
         let yy = r.y, vy = 0;
@@ -192,7 +196,7 @@ function study(file) {
   function player(sd, react, style, seed, rec) {
     let q = seed * 7919 + 17; const rnd = () => (q = (q * 48271) % 2147483647) / 2147483647;
     const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.283185 * rnd());
-    let i = a, s = -1, blows = 0, inv = -1, presses = [], waits = [], windows = [], grazes = 0, last = a; const at = [];
+    let i = a, s = -1, blows = 0, inv = -1, presses = [], waits = [], windows = [], grazes = 0, springs = 0, last = a; const at = [];
     const m = new Map();
     const track = (j, y) => { if (inv < j) near(F[j], y, m); };
     let guard = 0;
@@ -218,10 +222,11 @@ function study(file) {
       const runTo = j => {                             // runs on until frame j (or a blow, or off the edge)
         while (i < j && i < i1) {
           const r = run(i, s);
+          if (r.spring) { const g = fly(i + 2, r.y, -C.SHROOM_V, 0, track); springs++; if (g.hit) { hurt(g); return false; } i = g.i; s = g.s; last = g.i; return true; }
           if (r.off) { const g = fly(i + 1, r.y, 0, 0, track); if (g.hit) { hurt(g); return false; } i = g.i; s = g.s; return true; }
           if (r.hit) { if (i + 1 <= inv) { i++; if (stand(i, s) === null) s = -1; continue; } hurt({ i: i + 1, hit: r.hit }); return false; }
           if (r.end) { i = i1; return false; }
-          i = r.i; s = r.s; track(i, stand(i, s));
+          i = r.i; s = r.s; if (i - last <= 12) track(i, stand(i, s));   // (the game's GRAZE_MOVE)
         }
         return true;
       };

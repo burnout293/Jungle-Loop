@@ -156,6 +156,12 @@ func _init() -> void:
 			"boss": 1 if r.boss != null else 0, "fm": 1 if r.fm != null else 0, "bio": r.biome,
 			"hero": _hero(r), "bx": _boxes(r, px, pre_obs), "pl": _plats(r, px),
 		}
+		var caps := []                               # the bouncing mushrooms under him: [id, its cap's top, bottom]
+		for o in r.obs:
+			if o.kind == "shroom" and absf(px - o.x - o.w / 2) < o.w / 2 - 8:
+				caps.append([_id(o), o.y, o.y + o.h])
+		if not caps.is_empty():
+			row["sh"] = caps
 		var fx := _effects(r, ev, ts)
 		if not fx.is_empty():
 			row["fx"] = fx
@@ -374,7 +380,7 @@ func _header(r, rec: bool, mode: String, sd: int, metres: float, from_m: float, 
 			"HERO_HALF": Game.HERO_HALF, "JUMP_V": Game.JUMP_V, "JUMP_GRAVITY": Game.JUMP_GRAVITY,
 			"JUMP_HELD": Game.JUMP_HELD, "JUMP_DOUBLE": Game.JUMP_DOUBLE, "COYOTE": Game.COYOTE,
 			"JUMP_BUF": Game.JUMP_BUF, "SPRING_K": Game.SPRING_K, "VOL_STOP": Game.VOL_STOP,
-			"VOL_DROP": Game.VOL_DROP, "FLAP": Game.flap(r), "CRUISE_H": Game.CRUISE_H, "grav": r.grav(),
+			"VOL_DROP": Game.VOL_DROP, "FLAP": Game.flap(r), "CRUISE_H": Game.CRUISE_H, "SHROOM_V": Game.SHROOM_V, "grav": r.grav(),
 			"spring": 1.0 + Game.SPRING_K * r.lvl("spring"),
 		},
 	}

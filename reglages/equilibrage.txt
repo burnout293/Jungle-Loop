@@ -59,7 +59,8 @@ arrêt sur image au KO         | 0.14     # s : pareil pour le coup qui termine 
 fin accélérée par un appui    | 5        # fois plus vite : KO sans chance offerte (ni couteau, ni chance d'Histoire), un appui accélère la capture jusqu'au bilan ; 1 : jamais
 
 [frôlé]                                    # (12/12) un danger passé à un cheveu sans le toucher : « Frôlé ! » au-dessus de Pépito, un tintement, un peu d'or
-distance maximale             | 0.55     # m entre sa boîte et celle du danger au plus près (celles que testent les coups) ; plus grand : plus souvent
+distance maximale             | 0.7      # m entre sa boîte et celle du danger au plus près (celles que testent les coups) ; plus grand : plus souvent
+mouvement récent              | 0.2      # s : il faut avoir été en l'air il y a moins que ça (courir dessous sans rien faire n'est pas un exploit) ; 0 : toujours compté
 série                         | 3.5      # s : un autre frôlé avant ce délai continue la série (« Frôlé ×2 », un ton plus haut, plus d'or)
 or                            | 1        # pièces d'or pour un frôlé, une de plus par cran de série…
 or maximum                    | 4        # … jusqu'à ce plafond
@@ -70,6 +71,8 @@ début                         | 70       # m : avant, la mise en jambes habitue
 repos                         | 0.5 / 1.4  # s de calme après un tronçon / après une vague de tronçons
 tronçons par vague            | 3        # du plus simple au plus dur, puis le grand repos
 motifs entre deux vagues      | 2        # reliefs, échelons, nids, conduits… : la forêt d'avant, pour varier
+champignon                    | 1336     # la force du champignon-tremplin : 1336 mène juste au 2e étage
+annonce des flèches           | 1.25     # secondes de « ! » avant qu'une flèche parte le long de son étage
 palier                        | 330      # m entre deux crans de difficulté (niveaux 1, 2 et 3 des tronçons)
 
 [objets]
