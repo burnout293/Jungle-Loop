@@ -2030,6 +2030,9 @@ func react(ev: String) -> void:
 			face_hold = "concentre"
 			face_end = t + 0.9
 			pif_play("fonce")
+		"graze":                                     # (12/12) a near miss: he grins
+			face_hold = "rieur"
+			face_end = t + 0.6
 		"relic":
 			pif_mood = "surpris"
 			pif_mood_end = t + 1.5
@@ -2281,14 +2284,34 @@ func _draw_race_board(c: CanvasItem) -> void:
 		y += 10
 
 ## A line of the pixel typeface, outlined in dark: at x (left, right or centre), y its top.
-func label(c: CanvasItem, text: String, x: float, y: float, col: Color, right: bool = false, centre: bool = false, size: int = 8) -> void:
+func label(c: CanvasItem, text: String, x: float, y: float, col: Color, right: bool = false, centre: bool = false, size: int = 8, alpha: float = 1.0) -> void:
 	var w = sign_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var x0 = snap(x - w if right else (x - w / 2 if centre else x))
 	var base = snap(y) + size - 1
 	var o_ = 1 if size <= 8 else 2                   # (a bigger line: a thicker outline)
+	var ink = Color(26 / 255.0, 16 / 255.0, 36 / 255.0, alpha)   # (#1a1024)
 	for o in [Vector2(-o_, 0), Vector2(o_, 0), Vector2(0, -o_), Vector2(0, o_), Vector2(-o_, -o_), Vector2(o_, o_), Vector2(-o_, o_), Vector2(o_, -o_)]:
-		c.draw_string(sign_font, Vector2(x0, base) + o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("#1a1024"))
-	c.draw_string(sign_font, Vector2(x0, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		c.draw_string(sign_font, Vector2(x0, base) + o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ink)
+	c.draw_string(sign_font, Vector2(x0, base), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(col, col.a * alpha))
+
+## (12/12) The words rising over him (Game.pop: « Frôlé ! », « Sans faute ! »): white the first instant, then their
+## colour; up a few pixels, eased; fading their last third. Over everything, by his head.
+const POP_ABOVE := 58.0                # art pixels over his feet (clear of his hair)
+const POP_RIGHT := 10.0                # ... and ahead of him (P.I.F. floats behind his shoulder)
+const POP_RISE := 12.0                 # ... and how far up it goes
+
+func _draw_pops(c: CanvasItem) -> void:
+	if run.pops.is_empty() or run.dead:
+		return
+	for q in run.pops:
+		var u = clampf(float(q["t"]) / float(q["life"]), 0.0, 1.0)
+		var up = POP_RISE * (1.0 - pow(1.0 - u, 3))
+		var y = maxf(14.0, n(run.p.y) - POP_ABOVE + float(q["dy"]) - up)
+		var col: Color = q["col"]
+		if float(q["t"]) < 0.07:
+			col = Color.WHITE
+		var a = clampf((1.0 - u) * 3.0, 0.0, 1.0)
+		label(c, str(q["text"]), n(run.sx) + POP_RIGHT, y, col, false, true, int(q["size"]), a)
 
 ## 0.48: a wooden board on a post at a friend's record (his own: a stone one, in gold).
 const SIGN_FONT := 10                  # (0.70) the signs' letters, bigger (they were 8)
@@ -3501,8 +3524,96 @@ func _deck_holds(c: CanvasItem, pl, y: float, S: Dictionary) -> void:
 		rect(c, cx - 4, top - 2, 9, 3, Color("#5c5a6c"))
 		rect(c, cx - 4, top - 2, 9, 1, Color("#9a98aa"))
 
+# (19/12) The forest's walkway (tools/prep_branch.py): a left end, middle pieces in any order, a right end.
+const BRANCH := {"l": 24.0, "tile": 16.0, "n": 14, "r": 30.0, "top": 13.0, "rope": 620.0}
+
+func _draw_branch(c: CanvasItem, pl: Game.Plat, x: float, y: float, w: float) -> void:
+	_branch_pieces(c, Art.tex["branch-forest"], pl, x, y, w)
+	if _draw_tufts(c, pl) and Art.tex.has("branch-moss"):
+		_branch_pieces(c, Art.tex["branch-moss"], pl, x, y, w)   # (over the tufts' flat tops)
+
+func _branch_pieces(c: CanvasItem, im: Texture2D, pl: Game.Plat, x: float, y: float, w: float) -> void:
+	var ih = float(im.get_height())
+	var top: float = y - BRANCH["top"]
+	region(c, im, 0, 0, BRANCH["l"], ih, x, top, BRANCH["l"], ih)
+	var at: float = x + BRANCH["l"]
+	var end: float = x + w - BRANCH["r"]
+	var k = int(pl.ph * 1000.0)
+	while at < end - 0.5:
+		k = (k * 5 + 3) % 8192                       # (its pieces: drawn from the walkway's own number)
+		var pw = minf(BRANCH["tile"], end - at)
+		region(c, im, BRANCH["l"] + BRANCH["tile"] * ((k >> 4) % int(BRANCH["n"])), 0, pw, ih, at, top, pw, ih)
+		at += pw
+	region(c, im, im.get_width() - BRANCH["r"], 0, BRANCH["r"], ih, x + w - BRANCH["r"], top, BRANCH["r"], ih)
+
+## (19/12) The tufts of brambles hanging under a walkway, round it: they come out from under its moss.
+const TUFTS := 4
+const TUFT_DROP := 27.0                # art pixels from the walkway's top down to a tuft's last thorn
+
+func _draw_tufts(c: CanvasItem, pl: Game.Plat) -> bool:
+	var im: Texture2D = Art.tex.get("bramble-tuft")
+	var any = false
+	if im == null:
+		return any
+	var fw = im.get_width() / float(TUFTS)
+	for o in run.obs:
+		if o.kind != "hover" or not o.tuft or o.gone or o.ghost or o.x + o.w < pl.x or o.x > pl.x + pl.w:
+			continue
+		if absf(o.y + o.h / 2 + Game.FOREST_SKIM - Game.FLOOR_H - pl.y) > 4.0:
+			continue
+		var cx = sx(o.x + o.w / 2)
+		if cx < -60 or cx > view_w + 60:
+			continue
+		var k = posmod(floori(o.x / 37.0), TUFTS)
+		region(c, im, k * fw, 0, fw, im.get_height(), snap(cx - fw / 2), n(pl.y) + TUFT_DROP - im.get_height(), fw, im.get_height())
+		any = true
+	return any
+
+## (19/12) Brambles on the ground: clumps one over the other, as many as it takes.
+const CLUMPS := 3
+
+func _draw_bramble(c: CanvasItem, o: Game.Obs, x: float) -> void:
+	var im: Texture2D = Art.tex.get("bramble")
+	if im == null:
+		return
+	var fw = im.get_width() / float(CLUMPS)
+	var fh = float(im.get_height())
+	var w = n(o.w) + 14
+	var many = maxi(1, ceili((w - fw) / (fw * 0.72)) + 1)
+	var step = (w - fw) / maxf(1.0, many - 1)
+	for pas in 2:                                    # every other one first: the rest in front of them
+		for i in range(pas, many, 2):
+			var px = snap(x - 7 + (step * i if many > 1 else (w - fw) / 2))
+			var fl = floor_px(px + fw / 2)
+			var k = posmod(floori(o.ph) + i, CLUMPS)
+			region(c, im, k * fw, 0, fw, fh, px, fl - fh + 2 + (pas - 1), fw, fh)
+
+## The vines the walkways hang from, behind everything on the road.
+func _draw_ropes(c: CanvasItem) -> void:
+	if not Art.tex.has("vine-rope"):
+		return
+	var im: Texture2D = Art.tex["vine-rope"]
+	var rw = float(im.get_width())
+	var rh = float(im.get_height())
+	for pl in run.plats:
+		if pl.kind != "branch":
+			continue
+		var x = sx(pl.x)
+		var w = n(pl.w)
+		if x > view_w + 20 or x + w < -CULL:
+			continue
+		var many = maxi(1, roundi(pl.w / float(BRANCH["rope"])))
+		for i in many + 1:
+			var rx = snap(lerpf(x + 12, x + w - 14, float(i) / many) - rw / 2)
+			var yy = n(pl.y) + 2
+			while yy > 0:
+				var part = minf(rh, yy)
+				region(c, im, 0, rh - part, rw, part, rx, yy - part, rw, part)
+				yy -= rh
+
 func _draw_plats(c: CanvasItem) -> void:
 	_draw_walls(c)                                   # (0.87) behind the vault's slabs
+	_draw_ropes(c)
 	for pl in run.plats:
 		var x = sx(pl.x)
 		var y = n(pl.y)
@@ -3511,7 +3622,9 @@ func _draw_plats(c: CanvasItem) -> void:
 		var kind: String = pl.kind if pl.kind != "" else Game.PLAT_KIND[Game.biome_at(run, pl.x)]
 		if x > view_w + 20 or x + w < -CULL:
 			continue
-		if kind == "slab":                           # a bridge over the hollow, the cave below in its shade
+		if kind == "branch":
+			_draw_branch(c, pl, x, y, w)
+		elif kind == "slab":                         # a bridge over the hollow, the cave below in its shade
 			var k = 0.0
 			while k < w:
 				var f = floor_px(x + k + 2)
@@ -3931,6 +4044,11 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		if o.kind == "spikes":                       # (0.87) level 3's spikes
 			_draw_spikes(c, o)
 			continue
+		if o.kind == "bramble":
+			_draw_bramble(c, o, x)
+			continue
+		if o.kind == "hover" and o.tuft and not o.ghost:   # (_draw_tufts)
+			continue
 		if o.kind == "wall" or o.kind == "herse":    # (0.87) drawn before the vault (_draw_walls)
 			continue
 		if o.kind == "pinnacle":                     # (0.53) a rock pinnacle out of the heights' mist
@@ -3992,7 +4110,11 @@ func _draw_obstacles(c: CanvasItem) -> void:
 			var top = snap(cy - im.get_height() / 2.0 + bob)
 			var frame = 0
 			if name.begins_with("spider"):               # (its thread down to its back, it is 15 % bigger: 0.49)
-				rect(c, snap(cx), -8, 1, snap(cy - (im.get_height() / 2.0 - bob) * SIZE) + 10, Color(235 / 255.0, 240 / 255.0, 1, 0.8))
+				var from = -8.0
+				for pl in run.plats:                   # (19/12) from the walkway it hangs under, if any
+					if pl.kind == "branch" and pl.y < o.y + o.h / 2 and o.x + o.w / 2 > pl.x + 20 and o.x + o.w / 2 < pl.x + pl.w - 20:
+						from = maxf(from, n(pl.y) + 10)
+				rect(c, snap(cx), from, 1, snap(cy - (im.get_height() / 2.0 - bob) * SIZE) + 2 - from, Color(235 / 255.0, 240 / 255.0, 1, 0.8))
 				frame = floori(t * 3 + o.ph) % 2
 			if name == "bat":
 				frame = 1 + (floori(t * 12 + o.ph) & 1)
@@ -4238,6 +4360,7 @@ func _draw_over(c: CanvasItem) -> void:
 	if not run.board.is_empty():
 		_draw_race_board(c)
 	_draw_dir(c)                                     # (0.82) P.I.F. and Pépito on the way: over the scenery, crisp
+	_draw_pops(c)                                    # (12/12) « Frôlé ! »...: over him, crisp
 	if run.boom > 0:
 		rect(c, 0, 0, view_w, VH, Color(1, 244 / 255.0, 214 / 255.0, run.boom * 0.8 * flash_k))
 	if run.flash > 0 and not show_dead:                 # (not in the photo of the fall)

@@ -84,6 +84,13 @@ static var STOP_KO := 0.14          # (0.89) and at the blow that ends the run
 static var LAND_SOUND_V := 250.0     # (0.89) coming down at least this fast (units a second): a soft thud
 static var END_FAST := 5.0           # (0.89) knocked out, no chance left: a press hurries the end this many times (1: never)
 static var RESUME_WAIT := 1.2       # (0.89) back from the pause: 3, 2, 1 this long, the world still (alone; 0: none)
+# (12/12) « Frôlé ! »: a danger gone by him untouched, its box (as the blows test it) this near his at the closest, is a
+# near miss: a word over him, a ping, a little gold. Several in a row (each within GRAZE_CHAIN of the last) climb a scale.
+static var GRAZE_MAX := 22.0         # game units between the two boxes at the closest (the pictures' edges: about 6 art px)
+static var GRAZE_CHAIN := 3.5        # seconds: a near miss this soon after the last one carries on the series
+static var GRAZE_GOLD := 1           # coins of gold for one, and one more each step of a series, up to GRAZE_GOLD_MAX
+static var GRAZE_GOLD_MAX := 4
+static var POP_LIFE := 0.85          # seconds a word stays over him (it rises, then fades its last third)
 static var LAVA_KICK := 620.0       # (0.84) Sol de lave: thrown up out of the lava this fast
 static var LAVA_FROM := 6.0         # (0.84) ... from this many metres (the temple's doorstep is stone)
 
@@ -871,6 +878,24 @@ const DECOR_W := 70.0
 # (0.73) What is behind him is kept (and drawn) until this far off the screen's left edge, whatever it is: nothing
 # that can still be seen goes away (and a wider screen, later, will see more of what is behind).
 const UNLOAD := 700.0
+# (19/12) The forest's road, drawn as text in reglages/foret.txt: sections of floors, dangers and coins.
+static var FOREST_ON := true
+static var FOREST_FROM := 70.0         # metres: the warm-up's end
+static var FLOOR_H := 158.0            # one floor up: a full press climbs it, a tap (under 0.15 s) never does
+const FOREST_CELL := 0.1               # seconds: one column of a drawing
+const FOREST_CHUNK := 8                # columns laid at a time
+const BRAMBLE_H := 58.0               # the brambles on the ground (their thorns a little higher)
+const FOREST_SKIM := 132.0             # a spider that stops just over his hair (its middle over the floor)
+const FOREST_LOW_CEIL := 290.0         # ... just under a tap's height: a full press hits it
+static var FOREST_REST := [0.5, 1.4]   # seconds of calm after a section, and after a wave of them
+static var FOREST_WAVE := 3            # sections in a wave
+static var FOREST_TALE := 2            # the usual patterns laid between two waves (only those that change the ground)
+const FOREST_TALES := ["hollow", "hills", "ledge", "stairs", "perch", "hop", "row", "nest", "spiders", "wave", "padchain", "padzig", "log", "gallery"]
+static var FOREST_STEP := 330.0        # metres between two steps of difficulty
+static var forest = null               # the sections read (null: not read yet)
+static var forest_only := ""           # tools/road_lab: that section again and again
+static var forced_seed := -1           # the bench: --seed
+
 const PLAT_KIND := ["isle", "isle", "hover", "walk"]
 
 # Groups of coins drawn as text in reglages/patterns.txt.
@@ -941,6 +966,10 @@ class Obs:
 	var vy := 0.0
 	var g := 0.0
 	var up := false          # (0.87) spikes hanging under the vault, points down
+	var tuft := false        # (19/12) a "hover" hanging under a walkway: a tuft of brambles, no spider
+	var near := INF          # (12/12) « Frôlé ! »: the nearest he went by it so far (box to box, game units)
+	var touch := false       # ... he touched it (a blow, or let through): never a near miss then
+	var near_done := false   # ... it is behind him: judged once
 
 class Coin:
 	var x := 0.0
@@ -974,6 +1003,14 @@ class Plat:
 	var size := 1
 	var vault := 0                 # (0.87) the vault of level 3's corridor: 1 the Brèches', 2 the Voûte's (its rail)
 	var row := NAN                 # (08/12) a deck's slab: where the drawing of its row begins (render.gd, no seam)
+
+## (19/12) One section of the forest's road (reglages/foret.txt).
+class Section:
+	var name := ""
+	var level := 1
+	var from := 0.0                # metres: not before
+	var cols := 0
+	var rows: Array = []           # [floor, "=" or ".", its text]
 
 class Part:
 	var x := 0.0
@@ -1206,6 +1243,11 @@ class Run:
 	var fm_due := false
 	var next_fm := 0.0
 	var block_end := 0.0
+	var sec = null                 # (19/12) the forest's section being laid: {"s": Section, "c": column, "k": difficulty}
+	var sec_n := 0                 # ... how many laid so far
+	var sec_last: Array = []       # ... the last ones' names (not again at once)
+	var sec_tale := 0              # usual patterns still to come before the next wave
+	var secs: Array = []           # ... where each one lies: {"x0", "x1", "name", "k"}
 	var leap = null
 	var decor: Array = []
 	var hills: Array = []
@@ -1330,6 +1372,10 @@ class Run:
 	var strip_x1 := 0.0
 	var sky := false               # 0.53: he is in the misty heights now (the Vol on, the mist under him)
 	var sky_ok := false            # ... and the heights may come on this run (Histoire, or the Vol worn: new_run)
+	var pops: Array = []           # (12/12) words rising over him a moment ({text, col, t, life, dy, size})
+	var graze_n := 0               # ... near misses in a row (each within GRAZE_CHAIN of the last)
+	var graze_t := -99.0           # ... the run's time of the last one
+	var grazes := 0                # ... all of this run's
 
 	## (0.65) The gravity powers: Gravité augmentée (lower, quicker jumps), Gravité réduite (higher, slower).
 	func grav() -> float:
@@ -1532,6 +1578,198 @@ static func set_shapes(text: String) -> void:
 		s.cols = cols
 		s.top = 40.0 + (s.base + s.rows.size() - 1) * CELL
 
+# ---------- (19/12) the forest's road ----------
+
+static func set_forest(text: String) -> void:
+	var found: Array = []
+	var cur: Section = null
+	for raw in text.split("\n"):
+		var line: String = raw.replace("\r", "").replace("\t", "    ")
+		if line.begins_with("#") or line.strip_edges() == "":
+			continue
+		if line.begins_with("["):
+			cur = Section.new()
+			cur.name = line.substr(1).split("]")[0].strip_edges()
+			found.append(cur)
+		elif cur == null:
+			continue
+		elif line.begins_with("niveau"):
+			cur.level = clampi(int(line.substr(6).strip_edges()), 1, 3)
+		elif line.begins_with("de "):
+			cur.from = float(line.substr(3).strip_edges())
+		elif line.length() > 3 and line[0] in ["0", "1", "2"] and line[1] in [".", "="]:
+			var body = line.substr(3)
+			cur.rows.append([int(line[0]), line[1], body])
+			cur.cols = maxi(cur.cols, body.strip_edges(false, true).length())
+	forest = found.filter(func(s): return s.cols > 0)
+
+## Whether the forest's sections make the road at x: on foot, and nothing else asked of the road there.
+static func forest_open(run: Run, x: float, tier: int) -> bool:
+	if not FOREST_ON or tier > 0 or x < FOREST_FROM * PPM or biome_at(run, x) != 0 or run.mount != null:
+		return false
+	if x < run.calm_until or x < run.easy_until or (x >= run.trans_calm.x and x < run.trans_calm.y):
+		return false
+	if run.fm != null or run.fm_due or boss_road(run, x) or not run.drop_kinds.is_empty():
+		return false
+	if run.coop and x >= run.coop_xb - COOP_CALM and x < run.coop_xb + COOP_VIEW:
+		return false
+	if run.sec == null:                              # (a section once begun is not cut for an animal)
+		if run.chase_due > 0 and x / PPM >= run.chase_due:
+			return false
+		if x / PPM >= run.next_mount and run.mounts.size() > 0 and run.items.is_empty():
+			return false
+	if forest == null:
+		set_forest(FileAccess.get_file_as_string("res://reglages/foret.txt"))
+	return not forest.is_empty()
+
+## Which section comes next: in waves, each wave rising, a step harder every FOREST_STEP metres.
+static func _forest_pick(run: Run, x: float) -> Section:
+	if forest_only != "":
+		for s in forest:
+			if s.name == forest_only:
+				return s
+	var m = x / PPM
+	var top = 1.0 + (m - FOREST_FROM) / FOREST_STEP  # 1 at the start, 2 a step on, 3 two steps on...
+	var at = run.sec_n % FOREST_WAVE
+	var want = clampi(floori(top + (float(at) / maxf(1.0, FOREST_WAVE - 1) - 0.5)), 1, 3)
+	var pool: Array = []
+	for s in forest:
+		if s.from > m or s.level > want or s.name in run.sec_last:
+			continue
+		for i in (3 if s.level == want else (1 if s.level == want - 1 else 0)):
+			pool.append(s)
+	if pool.is_empty():
+		pool = forest.filter(func(s): return s.level <= want)
+	return wpick(pool if not pool.is_empty() else forest)
+
+## Lays the next columns of the section under way (or begins one), and moves next_x on. Everything comes from x,
+## the section's drawing and the road's dice: for two, the same road on both phones.
+static func lay_forest(run: Run, x: float) -> void:
+	var cw = lay_speed(run, x) * FOREST_CELL
+	if run.sec == null:
+		var s = _forest_pick(run, x)
+		run.sec_last.append(s.name)
+		if run.sec_last.size() > 4:
+			run.sec_last.pop_front()
+		run.sec = {"s": s, "c": 0}
+		run.secs.append({"x0": x, "x1": x + s.cols * cw, "name": s.name, "level": s.level})
+		if run.secs.size() > 12:
+			run.secs.pop_front()
+	var s: Section = run.sec["s"]
+	var c0: int = run.sec["c"]
+	var c1 = mini(s.cols, c0 + FOREST_CHUNK)
+	var far = x + (c1 - c0) * cw
+	for row in s.rows:                               # the floors first (what stands on them looks for them)
+		if row[1] != "=":
+			continue
+		var text: String = row[2]
+		for c in range(c0, mini(c1, text.length())):
+			if text[c] != "=" or (c > 0 and text[c - 1] == "="):
+				continue
+			var e = c
+			while e < text.length() and text[e] == "=":
+				e += 1
+			var pl = add_branch(run, x + (c - c0) * cw, (e - c) * cw, row[0])
+			far = maxf(far, pl.x + pl.w)
+	for row in s.rows:
+		if row[1] != ".":
+			continue
+		var text: String = row[2]
+		for c in range(c0, mini(c1, text.length())):
+			if text[c] == "w":                       # brambles: one patch, from its first sign to its last
+				if c == 0 or text[c - 1] != "w":
+					var e = c
+					while e < text.length() and text[e] == "w":
+						e += 1
+					add_bramble(run, x + (c - c0) * cw, (e - c) * cw)
+			elif text[c] != " ":
+				_forest_thing(run, text[c], x + (c - c0 + 0.5) * cw, row[0])
+	run.block_end = maxf(run.block_end, far)
+	run.next_x = x + (c1 - c0) * cw
+	run.sec["c"] = c1
+	if lay_log != null:
+		lay_log.append([x, "foret", (c1 - c0) * cw, 0.0, s.name])
+	if c1 >= s.cols:                                 # its end: a breath, longer after a wave
+		run.secs[-1]["x1"] = run.next_x
+		run.sec = null
+		run.sec_n += 1
+		var wave = run.sec_n % FOREST_WAVE == 0
+		var rest: float = float(FOREST_REST[1 if wave else 0]) * lay_speed(run, x)
+		if wave:
+			run.sec_tale = FOREST_TALE
+			var n = floori(rest / 44.0) - 4
+			coin_line(run, run.next_x + 60, floor_at(run, run.next_x) - 40, clampi(n, 0, 12))
+		run.next_x += rest
+
+static func add_branch(run: Run, x: float, w: float, floor_n: int) -> Plat:
+	var pl = Plat.new()
+	pl.x = x
+	pl.w = (54.0 + maxf(4.0, roundf((w / PIXEL - 54.0) / 16.0)) * 16.0) * PIXEL   # (whole pieces: render.gd BRANCH)
+	pl.y = GROUND - FLOOR_H * floor_n
+	pl.kind = "branch"
+	pl.ph = wrnd(0, 6)
+	run.plats.append(pl)
+	return pl
+
+## One sign of a drawing, its middle at x, on floor `n`.
+## Brambles on the ground from x, `w` long: they close the way there (taller than a tap, longer than a jump).
+static func add_bramble(run: Run, x: float, w: float) -> Obs:
+	var o = add_obs(run, x, floor_at(run, x + w / 2) - BRAMBLE_H, w, BRAMBLE_H, "bramble", false)
+	o.biome = biome_at(run, x)
+	o.ph = wrnd(0, 100)
+	return o
+
+static func _forest_thing(run: Run, ch: String, x: float, n: int) -> void:
+	var up = FLOOR_H * n
+	var f = floor_at(run, x) - up
+	match ch:
+		"H", "h":
+			if ch == "h" and W.randf() < 0.5:
+				return
+			if n > 0:                                # on a walkway: all of it on it
+				var pl = null
+				for q in run.plats:
+					if q.kind == "branch" and absf(q.y - f) < 4.0 and x > q.x - 40 and x < q.x + q.w + 40:
+						pl = q
+				if pl == null or pl.w < SPIKY_W + 60:
+					return
+				x = clampf(x, pl.x + SPIKY_W / 2 + 10, pl.x + pl.w - SPIKY_W / 2 - 10)
+				f = pl.y
+			add_obs(run, x - SPIKY_W / 2, f - SPIKY_H, SPIKY_W, SPIKY_H, "spiky", false).biome = biome_at(run, x)
+		"Y": add_hover(run, x - HOVER_W / 2, up + LOW)
+		"S": add_hover(run, x - HOVER_W / 2, up + HEAD, PI * 1.5)
+		"r":
+			var sk = add_hover(run, x - HOVER_W / 2, up + FOREST_SKIM, PI * 1.5)
+			if sk != null:                           # under a walkway: brambles hanging from it, still
+				for q in run.plats:
+					if q.kind == "branch" and absf(q.y - (f - FLOOR_H)) < 4.0 and x > q.x + 40 and x < q.x + q.w - 40:
+						sk.tuft = true
+						sk.amp = 0.0
+		"C": add_hover(run, x - HOVER_W / 2, up + FOREST_LOW_CEIL, PI * 1.5)
+		"o": coin(run, x, f - 40)
+		"G": coin(run, x, f - 70, gem(run))
+		"x": add_decor(run, x)
+		"/": _forest_trail(run, x, f, JUMP_V, 0.52, FLOOR_H)
+		"^": _forest_trail(run, x, f, JUMP_V, 0.08, 0.0)
+		"\\": _forest_trail(run, x, f, 0.0, 0.0, -FLOOR_H)
+
+## The way of a jump from x, in coins: up at `v`, the button held `hold` seconds, until he comes down on the floor
+## `rise` higher.
+static func _forest_trail(run: Run, x: float, f: float, v: float, hold: float, rise: float) -> void:
+	var speed = lay_speed(run, x)
+	var t = 0.0
+	var h = 0.0
+	var next = 0.1
+	while t < 1.4:
+		t += 1.0 / 60
+		v -= (JUMP_HELD if t <= hold and v > 0 else JUMP_GRAVITY) / 60.0
+		h += v / 60.0
+		if v < 0 and h <= rise:
+			return
+		if t >= next:
+			coin(run, x + speed * t, f - h - 44)
+			next += 0.105
+
 static func lay_shape(run: Run, s: Shape, x: float, lift: float = 0.0) -> float:
 	var n: int = s.rows.size()
 	for r in n:
@@ -1552,6 +1790,8 @@ static func lay_shape(run: Run, s: Shape, x: float, lift: float = 0.0) -> float:
 ## illimitée: no boss, a new scenery every ZONE metres from the start).
 static func new_run(upgrades: Dictionary, mode: String = "story", seed_: int = -1) -> Run:
 	var run = Run.new()
+	if seed_ < 0:
+		seed_ = forced_seed
 	run.seed = seed_ if seed_ >= 0 else W.randi()
 	run.rng.seed = run.seed
 	W = run.rng
@@ -3088,6 +3328,19 @@ static func spawn_pattern(run: Run) -> void:
 		for i in 2:                                                    # the road is not left empty)
 			kept.append_array(dangers)
 		opts = kept if not kept.is_empty() else ["coins"]
+	if not forest_open(run, x, tier):                # (19/12) the forest's road: reglages/foret.txt
+		run.sec = null                               # (cut short by what the road owes elsewhere)
+	elif run.sec == null and run.sec_tale > 0:       # between two waves of sections: the forest's reliefs, its pipes
+		run.sec_tale -= 1
+		var tales = opts.filter(func(k): return k in FOREST_TALES)
+		if run.mode != "story":                      # (its pipes are rarer now: not lost)
+			tales.append_array(["log", "gallery"])
+		if not tales.is_empty():
+			opts = tales
+	else:
+		lay_forest(run, x)
+		scatter(run, laid)
+		return
 	var kind: String = wpick(opts)
 	var extent = 0.0
 
@@ -4772,6 +5025,50 @@ static func add_gold(run: Run, v: int) -> void:
 		run.idol_acc -= extra
 	run.gold += v + extra
 
+## (12/12) A word rising over him a moment (« Frôlé ! »...): `col` its colour, `size` the typeface's (8 or 16).
+static func pop(run: Run, text: String, col: Color, size: int = 8) -> void:
+	for q in run.pops:                               # the older ones step up out of its way
+		q["dy"] = float(q["dy"]) - (12.0 if size <= 8 else 20.0)
+	run.pops.append({"text": text, "col": col, "t": 0.0, "life": POP_LIFE, "dy": 0.0, "size": size})
+	if run.pops.size() > 4:
+		run.pops.pop_front()
+
+static func _age_pops(run: Run, d: float) -> void:
+	for q in run.pops:
+		q["t"] = float(q["t"]) + d
+	run.pops = run.pops.filter(func(q): return q["t"] < q["life"])
+
+## (12/12) « Frôlé ! »: how near he goes by a danger (its box and his, as the blows test them). While it is
+## about level with him its nearest gap is kept; once it is behind him, untouched, a gap of GRAZE_MAX or less
+## is a near miss. Only what hurts counts (never a crate, a ghost, nor what he broke or went through).
+static func _graze_track(run: Run, o: Obs, box: Box) -> void:
+	var l = o.x + 6
+	var r = o.x + o.w - 6
+	if r < box.l:                                    # gone by
+		o.near_done = true
+		if not o.touch and o.near <= GRAZE_MAX:
+			graze(run, o)
+		return
+	var gx = maxf(0.0, maxf(l - box.r, box.l - r))
+	if gx > GRAZE_MAX * 3:
+		return
+	var gy = maxf(0.0, maxf(o.y + 6 - box.b, box.t - (o.y + o.h - 6)))
+	o.near = minf(o.near, sqrt(gx * gx + gy * gy))
+
+const GRAZE_COLS := ["#fff3a8", "#ffd35c", "#ffa24a", "#ff6f6f"]   # a series' words, warmer step by step
+
+static func graze(run: Run, o: Obs) -> void:
+	var n_ = run.graze_n + 1 if run.t - run.graze_t <= GRAZE_CHAIN else 1
+	run.graze_n = n_
+	run.graze_t = run.t
+	run.grazes += 1
+	add_gold(run, mini(GRAZE_GOLD + n_ - 1, GRAZE_GOLD_MAX))
+	pop(run, "FRÔLÉ !" if n_ == 1 else "FRÔLÉ ×%d" % n_, Color(GRAZE_COLS[mini(n_, GRAZE_COLS.size()) - 1]), 16)
+	var cx = clampf(run.cam + run.sx, o.x, o.x + o.w)   # a few sparks where it went by him
+	var cy = clampf(run.p.y - HERO_H / 2, o.y, o.y + o.h)
+	burst(run, cx, cy, Color(GRAZE_COLS[mini(n_, GRAZE_COLS.size()) - 1]), 6 + 2 * mini(n_, 4), 220)
+	run.events.append("graze")
+
 ## (0.73) Out of the Sphère's mode at once (a mount's back, the heights).
 static func _unroll(run: Run) -> void:
 	if run.ball_on:
@@ -5251,6 +5548,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			q.vx *= 0.7
 			q.vr *= 0.6
 	run.parts = run.parts.filter(func(q): return q.life < q.span)
+	_age_pops(run, dt)                               # (12/12) the words over him
 	if run.dead:
 		return
 
@@ -6106,8 +6404,13 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 						o.y = f - o.h
 						o.puddle = true
 						run.events.append("splash")
+			if not o.near_done and not o.gone and not o.fragile and not o.ghost:   # (12/12) how near he goes by it
+				if p.inv > 0 or dashing:
+					o.touch = o.touch or o.x + 6 < box.r + GRAZE_MAX * 3   # (blinking, or in an Esquive: no risk taken)
+				_graze_track(run, o, box)
 			if o.gone or o.x + 6 > box.r or o.x + o.w - 6 < box.l or o.y + 6 > box.b or o.y + o.h - 6 < box.t:
 				continue
+			o.touch = true                           # (12/12) touched: never a near miss
 			if o.kind == "wall":                     # (0.87) the Brèches: the ball (or the Esquive, the boots) breaks
 				var rolled = run.ball_on or dashing or p.diving   # through; on foot he crashes through it: a blow
 				breach(run, o, rolled)
@@ -6117,7 +6420,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 						return
 					break
 				continue
-			if o.kind == "spikes" or o.kind == "herse":   # (0.87) nothing breaks them; once hurt, he is let through
+			if o.kind == "spikes" or o.kind == "herse" or o.kind == "bramble":   # (0.87; 19/12) nothing breaks them; once hurt, he is let through
 				if o.passed or p.inv > 0 or dashing:
 					continue
 				hit(run, o)

@@ -10,7 +10,8 @@ const UPTO := 3000.0                    # m
 const SLICE := 500.0                    # m
 const DANGERS_START := 4.0              # per 100 m, the first slice at least (warm-up included; 0.85: 2.3)
 # The speed grows: what he feels is the dangers per second, which must grow along the run (by this much)
-const GROWTH := 1.5
+const GROWTH := 1.0                     # (19/12: 1.5 before the forest's sections filled the start)
+const DANGERS_S := 0.7                  # ... and never fewer than this per second, wherever he is
 
 func _init() -> void:
 	Tune.load_file()
@@ -66,6 +67,6 @@ func _init() -> void:
 		var ps = float(slices.get(k, 0)) / maxf(0.001, secs.get(k, 0.0))
 		per_s.append(ps)
 		print("%4d-%4d m : %.1f dangers / 100 m, %.2f / s (un danger toutes les %.1f s)" % [k * SLICE, (k + 1) * SLICE, per100, ps, 1.0 / maxf(ps, 0.001)])
-	var ok = rates[0] >= DANGERS_START and per_s[-1] > per_s[0] * GROWTH
+	var ok = rates[0] >= DANGERS_START and per_s[-1] > per_s[0] * GROWTH and per_s.min() >= DANGERS_S
 	print("BILAN : ", "plein dès le départ, et de plus en plus" if ok else "ÉCHEC : trop vide, ou ne se remplit pas")
 	quit(0 if ok else 1)

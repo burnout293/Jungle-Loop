@@ -72,6 +72,20 @@ const KEYS := {
 		"arret sur image au ko": ["STOP_KO", "n", 1.0],
 		"fin acceleree par un appui": ["END_FAST", "n", 1.0],   # (0.89)
 	},
+	"frole": {                                  # (12/12) « Frôlé ! »: a danger gone by him this near, untouched
+		"distance maximale": ["GRAZE_MAX", "n", M],
+		"serie": ["GRAZE_CHAIN", "n", 1.0],
+		"or": ["GRAZE_GOLD", "i", 1.0],
+		"or maximum": ["GRAZE_GOLD_MAX", "i", 1.0],
+		"duree du mot": ["POP_LIFE", "n", 1.0],
+	},
+	"foret": {                                   # (19/12) the forest's sections (reglages/foret.txt)
+		"debut": ["FOREST_FROM", "n", 1.0],
+		"repos": ["FOREST_REST", "pair", 1.0],
+		"troncons par vague": ["FOREST_WAVE", "i", 1.0],
+		"motifs entre deux vagues": ["FOREST_TALE", "i", 1.0],
+		"palier": ["FOREST_STEP", "n", 1.0],
+	},
 	"objets": {
 		"couteau suisse zone": ["SWISS_ZONE", "n", 1.0],
 		"couteau suisse vitesse": ["SWISS_SLOW", "n", PC],

@@ -1216,7 +1216,7 @@ func _build_hud() -> void:
 	s.add_child(skip)
 	w["hint"] = _label("", ts("l"))
 	w["hint"].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(w["hint"], 0, 320 * 0.5 - 12, 569, 24)   # (0.89: mid-height, off the lane where things come at him)
+	_place(w["hint"], 0, 58, 569, 24)   # (19/12: over the walkways' second floor, off every lane he runs on)
 	w["hint"].pivot_offset = Vector2(W / 2, a(12))
 	w["hint"].visible = false
 	w["hint"].set_meta("still", true)
@@ -8869,6 +8869,8 @@ func _step(h: float) -> void:
 			coin_chain = mini(coin_chain + 1, COIN_SCALE.size() - 1) if since >= 0 and since < COIN_GAP else 0
 			coin_at = run.t
 			Audio.sfx(ev, pow(2.0, COIN_SCALE[coin_chain] / 12.0), -0.5 * coin_chain)   # (higher sounds louder: a little softer)
+		elif ev == "graze":                          # (12/12) a near miss: a tone higher each step of a series
+			Audio.sfx(ev, pow(2.0, 2.0 * mini(run.graze_n - 1, 6) / 12.0))
 		else:
 			Audio.sfx(ev)
 		if (ev == "hurt" or ev == "fatal") and not run.coop and not run.race:   # (0.89) the blow: the world holds

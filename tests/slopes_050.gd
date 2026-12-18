@@ -46,6 +46,7 @@ func ride(slope: float) -> Dictionary:
 	return {"landed": landed, "worst": worst, "frames": on_frames}
 
 func _init() -> void:
+	Game.FOREST_ON = false                       # (19/12: the forest's usual patterns, not its sections)
 	Tune.load_file()
 	Game.set_shapes(FileAccess.get_file_as_string("res://reglages/patterns.txt"))
 	var pl = Game.Plat.new()

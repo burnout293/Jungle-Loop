@@ -1,0 +1,146 @@
+# Jungle Loop : les tronçons de la forêt (niveau 1), dessinés à la main.
+#
+# La route de la forêt est une suite de tronçons : des étages, des dangers et des pièces, dessinés ici en texte.
+# UNE COLONNE = UN DIXIÈME DE SECONDE de course (à toute vitesse, le rythme reste donc le même).
+#
+# Un tronçon commence par « [nom] », puis ses réglages (facultatifs), puis ses rangées :
+#   niveau 2      sa difficulté, de 1 à 3 (les plus durs viennent plus loin, et entre deux moments calmes)
+#   de 300        pas avant 300 mètres
+#   0.  les choses posées au sol            (plusieurs rangées 0. sont permises, pour empiler)
+#   1=  les passerelles du 1er étage : des « = » côte à côte      1.  ce qui est posé dessus
+#   2=  les passerelles du 2e étage                                2.  ce qui est posé dessus
+#
+# Ce qu'on peut poser (à la hauteur de son étage) :
+#   H  hérisson (un appui court)                h  hérisson, une fois sur deux
+#   Y  araignée jaune, basse (à sauter)         S  araignée rouge à hauteur de tête (rester en bas)
+#   r  araignée rouge rase-cheveux : elle descend et s'arrête juste au-dessus de sa tête (ne pas sauter)
+#   C  araignée rouge haute, au-dessus du sol : un appui court passe dessous, un appui long la touche
+#   o  une pièce        G  une gemme            x  une caisse à casser
+#   /  la trace en pièces d'un appui long d'ici jusqu'à l'étage du dessus
+#   ^  la trace en pièces d'un appui court      \  la trace en pièces d'une chute depuis le bout d'une passerelle
+#
+# Repères : appui court 7 colonnes en l'air, appui long 9 ; monter d'un étage 7 ; tomber d'un étage 4, de deux 5.
+# tools/road_lab vérifie que tout se passe sans être touché, à toutes les vitesses.
+
+[la fourche]
+niveau 1
+1.        o o o H  o o o    o o o H  o o o
+1=      ====================================
+0.  /  H                 H                 H
+
+[le balcon]
+niveau 1
+1.        o o o    o o o    o o o H  o o o    o o o
+1=      =============================================
+0.  /  H        H        H                 H        H
+
+[le tremplin]
+niveau 1
+2.                 o o o    o o o H  o o o    o o o
+2=               ====================================
+1.        o o/o H  o o o
+1=      ==================
+0.  /  H                 H                 H        H
+
+[rase-cheveux]
+niveau 1
+de 150
+1.        o o o H  o o o    o o o r  o o o
+1=      ====================================
+0.  /  H       oro       H       oro       H       oro
+
+[la marche haute]
+niveau 1
+de 150
+2.                                   o o o H  o o o    o o o
+2=                                 ===========================
+1.        o o o H  o o o    o o/o H  o o o    o o o r  o o o
+1=      ======================================================
+0.  /  H                 H       oro       H       oro       H
+
+[les deux rives]
+niveau 1
+de 150
+1.        o o o    o o o          H           o o o H  o o o
+1=      ==================                  ==================
+0.  /  H       oro       H              /  H       oro       H
+
+[la tresse]
+niveau 2
+de 160
+1.         o o H   o o     o o r   o o     o o H   o o
+1=      ==============   =============   ===============
+0.  /  H      oro      H       H       H      oro      H
+
+[le chas]
+niveau 2
+de 160
+1.         o o r   o o     o o r   o o     o o H   o o
+1=      ==============================   ===============
+0.  /  H       H       H       H       H      oro      H
+
+[deux étages]
+niveau 2
+de 160
+2.                 o o H   o o     o o H   o o     o o
+2=              ==============================   =======
+1.         o/o H   o o     o o H   o o     o o H   o o
+1=      ==============================   ===============
+0.  /  H      oro      H      oro      H      oro      H      oro
+
+[la pince]
+niveau 2
+de 200
+1.         o o H   o o     o o r   o o     o o
+1=      ========================================
+0.  /  H      oro      H       H      oro      H
+
+[les pierres de gué]
+niveau 2
+de 150
+2.                 o o     o o                     o o     o o
+2=              ================                ================
+1.         o/o H   o o                     o/o H   o o
+1=      ================                ================
+0.  /  H      oro      H      oro   /  H      oro      H      oro
+
+[le saut de l'ange]
+niveau 2
+de 250
+2.                 o o H   o o     o o     o o
+2=              ==============   ===============
+1.         o/o H   o o     o o H               H   o o
+1=      ============================       =============
+0.  /  H      oro      H      oro      H      oro      H      oro
+
+[la volière]
+niveau 3
+de 350
+1.        o o H  o o    o o r  o o    o o H  o o    o o r  o o
+1=      ==========================   ===========================
+0.  /  H     oro     H     oro     H     oro     H     oro     H
+
+[le grand huit]
+niveau 3
+de 400
+2.               o o H  o o    o o H  o o    o o H  o o
+2=             ============   ===========================
+1.        o/o H  o o    o o H  o o    o o H  o o    o o H  o o
+1=      ============   =========================   =============
+0.  /  H     oro     H     oro     H     oro     H     oro     H
+
+[l'étau]
+niveau 3
+de 450
+1.        o o H  o o    o o r  o o    o o H  o o    o o H  o o
+1=      ============   ===========   ===========   =============
+0.  /  H     oro     H      H      H     oro     H     oro     H
+
+[les trois vies]
+niveau 3
+de 550
+2.               o o H  o o    o o H  o o    o o H  o o
+2=             ============   ===========   =============
+1.        o/o H  o o    o o r  o o    o o H  o o    o o H  o o
+1=      ==========================   ===========================
+0.  /  H     oro     H      H      H     oro     H     oro     H

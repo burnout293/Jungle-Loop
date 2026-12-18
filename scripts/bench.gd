@@ -107,6 +107,11 @@ func _ready() -> void:
 			"bet": opts["bet"] = int(kv[1])        # race: what this one bets
 			"on": opts["on"] = int(kv[1])          # ... on which place (-1: on himself)
 			"me": opts["me"] = kv[1]               # race: an identity made beforehand, id:secret:code
+			"seed": Game.forced_seed = int(kv[1])  # (19/12) the same road each time
+			"section": Game.forest_only = kv[1]    # ... only that section of reglages/foret.txt
+			"skip": skip = float(kv[1])            # ... seconds run at once, unseen (films of a later part)
+			"route":                                # ... a run played from a plan (tools/road_lab/lab.mjs --plan):
+				route = JSON.parse_string(FileAccess.get_file_as_string(kv[1]))   # [[world x, seconds held], ...]
 			"prof": opts["prof"] = true
 			"quality": opts["quality"] = kv[1]
 			"showcase": opts["showcase"] = true
@@ -121,6 +126,22 @@ func _ready() -> void:
 		DirAccess.make_dir_recursive_absolute(opts["shots"])
 	print("bench: ", opts)
 
+var route = null
+var skip := 0.0
+
+## (19/12) --route: the presses of the plan, each when he reaches its place.
+func _route(r: Game.Run, inp: Game.Controls, delta: float) -> void:
+	var px = r.cam + r.sx
+	if hold_left > 0:
+		hold_left -= delta
+		inp.hold = hold_left > 0
+	while not route.is_empty() and px >= route[0][0] - 1.0:
+		var go = route.pop_front()
+		if px - go[0] < 60.0:
+			inp.pressed = true
+			inp.hold = true
+			hold_left = go[1]
+
 func _start() -> void:
 	var s: Dictionary = main.save
 	s["seenIntro"] = true
@@ -128,6 +149,12 @@ func _start() -> void:
 	s["upgrades"] = {}
 	s["equipped"] = []
 	s["powersOff"] = []
+	if Game.forced_seed >= 0:                         # (19/12) a run anyone can play again: no piece held, the first try
+		s["relic"] = 0
+		s["storyTry"] = 0
+		Debug.dbg = Debug.BLANK.duplicate()           # ... nor the debug menu's changes (in memory only)
+		Debug.tuned = {}
+		Debug.apply(false)
 	for id in opts["up"]:
 		var u := SaveData.upgrade(id)
 		if u.is_empty():
@@ -195,6 +222,15 @@ func _start() -> void:
 		Game.add_hover(r, px + 760, Game.HEAD)
 		Game.add_hover(r, px + 900, Game.LOW)
 		r.wait = 0
+	if skip > 0:
+		var inp = Game.Controls.new()
+		for k in int(skip * 60):
+			if route != null:
+				_route(r, inp, 1.0 / 60)
+			Game.update(r, 1.0 / 60, inp)
+			inp.pressed = false
+			r.events.clear()
+		main.input.hold = inp.hold
 	runs += 1
 
 var last_state := ""
@@ -359,12 +395,14 @@ func _process(delta: float) -> void:
 		if t >= opts["seconds"]:
 			get_tree().quit()
 		return
+	if route != null:
+		_route(r, main.input, delta)
 	next_press -= delta
-	if next_press <= 0 and not opts["still"]:                              # a press now and then, held for a moment
+	if next_press <= 0 and not opts["still"] and route == null:            # a press now and then, held for a moment
 		next_press = randf_range(0.5, 1.4)
 		hold_left = randf_range(0.05, 0.4)
 		main.press()
-	if hold_left > 0:
+	if hold_left > 0 and route == null:
 		hold_left -= delta
 		if hold_left <= 0:
 			main.input.hold = false

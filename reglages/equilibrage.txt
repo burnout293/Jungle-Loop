@@ -58,6 +58,20 @@ arrêt sur image au coup       | 0.07     # s : le jeu se fige un instant quand 
 arrêt sur image au KO         | 0.14     # s : pareil pour le coup qui termine la course
 fin accélérée par un appui    | 5        # fois plus vite : KO sans chance offerte (ni couteau, ni chance d'Histoire), un appui accélère la capture jusqu'au bilan ; 1 : jamais
 
+[frôlé]                                    # (12/12) un danger passé à un cheveu sans le toucher : « Frôlé ! » au-dessus de Pépito, un tintement, un peu d'or
+distance maximale             | 0.55     # m entre sa boîte et celle du danger au plus près (celles que testent les coups) ; plus grand : plus souvent
+série                         | 3.5      # s : un autre frôlé avant ce délai continue la série (« Frôlé ×2 », un ton plus haut, plus d'or)
+or                            | 1        # pièces d'or pour un frôlé, une de plus par cran de série…
+or maximum                    | 4        # … jusqu'à ce plafond
+durée du mot                  | 0.85     # s : le mot au-dessus de Pépito (il monte, puis s'efface)
+
+[forêt]                                    # (19/12) niveau 1 : la route est faite de tronçons dessinés dans reglages/foret.txt
+début                         | 70       # m : avant, la mise en jambes habituelle
+repos                         | 0.5 / 1.4  # s de calme après un tronçon / après une vague de tronçons
+tronçons par vague            | 3        # du plus simple au plus dur, puis le grand repos
+motifs entre deux vagues      | 2        # reliefs, échelons, nids, conduits… : la forêt d'avant, pour varier
+palier                        | 330      # m entre deux crans de difficulté (niveaux 1, 2 et 3 des tronçons)
+
 [objets]
 aimant                        | 2.75 / 4.25 / 6  # m de portée, par niveau
 gemmes dispersees             | 1.2 / 2.2 / 3.5  # % des pièces qui deviennent des gemmes
