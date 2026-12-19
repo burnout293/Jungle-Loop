@@ -8,8 +8,9 @@ extends Node
 var main: Node
 var tour_i := 0
 var saved_loadout := []
-var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "ride_t": 2.0, "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0, "pilot": false, "pauseat": -1.0, "states": false, "quick": false, "sounds": false}
+var opts := {"tour73": "", "tour72": false, "tour70s": false, "tour70": false, "tour69": false, "tour68": false, "tour67": false, "tour66": false, "tour60": false, "tour59": false, "tour58": false, "tour57": false, "tour56": false, "tour55": false, "tour54": false, "tour53": false, "tour52": false, "tour51": false, "tour50": false, "race": "", "friends": "", "bet": 0, "on": -1, "me": "", "tour48": false, "mock": false, "tour47": false,"showcase": false, "quality": "", "prof": false, "tour": false, "seconds": 30.0, "shots": "", "start": 0.0, "god": false, "up": [], "mode": "story", "mount": "", "screen": "", "ride": "", "ride_t": 2.0, "biome": -1, "still": false, "hitbox": false, "coop": "", "room": "", "mate": "", "friend": "", "slow": 0, "every": 2.0, "die": -1.0, "storm": "", "bare": false, "switch": -1.0, "chase": -1.0, "gold": 0, "pilot": false, "pauseat": -1.0, "states": false, "quick": false, "sounds": false, "keys": []}
 var t := 0.0
+var key_t := 0.0                       # (0.86) --keys' clock
 var resume_in := 0.0                   # (0.89) --pauseat: back from the pause this long after it
 var next_press := 0.6
 var hold_left := 0.0
@@ -39,6 +40,10 @@ func _ready() -> void:
 			"ride-t": opts["ride_t"] = float(kv[1])     # (0.87) how long it has been ridden (its speed grows)
 			"biome": opts["biome"] = int(kv[1])
 			"still": opts["still"] = true
+			"keys":                                    # (0.86) presses on time: --keys=1.2:0.3,2.5 (second:held)
+				for q in kv[1].split(",", false):
+					var sp = q.split(":")
+					opts["keys"].append([float(sp[0]), float(sp[1]) if sp.size() > 1 else 0.08])
 			"pilot": opts["pilot"] = true          # (0.87) level 3's corridor played well (films): ball, jumps, vault
 			"bare": opts["bare"] = true            # (0.82) the scenery alone: no interface, no hints (mock-ups)
 			"switch": opts["switch"] = float(kv[1])   # (0.83) seconds into the run: the next scenery comes then (films)
@@ -403,8 +408,14 @@ func _process(delta: float) -> void:
 		return
 	if route != null:
 		_route(r, main.input, delta)
+	if r.dist > opts["start"] + 0.5:
+		key_t += delta                                 # (since he is off)
+	if not opts["keys"].is_empty() and key_t >= opts["keys"][0][0]:
+		hold_left = opts["keys"].pop_front()[1]
+		opts["still"] = true
+		main.press()
 	next_press -= delta
-	if next_press <= 0 and not opts["still"] and route == null:            # a press now and then, held for a moment
+	if next_press <= 0 and not opts["still"] and opts["keys"].is_empty() and route == null:            # a press now and then, held for a moment
 		next_press = randf_range(0.5, 1.4)
 		hold_left = randf_range(0.05, 0.4)
 		main.press()
@@ -909,6 +920,9 @@ func _tour73() -> void:
 			"75urns":                                # (0.76) back home with urns won: « Urne gagnée ! », each with why
 				steps73 = [[0.5, "setup", ""], [0.6, "urnfake", ""], [0.7, "go", "settings"], [1.2, "go", "menu"],
 					[2.4, "shot", "76-urnes"], [2.5, "quit", ""]]
+			"86mounts":                              # (0.86) the shop's mounts, the gorilla running there
+				steps73 = [[0.5, "setup", ""], [1.2, "shop", "mount"], [3.0, "shot", "86-shop-a"], [3.2, "shot", "86-shop-b"],
+					[3.5, "quit", ""]]
 			"75kit":                                 # (0.75) the race room: its kit, a mount's powers in one cell
 				steps73 = [[0.5, "setup", ""], [0.6, "mountkit", ""], [0.8, "racelobby", ""], [0.9, "go", "race"],
 					[2.0, "shot", "75-salon"], [2.1, "raceopt", ""], [2.8, "shot", "75-options"],

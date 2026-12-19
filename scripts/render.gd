@@ -3069,20 +3069,29 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 
 # ---------- mounts ----------
 
+## Picture `frame` of a mount's sheet (one row, or (0.86) "cols" pictures a row, each "w" x "h").
+static func mount_src(im: Texture2D, M: Dictionary, frame: int) -> Rect2:
+	if M.has("cols"):
+		var w = float(M["w"])
+		var h = float(M["h"])
+		return Rect2((frame % int(M["cols"])) * w, (frame / int(M["cols"])) * h, w, h)
+	var cw = im.get_width() / float(M["frames"])
+	return Rect2(cw * frame, 0, cw, im.get_height())
+
 ## Draws one frame of a mount standing on `floor` (its saddle above x) and returns where a rider's trunk rests.
 func draw_mount(c: CanvasItem, kind: String, frame: int, x: float, floor_y: float, bob: float, mod: Color = Color.WHITE):
 	var im: Texture2D = Art.tex.get("mount-" + kind)
 	if im == null:
 		return null
 	var M: Dictionary = Art.meta["mounts"][kind]
-	var cw = im.get_width() / float(M["frames"])
-	var top = floor_y + 1 - im.get_height() + bob
+	var R = mount_src(im, M, frame)
+	var top = floor_y + 1 - R.size.y + bob
 	var seat: Array = M["seats"][frame % M["seats"].size()] if M.has("seats") else [M["seatX"], M["seatY"]]   # (0.86:
-	var left = snap(x - float(M["seatX"]))           # the gorilla B: its back moves, its picture stays put)
+	var left = snap(x - float(M["seatX"]))           # the gorilla: its back moves, its picture stays put)
 	if c != null:
-		region(c, im, cw * frame, 0, cw, im.get_height(), left, snap(top), cw, im.get_height(), mod)
+		region(c, im, R.position.x, R.position.y, R.size.x, R.size.y, left, snap(top), R.size.x, R.size.y, mod)
 	var seat_y = float(M["seatsY"][frame % M["seatsY"].size()]) if M.has("seatsY") else float(seat[1])   # (0.73: its
-	return {"x": x + float(seat[0]) - float(M["seatX"]), "y": top + seat_y - 3}                                             # back moves)
+	return {"x": x + float(seat[0]) - float(M["seatX"]), "y": top + seat_y - 3}                             # back moves)
 
 ## A flying mount is placed by its saddle: the floor to give draw_mount so that the saddle is at `seat_y`.
 func seat_floor(kind: String, seat_y: float) -> float:
@@ -3104,15 +3113,15 @@ func draw_hang(c: CanvasItem, frame: int, x: float):
 	var st: Array = M["seats"][frame % int(M["frames"])]
 	return {"x": left + float(st[0]), "y": float(st[1]) + 2}
 
-## (0.88) The gorilla under the vines, hand over hand, as PixelLab drew it (08/12: « il utilise 2 mains pour se
-## balancer », « faut refaire l'animation avec pixellab »): 14 pictures (tools/prep_brachiate.py), both hands up
-## at what it hangs from (the liana, the dungeon's chain, the city's cable) in turn, its body swinging under them.
-## Its holds stay put in the world: the picture is the one whose holding fist is nearest its hold for how far it
-## has gone (a cycle of two holds), and the top of its arms bends by what is left (the rows above "bend"), so that
-## the fist stays on its hold to the pixel while the body, and the rider on its leaf cape, go on smoothly. Only
-## the picture: the game still holds it at HANG_Y.
-const BR_AT := 21.0                 # its shoulder, right of the hero's column (where the hanging picture had it)
+## (0.86, redrawn on 19/12: « refais le gorille pour que les animations soient correctes ») The gorilla under the
+## vines, a real swing from hold to hold: hung by one hand its body swings under it and past it, it lets go, flies to
+## the next hold and takes it with the other hand (26 pictures for 280 art px, tools/prep_gorilla.py). Its holds stay
+## put in the world (the liana, the dungeon's chain, the city's cable): the picture is the one nearest how far it has
+## gone since it took its first hold; while a hand holds, the top of its arms bends by what is left (the rows above
+## "bend"), so that the fist stays on its hold to the pixel. Only the picture: the game still holds it at HANG_Y.
+const BR_AT := 21.0                 # its body's middle, right of the hero's column
 var _br_front: Array = []           # this frame's [picture, left, top, bend]: its near arm, drawn over the rider
+var _br_x0 := 0.0                   # where (art px, in the world) it took its first hold
 
 ## Its picture `i` from the sheet's rows at `row0` (0: the whole gorilla; M["front"]: its near arm alone), its
 ## top-left on (left, top); its fists' rows shifted by `e`, the rows under them less and less down to "bend".
@@ -3138,23 +3147,22 @@ func draw_brachiate(c: CanvasItem, x: float):
 	var M: Dictionary = Art.meta["mounts"].get("gorilla-brachiate", {})
 	if im == null or not M.has("u"):
 		return draw_hang(c, floori(run.p.phase / TAU * 4) % 4, x)
-	var cam = run.cam / PIXEL
-	var X = cam + x + BR_AT                          # its shoulder, in the world (art px)
+	var X = run.cam / PIXEL + x                      # how far it is, in the world (art px)
 	var cyc = float(M["cycle"])
-	var P = fposmod(X, cyc)
+	var P = fposmod(X - _br_x0, cyc)
 	var us: Array = M["u"]
 	var i = 0
 	var d = INF
-	for k in us.size():                              # how far its body is past the spot where picture k's fist
-		var dk = fposmod(P - float(us[k]) + cyc / 2.0, cyc) - cyc / 2.0   # lies on its hold: the nearest
+	for k in us.size():                              # how far it is past the spot picture k was drawn for: the nearest
+		var dk = fposmod(P - float(us[k]) + cyc / 2.0, cyc) - cyc / 2.0
 		if absf(dk) < absf(d):
 			d = dk
 			i = k
 	var G = roundf((run.vine - 1) * 50) + 14         # the support's middle row (draw_vines)
-	var at = X - cam - float(M["sx"])
+	var at = x + BR_AT - float(M["sx"])
 	var left = snap(at)
 	var top = G - float(M["grip"])
-	var e = at - left - d                            # its fist back onto its hold (and the body's snap undone)
+	var e = at - left - d if int(M["held"][i]) == 1 else 0.0   # its fist back onto its hold (none between two holds)
 	_br_front = [i, left, top, e]
 	if c != null:
 		_br_draw(c, im, M, i, 0.0, left, top, e, Color.WHITE)
@@ -3165,7 +3173,14 @@ func draw_brachiate(c: CanvasItem, x: float):
 func draw_brachiate_front(c: CanvasItem) -> void:
 	var im: Texture2D = Art.tex.get("mount-gorilla-brachiate")
 	var M: Dictionary = Art.meta["mounts"].get("gorilla-brachiate", {})
-	if im == null or not M.has("front") or _br_front.size() < 4 or not run.p.hang or run.mount == null:
+	if run.mount == null or run.mount.kind != "gorilla":
+		return
+	if not run.p.hang:                               # (0.86) reaching up for the vines: the same
+		var G: Dictionary = Art.meta["mounts"]["gorilla"]
+		if _g_frame >= 0 and G.has("fronts") and G["fronts"].has(str(_g_frame)):
+			draw_mount(c, "gorilla", int(G["fronts"][str(_g_frame)]), n(run.sx), n(run.p.y) + _g_low(run.p), 0.0)
+		return
+	if im == null or not M.has("front") or _br_front.size() < 4:
 		return
 	_br_draw(c, im, M, _br_front[0], float(M["front"]), _br_front[1], _br_front[2], _br_front[3], Color.WHITE)
 
@@ -3178,18 +3193,23 @@ func _mount(c: CanvasItem):
 	var hx = n(run.sx)
 	var s = null
 	if p.hang:                                       # hand over hand under the vines
+		if not _g_hang:                              # (0.86) it takes its first hold here
+			_g_hang = true
+			_br_x0 = run.cam / PIXEL + hx
 		s = draw_brachiate(c, hx)
 	elif Game.MOUNTS[M.kind].get("fly", false):
 		s = draw_mount(c, M.kind, floori(t * 18) % 4, hx, seat_floor(M.kind, n(p.y) - 34), 0)
 	else:                                            # it gallops under him; in the air it stretches out
 		var nrun = int(Art.meta["mounts"][M.kind].get("run", 4))   # (0.73: the rhino runs on 8 pictures)
 		var frame = (3 if M.kind == "gorilla" else 0) if not p.ground else floori(p.phase / TAU * nrun) % nrun
-		if M.kind == "gorilla" and Art.meta["mounts"]["gorilla"].has("air"):
-			frame = _gorilla_frame(p, frame, c != null)
+		var bob = -absf(sin(p.phase * 2)) * 1.5 if p.ground else 0.0
+		if M.kind == "gorilla":
+			frame = _gorilla_frame(p, hx)
+			bob = 0.0                                # (0.86: its gallop rises and sinks by itself)
 		var time: float = Game.MOUNTS[M.kind].get("time", 0.0)
 		var left: float = time - M.t if time > 0 else 9.0     # the rhino's time running out: it blinks
 		var mod = Color(1, 1, 1, 0.45) if (left < 1.5 and floori(t * 10) % 2 == 1) else Color.WHITE
-		s = draw_mount(c, M.kind, frame, hx, n(p.y), -absf(sin(p.phase * 2)) * 1.5 if p.ground else 0.0, mod)
+		s = draw_mount(c, M.kind, frame, hx, n(p.y) + (_g_low(p) if M.kind == "gorilla" else 0.0), bob, mod)
 	if s == null:
 		return null
 	s["k"] = minf(1, M.t / 0.32)
@@ -3198,34 +3218,80 @@ func _mount(c: CanvasItem):
 func _seat():
 	return _mount(null)
 
-## (0.86) The gorilla B's picture: in the air, its leap (pushing off, stretched out, then reaching down for the
-## floor as it falls); back on the floor, its violent landing (the impact, then up again); else its run.
+## (0.86, redrawn on 19/12) The gorilla's picture out of the vines. On the floor, its gallop by how far it has gone
+## (a stride of 128 art px: hands and feet stay where they come down); in the air, its leap by how fast it goes up or
+## down; back on the floor, its landing, by how far too (its hands take it and slide back with the ground), then its
+## gallop from its hind feet's push; up to the vines, both hands reaching; and letting go of them.
 var _g_ground := true
-var _g_land := -9.0
-var _g_off := -9.0
-const GORILLA_LAND := 0.42        # its landing's length (s)
-func _gorilla_frame(p, run_frame: int, live: bool) -> int:
+var _g_hang := false
+var _g_off := -9.0                   # when it left the floor, or the vines (t)
+var _g_drop := false                 # it came down from the vines
+var _g_x := 0.0                      # where its gallop began (art px)
+var _g_land := -999.0                # where it came down
+var _g_frame := -1
+const G_HANG_LOW := 70.0             # how much lower its body hangs than it stands at HANG_Y (art px)
+
+## Between the floor and the vines its picture goes from its feet on the floor to its hands on the vines: the game's
+## y has its feet far higher there (0.87), so it is drawn lower and lower the higher it is, without a jump either way.
+func _g_low(p) -> float:
+	if _g_ground or not (p.vine_leap or _g_drop):
+		return 0.0
+	var fl = Game.floor_at(run, run.cam + run.sx)
+	if p.vine_leap:
+		return G_HANG_LOW * clampf((fl - p.y) / maxf(1.0, fl - Game.HANG_Y), 0.0, 1.0)
+	var top: float = Game.CEIL + Game.MOUNTS["gorilla"]["tall"]   # (letting go, the game puts it back under the ceiling)
+	var y = maxf(p.y, top)
+	return n(y) - n(p.y) + (G_HANG_LOW - (n(top) - n(Game.HANG_Y))) * clampf((fl - y) / maxf(1.0, fl - top), 0.0, 1.0)
+
+const G_LAND := 18.0                 # art px a picture of its landing (4 pictures)
+const G_AFTER := 0.75                # where in its stride the gallop goes on after it
+func _gorilla_frame(p, hx: float) -> int:
 	var G: Dictionary = Art.meta["mounts"]["gorilla"]
-	if live and p.ground != _g_ground:
-		_g_ground = p.ground
-		if p.ground:
-			_g_land = t
+	var nrun = int(G["run"])
+	var stride = float(G["stride"])
+	var X = run.cam / PIXEL + hx
+	if X < _g_land - 50 or X < _g_x - 2 * stride:    # (another run)
+		_g_land = -999.0
+		_g_x = X
+	if _g_hang:                                      # (here, it hangs no more)
+		_g_hang = false
+		_g_drop = true
+		_g_off = t
+		_g_ground = false
+	var down: bool = p.ground and p.vy == 0.0        # (the frame it lets go, the game may still call it on the floor)
+	if down != _g_ground:
+		_g_ground = down
+		if down:
+			_g_drop = false
+			_g_land = X
+			_g_x = X + 4 * G_LAND - G_AFTER * stride
 		else:
 			_g_off = t
-	var air: Array = G["air"]
-	var land: Array = G["land"]
-	if not p.ground:
-		if t - _g_off < 0.07:
-			return int(air[0])                       # pushing off
-		if p.vy < -350:
-			return int(air[1])
-		if p.vy < 200:
-			return int(air[2 + floori(t * 8) % 2])   # stretched out over the top
-		return int(air[4])                           # falling: reaching down
-	var k = (t - _g_land) / GORILLA_LAND
-	if k >= 0 and k < 1:
-		return int(land[mini(land.size() - 1, floori(k * land.size()))])
-	return run_frame
+	var f: int
+	if down:
+		var D = X - _g_land
+		if D < 4 * G_LAND:
+			f = nrun + 6 + clampi(floori(D / G_LAND), 0, 3)
+		else:
+			f = floori(fposmod((X - _g_x) / stride, 1.0) * nrun) % nrun
+	elif p.vine_leap:                                # reaching for the vines
+		f = nrun + (0 if t - _g_off < 0.05 else (10 if p.vy < -700 else 11))
+	elif _g_drop and t - _g_off < 0.2:               # letting go of them
+		f = nrun + (12 if t - _g_off < 0.1 else 13)
+	elif t - _g_off < 0.07 and not _g_drop:
+		f = nrun                                     # pushing off
+	elif p.vy < -420:
+		f = nrun + 1
+	elif p.vy < 0:
+		f = nrun + 2
+	elif p.vy < 260:
+		f = nrun + 3
+	elif p.vy < 560:
+		f = nrun + 4
+	else:
+		f = nrun + 5
+	_g_frame = f
+	return f
 
 # ---------- the world behind the hero ----------
 
@@ -3356,10 +3422,12 @@ func _draw_back(c: CanvasItem) -> void:
 			var key: String = g.kind + ("-hang" if g.hang else "")
 			var im: Texture2D = Art.tex.get("mount-" + key)
 			if im != null:
-				var cw = im.get_width() / float(Art.meta["mounts"][key]["frames"])
-				var xf = Transform2D(0, Vector2(sx(g.x), n(g.y) - im.get_height() / 2.0 - 46 * sin(k * PI * 0.6))).rotated_local(-k * 1.4).scaled_local(Vector2(1 - 0.55 * k, 1 - 0.55 * k))
+				var R = mount_src(im, Art.meta["mounts"][key], 0)
+				var cw = R.size.x
+				var ch = R.size.y
+				var xf = Transform2D(0, Vector2(sx(g.x), n(g.y) - ch / 2.0 - 46 * sin(k * PI * 0.6))).rotated_local(-k * 1.4).scaled_local(Vector2(1 - 0.55 * k, 1 - 0.55 * k))
 				c.draw_set_transform_matrix(xf)
-				region(c, im, 0, 0, cw, im.get_height(), -cw / 2, -im.get_height() / 2.0, cw, im.get_height(), Color(1, 1, 1, 1 - k * k))
+				region(c, im, 0, 0, cw, ch, -cw / 2, -ch / 2.0, cw, ch, Color(1, 1, 1, 1 - k * k))
 				c.draw_set_transform_matrix(Transform2D.IDENTITY)
 		_mount(c)
 
@@ -4011,7 +4079,7 @@ func _draw_items(c: CanvasItem) -> void:
 			var cw = H.get_width() / float(M["frames"])
 			var top = f - n(Game.PERCH) - H.get_height()
 			var left = snap(x + 12 - float(M["seatX"]))
-			glow(c, x + 12, top + H.get_height() * 0.6, 60, warm)
+			glow(c, left + cw * 0.45, top + H.get_height() * 0.55, 72, warm)
 			rect(c, snap(x + 11), -8, 4, top + 14, INK)                 # the vine it hangs from
 			rect(c, snap(x + 12), -8, 2, top + 14, Color("#5d8a2c"))
 			region(c, H, cw * (floori(t * 6 + it.ph) % int(M["frames"])), 0, cw, H.get_height(), left, top, cw, H.get_height())

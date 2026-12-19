@@ -4303,6 +4303,7 @@ func refresh_shop(just_bought: String = "") -> void:
 		stage.tex = Art.tex.get("mount-" + open_k, icon("mount-" + open_k))   # (with its worn skin)
 		stage.frames = int(Art.meta["mounts"][open_k].get("run", Art.meta["mounts"][open_k]["frames"]))   # (0.73: its run only)
 		stage.sheet = int(Art.meta["mounts"][open_k]["frames"])
+		stage.info = Art.meta["mounts"][open_k]
 		stage.flies = Game.MOUNTS[open_k].get("fly", false)
 		stage.custom_minimum_size = Vector2(a(236), a(134))
 		stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4737,7 +4738,11 @@ func _thumb_src(name: String, frames: int, rules: Array) -> Image:
 	if not Art.img.has(name):
 		return null
 	var src: Image = Art.img[name]
-	var one = src.get_region(Rect2i(0, 0, src.get_width() / frames, src.get_height()))
+	var one_r = Rect2i(0, 0, src.get_width() / frames, src.get_height())
+	var mk = name.trim_prefix("mount-")
+	if name.begins_with("mount-") and Art.meta["mounts"].get(mk, {}).has("cols"):   # (0.86) a sheet of several rows
+		one_r = Rect2i(0, 0, int(Art.meta["mounts"][mk]["w"]), int(Art.meta["mounts"][mk]["h"]))
+	var one = src.get_region(one_r)
 	return Skins.recolour(one, rules) if not rules.is_empty() else one
 
 ## Pépito whole for the grid: his body (leaves, bag) in `body_rules`' colours, his two shoes in `shoe_rules`'.
@@ -5253,6 +5258,7 @@ class MountStage extends Control:
 	var frames := 4
 	var sheet := 0                         # (0.73) pictures in the sheet, when more than the run's (the rhino: 9)
 	var flies := false
+	var info := {}                         # (0.86) its numbers in meta.json (a sheet of several rows)
 	var t := 0.0
 	func _ready() -> void:
 		var k = custom_minimum_size.x / 236.0
@@ -5285,7 +5291,12 @@ class MountStage extends Control:
 		var k = size.x / 236.0
 		var fw = tex.get_width() / float(sheet if sheet > 0 else frames)
 		var h = float(tex.get_height())
-		var f = floori(t * 10) % frames
+		var fast = 18 if frames > 8 else 10
+		var f = floori(t * fast) % frames
+		if info.has("cols"):
+			var R = Render.mount_src(tex, info, f)
+			draw_texture_rect_region(tex, Rect2(Vector2(roundf((size.x - R.size.x * k) / 2), roundf((115 - R.size.y) * k)), R.size * k), R)
+			return
 		var bob = sin(t * 3.0) * 2.5 if flies else 0.0
 		var at = Vector2(roundf((size.x - fw * k) / 2), roundf((115 - h + bob) * k))
 		draw_texture_rect_region(tex, Rect2(at, Vector2(fw, h) * k), Rect2(fw * f, 0, fw, h))
