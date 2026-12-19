@@ -110,6 +110,7 @@ func _ready() -> void:
 			"seed": Game.forced_seed = int(kv[1])  # (19/12) the same road each time
 			"section": Game.forest_only = kv[1]    # ... only that section of reglages/foret.txt
 			"skip": skip = float(kv[1])            # ... seconds run at once, unseen (films of a later part)
+			"leaves": leaves = int(kv[1])            # (19/12) ... the film starts with these leaves round him, and mortal
 			"route":                                # ... a run played from a plan (tools/road_lab/lab.mjs --plan):
 				route = JSON.parse_string(FileAccess.get_file_as_string(kv[1]))   # [[world x, seconds held], ...]
 			"prof": opts["prof"] = true
@@ -128,6 +129,7 @@ func _ready() -> void:
 
 var route = null
 var skip := 0.0
+var leaves := -1
 
 ## (19/12) --route: the presses of the plan, each when he reaches its place.
 func _route(r: Game.Run, inp: Game.Controls, delta: float) -> void:
@@ -231,6 +233,10 @@ func _start() -> void:
 			inp.pressed = false
 			r.events.clear()
 		main.input.hold = inp.hold
+	if leaves >= 0:
+		r.leaves = leaves
+		r.god = false
+		r.p.inv = 0
 	runs += 1
 
 var last_state := ""

@@ -1260,6 +1260,7 @@ func _build_hud() -> void:
 	w["key-hint-ball"] = _key_hint(bb)
 	_place(acts, 569 - 12 - 360, 320 - 12 - 52, 360, 52)       # room for the five (three at most are equipped) and the Sphère
 	s.add_child(acts)
+	w["acts"] = acts
 	# 0.47: caught by the pygmies: the Couteau suisse offered, then the escape (a cursor, a zone, the ropes).
 	# (0.68) The knife big, its countdown round it: touched, the escape; each rope cut pops with a sound, and
 	# freed, a fanfare (EscapeView draws both phases).
@@ -8535,8 +8536,11 @@ func hint(step: int) -> void:
 		hint_timer = 3.5
 
 func hud() -> void:
-	if run != null and w["hint"].visible:            # (19/12) up on the second floor he would run through it
-		w["hint"].modulate.a = move_toward(w["hint"].modulate.a, 0.2 if run.p.y < Game.GROUND - 250 else 1.0, 0.12)
+	if run != null and w["hint"].visible:            # (19/12) up on the second floor he would run through it; nor under a toast
+		var busy = run.p.y < Game.GROUND - 250 or w["toasts"].get_child_count() > 0
+		w["hint"].modulate.a = move_toward(w["hint"].modulate.a, 0.2 if busy else 1.0, 0.12)
+	if run != null and w.has("acts"):                # (19/12) the buttons never hide what comes along the ground
+		w["acts"].modulate.a = move_toward(w["acts"].modulate.a, ACTS_THIN if _behind_acts() else 1.0, 0.16)
 	if run != null and run.daily and w.has("hud-daily"):   # (0.57) the next tier of the day, or all won
 		var st = Daily.state(save)
 		var nxt = st["got"].slice(0, 4).find(false)
@@ -8598,6 +8602,19 @@ func hud() -> void:
 			cool.k = v
 			cool.queue_redraw()
 			w["btn-" + k].modulate = Color(0.7, 0.7, 0.7) if v > 0 else Color.WHITE
+
+## (19/12) A danger (or a mushroom) on the ground, behind the buttons at the bottom right or just about to be?
+const ACTS_THIN := 0.38
+
+func _behind_acts() -> bool:
+	if run.boss != null or render.acts_w <= 0:
+		return false
+	var r = run.cam + run.view_w + 90.0
+	var l = run.cam + run.view_w - render.acts_w * Game.PIXEL - 20.0
+	for o in run.obs:
+		if not o.gone and o.x < r and o.x + o.w > l and o.y + o.h > Game.GROUND - 150.0:
+			return true
+	return false
 
 # ---------- input ----------
 

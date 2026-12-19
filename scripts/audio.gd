@@ -292,8 +292,15 @@ func _recipes() -> Dictionary:
 		"fm": [T(880, 0.1, "square", 0.13), T(880, 0.1, "square", 0.13, 0.18), T(880, 0.1, "square", 0.13, 0.36)],
 		"rush": [T(300, 0.5, "sawtooth", 0.12, 0, 1400)],
 		"dodge": [T(990, 0.08, "triangle", 0.14), T(1320, 0.14, "triangle", 0.14, 0.07)],
-		# (12/12) « Frôlé ! »: the air cut by him (a short high hiss), then a bright ping (main.gd: higher in a series)
+		# (19/12) the carnivorous plant snapping shut under him: teeth; a mushroom bending: a spring
+		"snap": [N(0.03, 0.3, 3200), T(210, 0.06, "square", 0.12, 0.012, 90), N(0.04, 0.2, 1400, 0.018)],
 		"spring": [T(190, 0.3, "sine", 0.34, 0, 900), T(380, 0.2, "triangle", 0.14, 0.02, 1500), N(0.05, 0.14, 900)],
+		# (19/12) « Sans faute ! »: a rustle and three plucks; the shield closing: the same, longer, up to a held chord; the
+		# shield spent: dry leaves torn, a falling note
+		"clean": [N(0.12, 0.12, 4200)] + arp([12, 16, 19], 0.16, "triangle", 0.15, 0.06),
+		"leafshield": [N(0.3, 0.16, 3600)] + arp([12, 16, 19, 24, 28], 0.24, "triangle", 0.16, 0.06) + [T(1047, 0.55, "sine", 0.1, 0.3), T(1568, 0.55, "sine", 0.07, 0.3)],
+		"leafbreak": [N(0.28, 0.4, 2600), N(0.14, 0.3, 5200, 0.05), T(760, 0.3, "triangle", 0.2, 0, 240)],
+		# (12/12) « Frôlé ! »: the air cut by him (a short high hiss), then a bright ping (main.gd: higher in a series)
 		"graze": [N(0.08, 0.2, 5600), T(1568, 0.05, "triangle", 0.12, 0.03), T(2093, 0.13, "triangle", 0.12, 0.075), T(2093, 0.09, "square", 0.03, 0.075)],
 		"break": [T(180, 0.18, "sawtooth", 0.25, 0, 50)],
 		# a crate: the crack, the planks giving way, the thud

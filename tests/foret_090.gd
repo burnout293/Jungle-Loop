@@ -178,5 +178,70 @@ func _init() -> void:
 			if q["c"] < q["cols"]:
 				cut.append("%s à %d m (graine %d)" % [q["name"], q["x0"] / Game.PPM, sd])
 	check(cut.is_empty(), "un tronçon commencé est posé jusqu'au bout %s" % ", ".join(cut))
+	# --- « Sans faute ! »: a section without a blow gives a leaf and gold; three leaves take a blow; one before that scatters them ---
+	r = Game.new_run({}, "endless", 5)
+	r.max_hearts = 3
+	Game.launch(r)
+	bare(r, inp)
+	r.secs.clear()
+	var gold := []
+	for k in Game.LEAF_FULL:                         # three short sections, nothing in them
+		r.secs.append({"name": "t", "level": 1 + k, "x0": r.cam + r.sx + 60 + k * 200, "x1": r.cam + r.sx + 200 + k * 200, "c": 1, "cols": 1})
+	var was = r.gold
+	var seen_ev: Array = []
+	var got := 0
+	for i in 60 * 4:
+		Game.update(r, 1.0 / 60, inp)
+		if r.leaves > got:
+			got = r.leaves
+			gold.append(r.gold - was)
+			was = r.gold
+		seen_ev.append_array(r.events.filter(func(e): return e in ["clean", "leafshield", "leafbreak"]))
+		r.events.clear()
+	check(r.leaves == Game.LEAF_FULL and seen_ev == ["clean", "clean", "leafshield"], "trois tronçons sans un coup : trois feuilles, le bouclier (%s)" % [seen_ev])
+	check(gold.size() == 3 and gold[0] > 0 and gold[2] > gold[0], "et de l'or, plus quand c'est plus dur (%s)" % [gold])
+	r.obs.clear()
+	Game.add_obs(r, r.cam + r.sx + 200, Game.GROUND - Game.SPIKY_H, Game.SPIKY_W, Game.SPIKY_H, "spiky", false)
+	for i in 60:
+		Game.update(r, 1.0 / 60, inp)
+	check(r.hearts == 3 and r.leaves == 0, "le bouclier encaisse le coup : aucun cœur perdu, plus de feuilles (%d cœurs, %d feuilles)" % [r.hearts, r.leaves])
+	bare(r, inp)
+	r.hearts = 3
+	r.leaves = 2
+	r.secs = [{"name": "t", "level": 1, "x0": r.cam + r.sx + 10, "x1": r.cam + r.sx + 700, "c": 1, "cols": 1}]
+	Game.add_obs(r, r.cam + r.sx + 200, Game.GROUND - Game.SPIKY_H, Game.SPIKY_W, Game.SPIKY_H, "spiky", false)
+	for i in 60 * 3:
+		Game.update(r, 1.0 / 60, inp)
+	check(r.hearts == 2 and r.leaves == 0, "deux feuilles ne protègent pas : un cœur, les feuilles s'envolent, ce tronçon n'en donne pas (%d cœurs, %d feuilles)" % [r.hearts, r.leaves])
+
+	# --- the ground's dangers in a section are plants, the walkways' hedgehogs; a plant snaps once, as he goes over it ---
+	bare(r, inp)
+	r.secs.clear()
+	var px = r.cam + r.sx
+	Game.add_branch(r, px + 900, 1200.0, 1)
+	Game._forest_thing(r, "H", px + r.speed * 0.62, 0)
+	Game._forest_thing(r, "H", px + 1500, 1)
+	var sorts = r.obs.map(func(o): return o.plant)
+	check(sorts == [true, false], "au sol une plante, sur la passerelle un hérisson (%s)" % [sorts])
+	var snaps := 0
+	for i in 60 * 2:
+		inp.pressed = i == 14
+		inp.hold = i >= 14 and i < 26
+		Game.update(r, 1.0 / 60, inp)
+		snaps += r.events.count("snap")
+		r.events.clear()
+	check(snaps == 1 and r.hearts == 3, "la plante claque une fois, quand il passe au-dessus (%d fois, %d cœurs)" % [snaps, r.hearts])
+
+	# --- level 1 never goes faster than its ceiling; the endless forest does ---
+	Game.STORY_TRY = 1
+	r = Game.new_run(Game.story_kit(0), "story", 3)
+	r.god = true
+	Game.launch(r)
+	var fast := 0.0
+	while r.dist < 1300:
+		Game.update(r, 1.0 / 60, inp)
+		r.events.clear()
+		fast = maxf(fast, r.speed)
+	check(fast <= Game.FOREST_CAP + 1 and fast >= Game.FOREST_CAP - 40, "niveau 1 : %d u/s au plus (plafond %d)" % [roundi(fast), roundi(Game.FOREST_CAP)])
 	print("BILAN forêt 0.90 : %d vérifications, %d échecs" % [n, fails])
 	quit(1 if fails else 0)

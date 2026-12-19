@@ -88,6 +88,9 @@ const KEYS := {
 		"champignon": ["SHROOM_V", "n", 1.0],
 		"annonce des fleches": ["ARROW_WARN", "n", 1.0],
 		"palier": ["FOREST_STEP", "n", 1.0],
+		"vitesse maximale": ["FOREST_CAP", "n", M],
+		"feuilles pour le bouclier": ["LEAF_FULL", "i", 1.0],
+		"or sans faute": ["LEAF_GOLD", "i", 1.0],
 	},
 	"objets": {
 		"couteau suisse zone": ["SWISS_ZONE", "n", 1.0],

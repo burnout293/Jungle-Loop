@@ -92,6 +92,10 @@ static var GRAZE_MOVE := 0.2         # seconds: ... only if he has been in the a
 static var GRAZE_GOLD := 1           # coins of gold for one, and one more each step of a series, up to GRAZE_GOLD_MAX
 static var GRAZE_GOLD_MAX := 4
 static var POP_LIFE := 0.85          # seconds a word stays over him (it rises, then fades its last third)
+# (19/12) « Sans faute ! »: a section of the forest crossed without a blow gives gold and a leaf turning round him; with
+# LEAF_FULL of them they close into a shield that takes the next blow. A blow before that scatters them.
+static var LEAF_FULL := 3
+static var LEAF_GOLD := 3            # gold for one, times the section's level; twice that once the shield is there
 static var LAVA_KICK := 620.0       # (0.84) Sol de lave: thrown up out of the lava this fast
 static var LAVA_FROM := 6.0         # (0.84) ... from this many metres (the temple's doorstep is stone)
 
@@ -347,6 +351,9 @@ static var FROM_NESTS := 900.0
 # the rows of spiders, the nests and the waves up to PRESS_CHAINS more often, rows of spiders up to four.
 static var SPEED_CAP := 1200.0
 static var STORY_CAP := 1040.0
+# (19/12) Histoire, level 1 (the first forest): its own ceiling, so that he always sees the next choice coming (the hero
+# stands 1080 units from the right edge: 1.4 s at 780, against 1.04 s at STORY_CAP).
+static var FOREST_CAP := 780.0
 static var PRESS_FROM := 300.0
 static var PRESS_FULL := 3300.0
 static var PRESS_STORY := 0.6
@@ -975,6 +982,8 @@ class Obs:
 	var up := false          # (0.87) spikes hanging under the vault, points down
 	var lead := 0.0          # (19/12) a flyer sent along a floor (reglages/foret.txt, D): its own warning time, its height kept
 	var squash := 0.0        # (19/12) a bouncing mushroom, pressed down: 1 as he leaves it, back to 0
+	var plant := false       # (19/12) a "spiky" rooted in the forest's ground: a carnivorous plant, snapping shut...
+	var snap_t := -99.0      # ... at this time of the run, as he goes over it
 	var tuft := false        # (19/12) a "hover" hanging under a walkway: a tuft of brambles, no spider
 	var near := INF          # (12/12) « Frôlé ! »: the nearest he went by it so far (box to box, game units)
 	var touch := false       # ... he touched it (a blow, or let through): never a near miss then
@@ -1384,6 +1393,11 @@ class Run:
 	var pops: Array = []           # (12/12) words rising over him a moment ({text, col, t, life, dy, size})
 	var graze_n := 0               # ... near misses in a row (each within GRAZE_CHAIN of the last)
 	var graze_t := -99.0           # ... the run's time of the last one
+	var leaves := 0                # (19/12) « Sans faute ! »: the leaves round him (LEAF_FULL: a shield)
+	var leaf_t := -99.0            # ... the run's time the last one came
+	var leaf_off := -99.0          # ... the run's time they were last scattered
+	var leaf_lost := 0             # ... how many, then
+	var cleans := 0                # ... sections without a blow, all of this run's
 	var grazes := 0                # ... all of this run's
 	var air_t := -99.0             # ... the run's time he was last in the air: a danger he did nothing about is no exploit
 
@@ -1442,7 +1456,7 @@ static func lay_speed(run: Run, x: float) -> float:
 	if run.mode != "story":                          # (run.base: Sprint included, worn by both: the host's kit)
 		return minf(SPEED_CAP, sqrt(run.base * run.base + 2.0 * SPEED_GAIN * maxf(0.0, x)))
 	if x < run.coop_xb:                              # Histoire: the forest's speed, then Vorace's, then each place's
-		return minf(STORY_CAP, sqrt(run.base * run.base + 2.0 * STORY_GAIN * maxf(0.0, x)))
+		return minf(FOREST_CAP, sqrt(run.base * run.base + 2.0 * STORY_GAIN * maxf(0.0, x)))
 	if x < run.coop_xf + COOP_VIEW:
 		return BOSS_SPEED
 	var m = run.coop_xg + 16 * 48                    # the first new place (never coop_zone_at: it moves on
@@ -1804,7 +1818,9 @@ static func _forest_thing(run: Run, ch: String, x: float, n: int) -> void:
 					return
 				x = clampf(x, pl.x + SPIKY_W / 2 + 10, pl.x + pl.w - SPIKY_W / 2 - 10)
 				f = pl.y
-			add_obs(run, x - SPIKY_W / 2, f - SPIKY_H, SPIKY_W, SPIKY_H, "spiky", false).biome = biome_at(run, x)
+			var sp = add_obs(run, x - SPIKY_W / 2, f - SPIKY_H, SPIKY_W, SPIKY_H, "spiky", false)
+			sp.biome = biome_at(run, x)
+			sp.plant = n == 0 and sp.biome == 0      # (19/12) the ground's are plants, the walkways' hedgehogs
 		"Y": add_hover(run, x - HOVER_W / 2, up + LOW)
 		"S": add_hover(run, x - HOVER_W / 2, up + HEAD, PI * 1.5)
 		"r":
@@ -1881,7 +1897,7 @@ static func new_run(upgrades: Dictionary, mode: String = "story", seed_: int = -
 			var dur = 0.0
 			for l in tk["lines"]:
 				dur += line_time(l)
-			var v = minf(STORY_CAP, sqrt(run.base * run.base + 2.0 * STORY_GAIN * x0))   # (the forest's speed there)
+			var v = minf(FOREST_CAP, sqrt(run.base * run.base + 2.0 * STORY_GAIN * x0))   # (the forest's speed there)
 			run.talk_zones.append({"at": tk["at"], "x0": x0, "x1": x0 + v * dur * 1.15 + 200, "lines": tk["lines"], "on": false, "wait": false, "done": false})
 	run.speed = SPEED_BASE
 	run.road_speed = SPEED_BASE
@@ -2097,6 +2113,10 @@ static func grant(run: Run, id: String) -> void:
 		run.dash.full = DASH_CD[1]
 	elif id == "slow":
 		run.slow.full = SLOW_CD
+
+## (19/12) Histoire, the forest before Vorace: level 1.
+static func first_forest(run: Run) -> bool:
+	return run.mode == "story" and run.biome == 0 and run.zone_t <= 0
 
 ## The speed's ceiling (0.49).
 static func speed_cap(run: Run) -> float:
@@ -4454,6 +4474,15 @@ static func hit(run: Run, o: Obs) -> void:
 	if run.mount != null:
 		dismount(run)
 		return
+	_spoil_section(run)
+	if run.leaves >= LEAF_FULL and not run.god:      # (19/12) the leaves take it
+		_scatter_leaves(run)
+		run.p.inv = HURT_INV
+		run.shake = 0.35
+		pop(run, "OUF !", Color("#c9f27a"), 16)
+		run.events.append("leafbreak")
+		return
+	_scatter_leaves(run)
 	if run.god:                                      # the debug menu's invincibility
 		pass
 	elif run.lvl("purse") > 0:                       # (0.84) Bourse de vie: a blow costs PURSE_COST coins, KO without them
@@ -5096,6 +5125,48 @@ static func add_gold(run: Run, v: int) -> void:
 		run.idol_acc -= extra
 	run.gold += v + extra
 
+## (19/12) The sections behind him, judged once: no blow from its first column to its last is a « Sans faute ! »
+## (an « EXPLOIT ! » for the hardest ones): gold, and a leaf more round him. Only run on foot, start to end.
+static func _judge_sections(run: Run) -> void:
+	var px = run.cam + run.sx
+	for q in run.secs:
+		if q.get("done", false) or px < float(q["x0"]):
+			continue
+		if run.mount != null or run.boss != null or run.sky or run.leap != null:
+			q["spoilt"] = true
+		if px <= float(q["x1"]) + 30:
+			return
+		q["done"] = true
+		if not q.get("spoilt", false):
+			_clean(run, int(q["level"]))
+
+static func _clean(run: Run, level: int) -> void:
+	run.cleans += 1
+	var had = run.leaves >= LEAF_FULL
+	add_gold(run, LEAF_GOLD * level * (2 if had else 1))
+	run.leaves = mini(LEAF_FULL, run.leaves + 1)
+	if not had:
+		run.leaf_t = run.t
+	if run.leaves >= LEAF_FULL and not had:
+		pop(run, "BOUCLIER DE FEUILLES !", Color("#c9f27a"), 16)
+		run.events.append("leafshield")
+	else:
+		pop(run, "EXPLOIT !" if level >= 3 else "SANS FAUTE !", Color("#ffd35c") if level >= 3 else Color("#c9f27a"), 16)
+		run.events.append("clean")
+
+static func _spoil_section(run: Run) -> void:
+	var px = run.cam + run.sx
+	for q in run.secs:
+		if px >= float(q["x0"]) and px <= float(q["x1"]) + 30:
+			q["spoilt"] = true
+
+static func _scatter_leaves(run: Run) -> void:
+	if run.leaves == 0:
+		return
+	run.leaf_lost = run.leaves
+	run.leaf_off = run.t
+	run.leaves = 0
+
 ## (12/12) A word rising over him a moment (« Frôlé ! »...): `col` its colour, `size` the typeface's (8 or 16).
 static func pop(run: Run, text: String, col: Color, size: int = 8) -> void:
 	for q in run.pops:                               # the older ones step up out of its way
@@ -5115,6 +5186,10 @@ static func _age_pops(run: Run, d: float) -> void:
 static func _graze_track(run: Run, o: Obs, box: Box) -> void:
 	var l = o.x + 6
 	var r = o.x + o.w - 6
+	if o.plant and o.snap_t < 0 and o.x + o.w / 2 <= run.cam + run.sx + 10:   # right over it, or bitten: it snaps shut
+		o.snap_t = run.t
+		if run.p.y > o.y - FLOOR_H:
+			run.events.append("snap")
 	if r < box.l:                                    # gone by
 		o.near_done = true
 		if not o.touch and o.near <= GRAZE_MAX:
@@ -5625,6 +5700,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 	_age_pops(run, dt)                               # (12/12) the words over him
 	if run.dead:
 		return
+	_judge_sections(run)                             # (19/12) « Sans faute ! »
 
 	if run.saying != "" or not run.say_queue.is_empty():   # Histoire: the guards' lines, one after the other
 		run.say_age += dt
@@ -5784,7 +5860,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		own = run.base + ZONE_SPEED.get(run.biome, SPEED_BASE) - SPEED_BASE + (run.pace_t - run.zone_t) * STORY_GAIN
 	else:
 		own = run.base + run.pace_t * SPEED_GAIN * run.gain_mul
-	own = minf(own, speed_cap(run)) + turbine_bonus(run)   # (0.84: the Turbine à pièces beyond the cap)
+	own = minf(own, FOREST_CAP if first_forest(run) else speed_cap(run)) + turbine_bonus(run)   # (0.84: the Turbine à pièces beyond the cap)
 	var raw = maxf(SPEED_BASE * 0.6, own)           # without the hourglasses picked up: what the road is laid for
 	run.speedo_v = own - run.brake - run.speedo_loss   # (0.84) the Compteur's measure: his own speed, no floor
 	own = maxf(SPEED_BASE * 0.6, own - run.brake - run.speedo_loss)

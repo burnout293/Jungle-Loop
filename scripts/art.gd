@@ -26,7 +26,7 @@ const BIOMES := [
 		"platform": "dungeon-platform", "pillar": "dungeon-pillar", "crate": "dungeon-crate", "slab": "dungeon-slab", "tunnel": "dungeon-tunnel", "plat_top": 2, "slab_top": 2, "hollow": ["#4a3026", "#140d0d", "#5c4636", "#0a0707"]},
 ]
 
-const NAMES := ["branch-forest", "vine-rope", "bramble", "bramble-tuft", "branch-moss", "shroom", "sky-lily", "sky-lily-am", "sky-lily-big", "sky-toucan", "scene-rhino-run", "scene-rhino-snort", "scene-rhino-walk", "city-crate-a", "city-crate-a-lit", "city-crates", "sign-board", "cliff-a", "fall-pinnacles", "fall-canopy", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee", "scene-pyg-calumet", "scene-pyg-dort", "scene-pyg-aiguise", "scene-pyg-tambour", "scene-pyg-moustiques", "sky-far-0", "sky-far-1", "sky-far-2", "campfire", "temple", "temple-mid", "temple-front", "temple-rubble", "vorace-legs", "vorace-head", "vorace-body", "vorace-log", "crate-big", "lilypad", "walkway", "hover-plat", "vine-garland", "vine-hang",
+const NAMES := ["branch-forest", "vine-rope", "bramble", "bramble-tuft", "branch-moss", "shroom", "leaf", "snapper", "sky-lily", "sky-lily-am", "sky-lily-big", "sky-toucan", "scene-rhino-run", "scene-rhino-snort", "scene-rhino-walk", "city-crate-a", "city-crate-a-lit", "city-crates", "sign-board", "cliff-a", "fall-pinnacles", "fall-canopy", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee", "scene-pyg-calumet", "scene-pyg-dort", "scene-pyg-aiguise", "scene-pyg-tambour", "scene-pyg-moustiques", "sky-far-0", "sky-far-1", "sky-far-2", "campfire", "temple", "temple-mid", "temple-front", "temple-rubble", "vorace-legs", "vorace-head", "vorace-body", "vorace-log", "crate-big", "lilypad", "walkway", "hover-plat", "vine-garland", "vine-hang",
 	"spikebot", "spider-low", "spider-mid", "bat", "thornball", "beartrap", "vulture", "arrow", "missile", "idol", "drone", "wasp", "drone-big",
 	"pinnacle", "glider", "hornets", "toucan", "rocket", "cliff", "dungeon-spikes", "dungeon-breach", "dungeon-herse",
 	"hero-body", "hero-ball", "hero-rotor", "hero-fist", "hero-shoe", "hero-eyes", "pif", "pif-faces", "mount-gorilla", "mount-gorilla-hang", "mount-gorilla-brachiate", "mount-rhino", "mount-dragonfly",
@@ -37,7 +37,7 @@ const NAMES := ["branch-forest", "vine-rope", "bramble", "bramble-tuft", "branch
 	"trans-gate-dungeon-gothique", "trans-gate-dungeon-gothique-front", "trans-gate-city", "trans-gate-city-front"]   # (0.83) the ways from one scenery to the next (placeholders)
 
 # Frames of each danger's sheet.
-const HAZ_FRAMES := {"spiky": 1, "thornball": 1, "beartrap": 2, "spikebot": 1, "fly": 4, "vulture": 2, "arrow": 1, "missile": 1, "spider-low": 2, "spider-mid": 2,
+const HAZ_FRAMES := {"spiky": 1, "snapper": 5, "thornball": 1, "beartrap": 2, "spikebot": 1, "fly": 4, "vulture": 2, "arrow": 1, "missile": 1, "spider-low": 2, "spider-mid": 2,
 	"idol": 1, "bat": 3, "drone": 1, "mosquito": 4, "wasp": 1, "drone-big": 1, "glider": 1, "hornets": 1, "toucan": 1, "rocket": 6, "sky-lily": 8, "sky-lily-am": 8, "sky-lily-big": 8, "sky-toucan": 8}   # (0.72: PixelLab's animations, tools/make_anim.py)
 
 static var img := {}          # name -> Image, as loaded (RGBA8)

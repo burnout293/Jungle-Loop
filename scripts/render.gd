@@ -1968,6 +1968,54 @@ func stride(th: float) -> Dictionary:
 	var up = maxf(0, sin(th))
 	return {"x": -1 - 8 * cos(th), "y": -4.5 - 6 * up, "r": 0.5 * sin(2 * th) if up > 0 else 0.0}
 
+## (19/12) « Sans faute ! »: a leaf for each section crossed without a blow, going round him at his waist, smaller and
+## darker behind him; three of them: the shield, quicker, in a green light. Lost, they fly off and fall.
+const LEAF_RX := 27.0                  # art pixels: the ring's half width...
+const LEAF_RY := 7.0                   # ... its half height (seen from a little above)
+const LEAF_MID := 21.0                 # ... and its middle, over his feet
+
+func _draw_leaves(c: CanvasItem, front: bool) -> void:
+	var tx: Texture2D = Art.tex.get("leaf")
+	if tx == null or run.leap != null or run.dead:
+		return
+	var x = n(run.sx)
+	var y = n(run.p.y) - LEAF_MID
+	var gone = run.t - run.leaf_off
+	if front and gone < 0.8:                         # scattered: thrown out, then falling, fading
+		for i in run.leaf_lost:
+			var a = TAU * i / maxi(1, run.leaf_lost) + 0.6
+			var lx = x + cos(a) * (LEAF_RX + 70.0 * gone) - 60.0 * gone * gone
+			var ly = y + sin(a) * 18.0 * minf(1.0, gone * 4.0) - 30.0 * gone + 95.0 * gone * gone
+			_leaf(c, tx, lx, ly, floori(gone * 14 + i) % 4, 1.0, Color(1, 1, 1, clampf((0.8 - gone) * 3.0, 0, 1)))
+	if run.leaves == 0:
+		return
+	var full = run.leaves >= Game.LEAF_FULL
+	var fresh = clampf((run.t - run.leaf_t) / 0.45, 0.0, 1.0)   # the new one comes in from far out
+	if full and not front:
+		glow(c, x, y, 36 + sin(t * 5) * 2 + 16 * (1.0 - fresh), Color(0.62, 1, 0.35, 0.34))
+	var turn = t * (4.2 if full else 2.6)
+	for i in run.leaves:
+		var a = turn + TAU * i / Game.LEAF_FULL
+		if (sin(a) > 0) != front:
+			continue
+		var out = 1.0 + (2.2 * pow(1.0 - fresh, 2) if full or i == run.leaves - 1 else 0.0)
+		var near = 0.5 + 0.5 * sin(a)                # 0 right behind him, 1 right before him
+		_leaf(c, tx, x + cos(a) * LEAF_RX * out, y + sin(a) * LEAF_RY * out, floori(t * 5 + i * 1.7) % 4, 1.0, Color(1, 1, 1).darkened(0.35 * (1.0 - near)))
+
+## (19/12) The carnivorous plant, `d` art pixels ahead of him: it breathes, opens as he comes, snaps shut right under
+## him, chews, then opens again.
+func _snap_frame(o, d: float) -> int:
+	var since = run.t - o.snap_t
+	if o.snap_t > 0 or o.touch:
+		return 3 if since < 0.04 or (since > 0.3 and since < 0.4) else (4 if since < 0.62 else 0)
+	if d < 120 and run.p.y > o.y - Game.FLOOR_H:
+		return 2 if d < 80 else 1
+	return 1 if sin(t * 3.4 + o.x) > 0.35 else 0
+
+func _leaf(c: CanvasItem, tx: Texture2D, x: float, y: float, k: int, s: float, col: Color) -> void:
+	var w = tx.get_height()
+	region(c, tx, k * w, 0, w, w, snap(x - w * s / 2), snap(y - w * s / 2), w * s, w * s, col)
+
 func _draw_hero_layer(c: CanvasItem) -> void:
 	if run == null or not Art.ready or (run.dead and not show_dead and not planted()) or run.spectating or (bare and (bare_pygmies or bare_mount != "")):
 		return
@@ -1987,8 +2035,10 @@ func _draw_hero_layer(c: CanvasItem) -> void:
 		return
 	_hero_fx(c, run.p)                               # (0.58) the urns' effects: trail, jump's burst
 	_draw_pif(c)                                     # (0.77) P.I.F., behind his shoulder
+	_draw_leaves(c, false)                           # (19/12) the leaves going round him: the far half...
 	draw_hero(c, seat)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
+	_draw_leaves(c, true)                            # ... and the near one
 	draw_brachiate_front(c)                          # (0.87) the gorilla's near arm, on our side of him
 	_fall_fx(c)                                      # (0.58) ... and his fall staged
 	if not run.emote_me.is_empty():                  # (0.58) for two: what I just said, over me
@@ -4069,6 +4119,8 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		if not ROLE.has(o.kind):
 			continue
 		var name: String = ROLE[o.kind][o.biome]
+		if o.plant and o.biome == 0 and Art.haz.has("snapper"):   # (19/12) the ground of its sections: the plants
+			name = "snapper"
 		if o.kind == "hover" and o.biome == 0:          # the forest's hanging dangers: its spiders
 			name = "spider-mid" if o.mid else "spider-low"
 		if name == "sky-lily" and o.big and Art.haz.has("sky-lily-big"):
@@ -4092,7 +4144,11 @@ func _draw_obstacles(c: CanvasItem) -> void:
 			var hop = -1.0 if (name == "spiky" and sin(t * 6 + o.x) > 0.6) else 0.0
 			shadow(c, cx, foot - 1, (fw - 2 * pad) * SIZE)
 			big(c, cx, foot)
-			sheet(c, im, frames, 1 if shut else 0, snap(cx - fw / 2), foot - im.get_height() + pad + hop + SINK.get(name, 0), mod)
+			var fr = 1 if shut else 0
+			if name == "snapper":
+				fr = _snap_frame(o, cx - n(run.sx))
+				hop = 0.0
+			sheet(c, im, frames, fr, snap(cx - fw / 2), foot - im.get_height() + pad + hop + SINK.get(name, 0), mod)
 			unbig(c)
 			if name == "spikebot" and sin(t * 8 + o.x) > 0:   # its eye, blinking
 				glow(c, cx, foot - im.get_height() + 3, 9, Color(90 / 255.0, 240 / 255.0, 1, 0.8))

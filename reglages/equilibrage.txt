@@ -74,6 +74,9 @@ motifs entre deux vagues      | 2        # reliefs, échelons, nids, conduits…
 champignon                    | 1336     # la force du champignon-tremplin : 1336 mène juste au 2e étage
 annonce des flèches           | 1.25     # secondes de « ! » avant qu'une flèche parte le long de son étage
 palier                        | 330      # m entre deux crans de difficulté (niveaux 1, 2 et 3 des tronçons)
+vitesse maximale              | 19.5     # m/s, Histoire avant Vorace : il voit toujours au moins 1,4 s devant lui (26 m/s partout ailleurs en Histoire)
+feuilles pour le bouclier     | 3        # un tronçon passé sans un coup (« Sans faute ! ») donne une feuille ; à ce nombre elles encaissent le prochain coup
+or sans faute                 | 3        # pièces d'or pour un « Sans faute ! », fois le niveau du tronçon (1 à 3) ; le double quand le bouclier est déjà là
 
 [objets]
 aimant                        | 2.75 / 4.25 / 6  # m de portée, par niveau
