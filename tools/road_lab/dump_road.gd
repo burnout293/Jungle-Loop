@@ -14,7 +14,8 @@ extends SceneTree
 #   --try=N --chap=N (Histoire: which attempt and chapter the talks are taken for; default 1 and 0)
 #   --mounts=off|on (default off: run.mounts = [], the game's own « Montures : off » setting)
 #   --bonus=off|on  (default off: the hourglasses and urns are taken off the road as soon as they are laid)
-#   --section=NAME (the forest: only that section of reglages/foret.txt, again and again)
+#   --section=NAME (only that section of reglages/foret.txt or donjon.txt, again and again)
+#   --biome=3 (the dungeon, or any scenery, from the start to the end)
 #   --view=W (the screen's width in world units, default 1280 as in the tests)   --tmax=S (safety, seconds)
 #
 # Why the record can stand for every input (what lab.py assumes): on foot, the world (camera, speed, what is
@@ -88,6 +89,13 @@ func _init() -> void:
 		r.mounts = []
 	r.god = rec
 	Game.launch(r)
+	if A.has("biome"):                               # (19/12) that scenery from the start to the end, no talk, no Vorace
+		r.biome = int(A["biome"])
+		r.prev_biome = r.biome
+		r.next_biome_at = INF
+		r.boss_at = INF
+		r.talks = []
+		r.talk_zones = []
 
 	if out_path.begins_with("res://"):
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_path.get_base_dir()))
@@ -111,7 +119,7 @@ func _init() -> void:
 	var fx_count := {}
 	var secs: Array = []
 	var seen_secs := {}
-	Game.forest_only = A.get("section", "")
+	Game.road_only = A.get("section", "")
 	while true:
 		if r.dist >= metres:
 			break

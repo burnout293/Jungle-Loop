@@ -166,55 +166,24 @@ static var JUMP_BUF := 0.12             # a press a moment before he lands: reme
 static var JUMP_DOUBLE := 700.0
 static var JUMP_GRAVITY := 2400.0
 static var JUMP_HELD := 1500.0
-# (0.67) The dungeon in two: a deck of stone slabs DECK_H over the floor runs all along it (the lower part's roof,
-# the upper part's floor), each part two lines high (the floor or the deck, and a jump). (0.69) The deck never
-# breaks. Every SPLIT_CYCLE metres two pipes cross in an X, in the scenery behind: one from the floor up to the
-# deck, one from the deck down to the floor (TUBE_W long, in one of TUBE_SHAPES); rolled up (the Sphère's mode),
-# rolling over a mouth takes the pipe (jumping over it does not). Dangers in both parts, even at the same place,
-# but never two in one part at once (one of its lines always free). As the dungeon begins, one part is drawn the
-# hard one (dangers SPLIT_HARD apart, many coins), the other the calm one (SPLIT_CALM, few coins).
-static var SPLIT_ON := true
-static var DECK_H := 350.0
-static var SPLIT_CYCLE := 40.0
-static var SPLIT_LAUNCH := 1420.0     # (0.67: the old shaft's throw; kept for old tests' sake)
+# (19/12) Level 3, the dungeon, made of drawn sections like the forest (reglages/donjon.txt): gangways on chains, and
+# vaults (the second floor, VAULT_N), stone slabs one walks on, and rolls under. Rolled up (the Sphère), a press under a
+# vault sends the ball up against its iron rail (P.I.F.'s magnets), another brings it down (VAULT_PUSH at once, then its
+# gravity: there in 0.32 s). Under it: strips of spikes on the floor or under the vault, portcullises out of the floor or
+# from the vault, cracked walls only the ball breaks. (It takes the place of the dungeon in two of 0.67 and of
+# 0.87's corridor, « Brèches » or « Voûte »: both at once, over two or three floors.)
+static var VAULT_PUSH := 300.0
+const VAULT_LIP := 12.0                # his feet this little under a vault as he meets its edge: he still steps on it
+const VAULT_N := 2                     # the floor a vault makes
+# (0.69) A pipe for the ball, from the floor up to a vault's top or down from it, in the scenery behind (TUBE_W long at
+# least, in one of TUBE_SHAPES): rolling over its mouth takes it (jumping over it does not).
 static var TUBE_W := 460.0
 const TUBE_SHAPES := ["rampe", "looping", "serpent", "escalier"]
-static var TUBE_FORCE := ""           # (the bench's --shape=: every pipe of that shape)
-static var SPLIT_HARD := 0.75         # × max(the spiders' gap, 1 s of running)... (the hard part)
-static var SPLIT_CALM := 2.4          # ... × that again (the calm part)
-# (0.87) Level 3, his wish of 07/12 (« le gameplay du lvl 3 me convient pas du tout [...] 2 idées de gameplay
-# original qui nécessite le pouvoir de sphère »). With the Sphère (alone), the dungeon is a corridor under a stone
-# vault (the deck of the dungeon in two, a roof only: no Vol under it), laid in one of two ways (DUNGEON_PLAY; for
-# two, or without the Sphère: in two, as before):
-#  1 « Brèches »: cracked walls from the floor to the vault, which only the ball breaks (on foot: a blow), and beds
-#    of spikes on the floor, which only a jump on foot clears (rolled up, the ball hardly leaves the floor:
-#    BREACH_HOP). Rolled up, unrolled, in rhythm; the order of the two and their gaps make the difficulty.
-#  2 « Voûte »: an iron rail under the vault; rolled up, a jump sends the ball up against it (P.I.F.'s magnets),
-#    another brings it down. Strips of spikes along the floor and under the vault, too long to jump, never on both
-#    sides at once; spiders in the middle, to pass before or after (the ball crosses in VAULT_CROSS). (08/12: « faut
-#    rajouter des murs/obstacles qui obligent en plus des pics à switch rapidement de sens ») Portcullises too: iron
-#    grates from the vault down or out of the floor, all but a slit on the other side; the first alone, then two to
-#    four in a slalom, one side then the other, close together: up, down, up, quickly.
-static var DUNGEON_PLAY := 1
-const DUNGEON_PLAYS := ["deux", "breches", "voute"]
-static var BREACH_HOP := 0.4          # the ball's jump in the Brèches, × its usual (it never clears the spikes)
-static var BREACH_BED := [0.3, 0.42]  # a bed of spikes: seconds of running on foot, from the first to the hardest
-static var BREACH_GAP := [1.0, 0.55]  # from one thing to the next when the form must change: seconds (first, hardest)
-static var BREACH_SAME := [0.8, 0.42] # ... when it stays (a wall after a wall, a bed after a bed)
-static var VAULT_PUSH := 300.0        # the ball sent to the vault or back: this fast at once, then its gravity
-static var VAULT_RUN := [1.3, 1.9]    # a strip of spikes: seconds of running (no jump clears it), first to hardest
-static var VAULT_GAP := [0.9, 0.55]    # between a strip on one side and the next on the other: seconds, first to hardest
-static var HERSE_GAP := [0.8, 0.55]   # (08/12) between two portcullises of a slalom: seconds at the ball's speed, first to hardest
-static var HERSE_ODDS := 0.55         # ... once the first is known, how often the next thing is a slalom (else a strip)
-static var DG_RESUME := 4000.0        # a break shorter than this (a Pano's place, a swarm) and the stretch goes on
-static var DG_RAMP := 16.0            # things laid in one stretch of corridor to go from the first numbers to the hardest
-const VAULT_CROSS := 0.36             # the ball from the floor to the vault (or back): about this many seconds
-const VAULT_TAIL := 0.4               # the vault goes on this long (s) past a strip: a ball up there comes down clear
-const VAULT_SHORT := 1.25             # a strip shortened to fit is never shorter (s at the ball's speed): no jump clears it
 const SPIKE_H := 49.5                 # a bed (a strip) of spikes: 22 art pixels high, bar and points
 const WALL_W := 72.0                  # a cracked wall: 32 art pixels wide
 const HERSE_W := 56.25                # (08/12) a portcullis: 25 art pixels wide
-const HERSE_SLIT := 74.0              # ... the slit it leaves on the other side: the ball's height and a little
+const HERSE_SLIT := 74.0              # ... out of the floor: the slit it leaves under the vault, the ball's height and a little
+const HERSE_FOOT := 108.0             # ... from the vault: the slit over the floor, who runs under it on foot passes too
 static var SKY_RACE_AT := 150.0   # (0.65) Affrontement « Pièces »: the cliff to the heights this many metres in
 static var BALL_PLUS := 4.0      # (0.65) m/s more while rolled up (the Sphère's mode)
 static var GRAV_UP := 1.2        # (0.65) Gravité augmentée: gravity times this (jumps 1/1.2 as high, back down sooner)
@@ -886,13 +855,14 @@ const DECOR_W := 70.0
 # (0.73) What is behind him is kept (and drawn) until this far off the screen's left edge, whatever it is: nothing
 # that can still be seen goes away (and a wider screen, later, will see more of what is behind).
 const UNLOAD := 700.0
-# (19/12) The forest's road, drawn as text in reglages/foret.txt: sections of floors, dangers and coins.
-static var FOREST_ON := true
-static var FOREST_FROM := 70.0         # metres: the warm-up's end
+# (19/12) The road drawn as text: sections of floors, dangers and coins (ROAD_FILES: the forest, level 1, and the
+# dungeon, level 3; whatever he wears, in every mode).
+const ROAD_FILES := {0: "foret", 3: "donjon"}
+static var ROAD_ON := true
+static var ROAD_FROM := 70.0         # metres: the warm-up's end
 static var FLOOR_H := 158.0            # one floor up: a full press climbs it, a tap (under 0.15 s) never does
-const FOREST_CELL := 0.1               # seconds: one column of a drawing
-const FOREST_SHORT := 5.6              # seconds: less room than that, no section is begun (the shortest fits)
-const FOREST_CHUNK := 8                # columns laid at a time
+const ROAD_CELL := 0.1               # seconds: one column of a drawing
+const ROAD_CHUNK := 8                # columns laid at a time
 const BRAMBLE_H := 58.0               # the brambles on the ground (their thorns a little higher)
 const SHROOM_W := 94.5                 # the bouncing mushroom: its cap (42 px), how high it stands out of the grass
 const SHROOM_H := 58.0
@@ -900,13 +870,17 @@ static var SHROOM_V := 1336.0          # ... its throw: the walkway of the secon
 static var ARROW_WARN := 1.25          # a flyer sent along a floor: its "!" shows that long before it goes
 const FOREST_SKIM := 132.0             # a spider that stops just over his hair (its middle over the floor)
 const FOREST_LOW_CEIL := 290.0         # ... just under a tap's height: a full press hits it
-static var FOREST_REST := [0.5, 1.4]   # seconds of calm after a section, and after a wave of them
-static var FOREST_WAVE := 3            # sections in a wave
-static var FOREST_TALE := 2            # the usual patterns laid between two waves (only those that change the ground)
-const FOREST_TALES := ["hollow", "hills", "ledge", "stairs", "perch", "hop", "row", "nest", "spiders", "wave", "padchain", "padzig", "log", "gallery"]
-static var FOREST_STEP := 330.0        # metres between two steps of difficulty
-static var forest = null               # the sections read (null: not read yet)
-static var forest_only := ""           # tools/road_lab: that section again and again
+static var ROAD_REST := [0.5, 1.4]   # seconds of calm after a section, and after a wave of them
+static var ROAD_WAVE := 3            # sections in a wave
+static var ROAD_TALE := 2            # the usual patterns laid between two waves (only those that change the ground)
+const ROAD_TALES := ["hollow", "hills", "ledge", "stairs", "perch", "hop", "row", "nest", "spiders", "wave", "padchain", "padzig", "log", "gallery"]
+static var ROAD_STEP := 330.0          # metres between two steps of difficulty
+static var DG_FIRST := 1.5             # the dungeon's first step (the forest's: 1): it comes after two levels
+static var roads := {}                 # biome -> its sections, read the first time they are wanted
+const BAT_EVERY := 9                   # with the Vol: a bat over the sections' top floor every so many columns, so that
+const BAT_MID := 512.0                 # flying over everything is no rest (its middle over the ground, its swing)
+const BAT_AMP := 54.0
+static var road_only := ""           # tools/road_lab: that section again and again
 static var forced_seed := -1           # the bench: --seed
 
 const PLAT_KIND := ["isle", "isle", "hover", "walk"]
@@ -1019,16 +993,17 @@ class Plat:
 	var ph := 0.0
 	var bob := 0.0
 	var size := 1
-	var vault := 0                 # (0.87) the vault of level 3's corridor: 1 the Brèches', 2 the Voûte's (its rail)
+	var vault := false             # (19/12) a vault of the dungeon: one walks on it, the ball rolls under it, on its rail
 	var row := NAN                 # (08/12) a deck's slab: where the drawing of its row begins (render.gd, no seam)
 
-## (19/12) One section of the forest's road (reglages/foret.txt).
+## (19/12) One section of the road (reglages/foret.txt, donjon.txt).
 class Section:
 	var name := ""
 	var level := 1
 	var from := 0.0                # metres: not before
 	var cols := 0
-	var rows: Array = []           # [floor, "=" or ".", its text]
+	var link := false              # (short) only where no other one fits
+	var rows: Array = []           # [floor, "=", "#" or ".", its text]
 
 class Part:
 	var x := 0.0
@@ -1077,8 +1052,6 @@ class Zone:
 	var mouth := -1.0      # ... its mouth in the air, this high over the floor (in as he passes it), out by the floor
 	var wall := false      # ... the way under a wall of will-o'-the-wisps: in anywhere along it
 	var tube := 0          # (0.69) the dungeon in two: +1 going up, -1 going down
-	var from_line := 0     # (0.70) ... from which line to which: 0 the floor, 1 a jump over it, 2 the deck, 3 a jump over it
-	var to_line := 2
 	var shape := ""        # ... its way (TUBE_SHAPES)
 	var path := PackedVector2Array()    # ... the ball's middle along it (world), from its mouth to its way out
 	var lens := PackedFloat32Array()    # ... the length run at each point
@@ -1212,18 +1185,6 @@ class Run:
 	var trans_calm := Vector2(INF, -INF)   # (0.83) around where two sceneries meet: only coins (world x, from .x to .y)
 	var panos := {}                # (0.86) the free Panos decided (render.gd _pano_at): place -> {p, x} or null
 	var pano_end := -INF           # (0.86) the right side of the farthest one (world x): the next scenery begins past it
-	var split_end := -INF          # (0.69) the dungeon in two: where its last cycle ended (a new stretch past it)
-	var split_hard := 0            # ... which part is the hard one in this stretch: 0 below, 1 above
-	var split_next := [0.0, 0.0]   # ... where each part's next danger may stand (kept from one cycle to the next)
-	var split_starts: Array = []   # (0.70) where each stretch began (its banners taken away in 0.83, his wish)
-	var dplay := 0                 # (0.87) level 3's way with the Sphère (DUNGEON_PLAY when the run is made)
-	var dg_end := -INF             # ... where the corridor's last cycle ended (a new stretch past it)
-	var dg_next := 0.0             # ... where its next thing may stand (kept from one cycle to the next)
-	var dg_n := 0                  # ... things laid since the stretch began (DG_RAMP)
-	var dg_form := 0               # ... the Brèches: the form the last thing wanted (0 on foot, 1 rolled up)
-	var dg_side := 0               # ... the Voûte: the side of the last strip (0 the floor, 1 the vault)
-	var dg_h := 0                  # ... the Voûte: slaloms of portcullises laid in this stretch (the first: one alone)
-	var dg_starts: Array = []      # ... where each stretch began (its sign)
 	var flip := false              # ... the Voûte: the ball going up to the vault, or stuck under it
 	var easy_until := 0.0
 	var dash := Active.new()
@@ -1261,7 +1222,7 @@ class Run:
 	var fm_due := false
 	var next_fm := 0.0
 	var block_end := 0.0
-	var sec = null                 # (19/12) the forest's section being laid: {"s": Section, "c": column, "k": difficulty}
+	var sec = null                 # (19/12) the road's section being laid: {"s": Section, "c": column, "k": difficulty}
 	var sec_n := 0                 # ... how many laid so far
 	var sec_last: Array = []       # ... the last ones' names (not again at once)
 	var sec_tale := 0              # usual patterns still to come before the next wave
@@ -1602,9 +1563,9 @@ static func set_shapes(text: String) -> void:
 		s.cols = cols
 		s.top = 40.0 + (s.base + s.rows.size() - 1) * CELL
 
-# ---------- (19/12) the forest's road ----------
+# ---------- (19/12) the road drawn as text ----------
 
-static func set_forest(text: String) -> void:
+static func set_road(biome: int, text: String) -> void:
 	var found: Array = []
 	var cur: Section = null
 	for raw in text.split("\n"):
@@ -1621,15 +1582,26 @@ static func set_forest(text: String) -> void:
 			cur.level = clampi(int(line.substr(6).strip_edges()), 1, 3)
 		elif line.begins_with("de "):
 			cur.from = float(line.substr(3).strip_edges())
-		elif line.length() > 3 and line[0] in ["0", "1", "2"] and line[1] in [".", "="]:
+		elif line.begins_with("raccord"):
+			cur.link = true
+		elif line.length() > 3 and line[0] in ["0", "1", "2"] and line[1] in [".", "=", "#"]:
 			var body = line.substr(3)
 			cur.rows.append([int(line[0]), line[1], body])
 			cur.cols = maxi(cur.cols, body.strip_edges(false, true).length())
-	forest = found.filter(func(s): return s.cols > 0)
+	roads[biome] = found.filter(func(s): return s.cols > 0)
 
-## Whether the forest's sections make the road at x: on foot, and nothing else asked of the road there.
-static func forest_open(run: Run, x: float, tier: int) -> bool:
-	if not FOREST_ON or tier > 0 or x < FOREST_FROM * PPM or biome_at(run, x) != 0 or run.mount != null:
+## The sections of a biome's road (none: its patterns are drawn at random).
+static func sections(biome: int) -> Array:
+	if not ROAD_FILES.has(biome):
+		return []
+	if not roads.has(biome):
+		set_road(biome, FileAccess.get_file_as_string("res://reglages/%s.txt" % ROAD_FILES[biome]))
+	return roads[biome]
+
+## Whether the sections make the road at x: on foot, and nothing else asked of the road there.
+static func road_open(run: Run, x: float) -> bool:
+	var b = biome_at(run, x)
+	if not ROAD_ON or x < ROAD_FROM * PPM or run.mount != null or sections(b).is_empty():
 		return false
 	if x < run.calm_until or x < run.easy_until or (x >= run.trans_calm.x and x < run.trans_calm.y):
 		return false
@@ -1637,47 +1609,63 @@ static func forest_open(run: Run, x: float, tier: int) -> bool:
 		return false
 	if run.coop and x >= run.coop_xb - COOP_CALM and x < run.coop_xb + COOP_VIEW:
 		return false
-	if run.sec != null and absf(run.sec["x"] - x) > 1.0:   # cut short by something else on the road: never taken up
-		run.sec = null                               # again further on (its brambles without their walkway)
+	if run.sec != null and (absf(run.sec["x"] - x) > 1.0 or run.sec["b"] != b):   # cut short by something else on the
+		run.sec = null                               # road: never taken up again further on (its brambles without their walkway)
 	if run.sec == null:                              # (once begun, it is not cut for an animal nor for a swarm due)
-		if run.fm_due or forest_room(run, x) < FOREST_SHORT:
+		var least = INF
+		for s in sections(b):
+			least = minf(least, s.cols)
+		if run.fm_due or road_room(run, x) < least * ROAD_CELL:
 			return false
 		if run.chase_due > 0 and x / PPM >= run.chase_due:
 			return false
 		if x / PPM >= run.next_mount and run.mounts.size() > 0 and run.items.is_empty():
 			return false
-	if forest == null:
-		set_forest(FileAccess.get_file_as_string("res://reglages/foret.txt"))
-	return not forest.is_empty()
+	return true
 
 ## How many seconds of road are free from x on, before what is due further on (the guards' talks, Vorace, the next
-## scenery): a section that does not fit is never begun.
-static func forest_room(run: Run, x: float) -> float:
+## scenery, a Pano of the dungeon): a section that does not fit is never begun.
+static func road_room(run: Run, x: float) -> float:
 	var v = lay_speed(run, x)
+	var b = biome_at(run, x)
 	var room = 12.0
+	if b == 3:
+		room = clampf((pano_gap(run, x).x - x) / v, 0.0, room)
 	for z in run.talk_zones:
 		var stop: float = z["x0"] + (0.0 if run.coop else run.held) - 900
 		if not z["done"] and stop > x - 900:
 			room = minf(room, (stop - x) / v)
-	for k in 12:
-		var at = x + (k + 1) * v
-		if boss_road(run, at) or biome_at(run, at) != 0 or (at >= run.trans_calm.x and at < run.trans_calm.y) \
+	for k in 24:
+		if k * 0.5 >= room:
+			break
+		var at = x + (k + 1) * 0.5 * v
+		if boss_road(run, at) or biome_at(run, at) != b or (at >= run.trans_calm.x and at < run.trans_calm.y) \
 				or (run.coop and at >= run.coop_xb - COOP_CALM and at < run.coop_xb + COOP_VIEW):
-			return minf(room, k)
+			return minf(room, k * 0.5)
 	return room
 
-## Which section comes next: in waves, each wave rising, a step harder every FOREST_STEP metres.
-static func _forest_pick(run: Run, x: float) -> Section:
-	if forest_only != "":
-		for s in forest:
-			if s.name == forest_only:
+## How hard the sections are at x: 1 at first, one more every ROAD_STEP metres. The dungeon's counts from its door (its
+## own things to learn), a little more the further the run has come.
+static func road_level(run: Run, x: float) -> float:
+	var m = x / PPM
+	if biome_at(run, x) == 3:
+		return DG_FIRST + (x - maxf(run.biome_x, 0.0)) / PPM / ROAD_STEP + m / 8000.0
+	return 1.0 + (m - ROAD_FROM) / ROAD_STEP
+
+## Which section comes next: in waves, each wave rising.
+static func _road_pick(run: Run, x: float) -> Section:
+	var all = sections(biome_at(run, x))
+	if road_only != "":
+		for s in all:
+			if s.name == road_only:
 				return s
 	var m = x / PPM
-	var top = 1.0 + (m - FOREST_FROM) / FOREST_STEP  # 1 at the start, 2 a step on, 3 two steps on...
-	var at = run.sec_n % FOREST_WAVE
-	var want = clampi(floori(top + (float(at) / maxf(1.0, FOREST_WAVE - 1) - 0.5)), 1, 3)
-	var room = forest_room(run, x) / FOREST_CELL
-	var fits = forest.filter(func(s): return s.cols <= room)
+	var at = run.sec_n % ROAD_WAVE
+	var want = clampi(floori(road_level(run, x) + (float(at) / maxf(1.0, ROAD_WAVE - 1) - 0.5)), 1, 3)
+	var room = road_room(run, x) / ROAD_CELL
+	var fits = all.filter(func(s): return s.cols <= room and not s.link)
+	if fits.is_empty():                              # little room: the short ones
+		fits = all.filter(func(s): return s.cols <= room)
 	var pool: Array = []
 	for s in fits:
 		if s.from > m or s.level > want or s.name in run.sec_last:
@@ -1686,75 +1674,113 @@ static func _forest_pick(run: Run, x: float) -> Section:
 			pool.append(s)
 	if pool.is_empty():
 		pool = fits.filter(func(s): return s.level <= want and s.from <= m)
-	return wpick(pool if not pool.is_empty() else forest)
+	return wpick(pool if not pool.is_empty() else (fits if not fits.is_empty() else all))
 
 ## Lays the next columns of the section under way (or begins one), and moves next_x on. Everything comes from x,
 ## the section's drawing and the road's dice: for two, the same road on both phones.
-static func lay_forest(run: Run, x: float) -> void:
-	var cw = lay_speed(run, x) * FOREST_CELL
+static func lay_road(run: Run, x: float) -> void:
+	var cw = lay_speed(run, x) * ROAD_CELL
 	if run.sec == null:
-		var s = _forest_pick(run, x)
+		var s = _road_pick(run, x)
 		run.sec_last.append(s.name)
 		if run.sec_last.size() > 4:
 			run.sec_last.pop_front()
-		run.sec = {"s": s, "c": 0, "x": x}
+		run.sec = {"s": s, "c": 0, "x": x, "b": biome_at(run, x)}
 		run.secs.append({"x0": x, "x1": x + s.cols * cw, "name": s.name, "level": s.level, "c": 0, "cols": s.cols})
 		if run.secs.size() > 12:
 			run.secs.pop_front()
 	var s: Section = run.sec["s"]
 	var c0: int = run.sec["c"]
-	var c1 = mini(s.cols, c0 + FOREST_CHUNK)
+	var c1 = mini(s.cols, c0 + ROAD_CHUNK)
 	var far = x + (c1 - c0) * cw
+	var under = GROUND - FLOOR_H * VAULT_N + SLAB_T  # the dungeon's vault, from below
 	for row in s.rows:                               # the floors first (what stands on them looks for them)
-		if row[1] != "=":
+		if row[1] == ".":
 			continue
 		var text: String = row[2]
 		for c in range(c0, mini(c1, text.length())):
-			if text[c] != "=" or (c > 0 and text[c - 1] == "="):
+			if text[c] != row[1] or (c > 0 and text[c - 1] == row[1]):
 				continue
-			var e = c
-			while e < text.length() and text[e] == "=":
-				e += 1
-			var pl = add_branch(run, x + (c - c0) * cw, (e - c) * cw, row[0])
-			far = maxf(far, pl.x + pl.w)
+			var e = _road_run(text, c)
+			if row[1] == "#":
+				add_vault(run, x + (c - c0) * cw, x + (e - c0) * cw, GROUND - FLOOR_H * row[0])
+				far = maxf(far, x + (e - c0) * cw)
+			else:
+				var pl = add_branch(run, x + (c - c0) * cw, (e - c) * cw, row[0])
+				far = maxf(far, pl.x + pl.w)
 	for row in s.rows:
 		if row[1] != ".":
 			continue
 		var text: String = row[2]
 		for c in range(c0, mini(c1, text.length())):
-			if text[c] == "w":                       # brambles: one patch, from its first sign to its last
-				if c == 0 or text[c - 1] != "w":
-					var e = c
-					while e < text.length() and text[e] == "w":
-						e += 1
-					add_bramble(run, x + (c - c0) * cw, (e - c) * cw)
+			if text[c] in ["w", "v", "T", "t"]:      # drawn from its first sign to its last: one patch
+				if c > 0 and text[c - 1] == text[c]:
+					continue
+				var x0 = x + (c - c0) * cw
+				var long = (_road_run(text, c) - c) * cw
+				match text[c]:
+					"w" when run.sec["b"] == 3: add_spikes(run, x0, long, floor_at(run, x0 + long / 2) - FLOOR_H * row[0])
+					"w": add_bramble(run, x0, long)
+					"v": add_spikes(run, x0, long, under, true)
+					_: _tube(run, x0, maxf(TUBE_W, long), GROUND, GROUND - FLOOR_H * VAULT_N, text[c] == "T", TUBE_SHAPES[W.randi() % TUBE_SHAPES.size()])
 			elif text[c] != " ":
-				_forest_thing(run, text[c], x + (c - c0 + 0.5) * cw, row[0])
+				_road_thing(run, text[c], x + (c - c0 + 0.5) * cw, row[0])
+	if tier_of(run) >= 2:
+		for c in range(c0, c1):
+			if c % BAT_EVERY == 4 and _road_free(s, c):
+				var bat = add_hover(run, x + (c - c0 + 0.5) * cw - HOVER_W / 2, BAT_MID)
+				if bat != null:
+					bat.amp = BAT_AMP
 	run.block_end = maxf(run.block_end, far)
 	run.next_x = x + (c1 - c0) * cw
 	run.sec["c"] = c1
 	run.sec["x"] = run.next_x
 	run.secs[-1]["c"] = c1
 	if lay_log != null:
-		lay_log.append([x, "foret", (c1 - c0) * cw, 0.0, s.name])
+		lay_log.append([x, ROAD_FILES[run.sec["b"]], (c1 - c0) * cw, 0.0, s.name])
 	if c1 >= s.cols:                                 # its end: a breath, longer after a wave
 		run.secs[-1]["x1"] = run.next_x
+		run.sec_tale = 0
+		var drawn = run.sec["b"] == 3                # (the dungeon: sections all along)
 		run.sec = null
 		run.sec_n += 1
-		var wave = run.sec_n % FOREST_WAVE == 0
-		var rest: float = float(FOREST_REST[1 if wave else 0]) * lay_speed(run, x)
+		var wave = run.sec_n % ROAD_WAVE == 0
+		var rest: float = float(ROAD_REST[1 if wave else 0]) * lay_speed(run, x)
 		if wave:
-			run.sec_tale = FOREST_TALE
+			run.sec_tale = 0 if drawn else ROAD_TALE
 			var n = floori(rest / 44.0) - 4
 			coin_line(run, run.next_x + 60, floor_at(run, run.next_x) - 40, clampi(n, 0, 12))
 		run.next_x += rest
 
+## Where the run of the same sign that begins at `c` ends (past its last).
+static func _road_run(text: String, c: int) -> int:
+	var e = c
+	while e < text.length() and text[e] == text[c]:
+		e += 1
+	return e
+
+## Whether nobody is thrown up, climbs or jumps on the top floor around column `c` (the Vol's bats: lay_road).
+static func _road_free(s: Section, c: int) -> bool:
+	for row in s.rows:
+		if row[1] != ".":
+			continue
+		var text: String = row[2]
+		for k in range(maxi(0, c - 10), mini(text.length(), c + 6)):
+			if (text[k] == "M" and k <= c + 2) or (text[k] == "/" and row[0] == 1 and k <= c + 1) \
+					or (row[0] == 2 and k >= c - 5 and text[k] in ["H", "Y", "D", "w", "W", "S", "r"]):
+				return false
+	return true
+
+## A walkway: the forest's branch, or the dungeon's gangway on its chains.
 static func add_branch(run: Run, x: float, w: float, floor_n: int) -> Plat:
 	var pl = Plat.new()
+	var deep = biome_at(run, x) == 3
+	var ends = 34.0 if deep else 54.0                # (whole pieces: render.gd GANG, BRANCH)
+	var piece = 20.0 if deep else 16.0
 	pl.x = x
-	pl.w = (54.0 + maxf(4.0, roundf((w / PIXEL - 54.0) / 16.0)) * 16.0) * PIXEL   # (whole pieces: render.gd BRANCH)
+	pl.w = (ends + maxf(4.0, roundf((w / PIXEL - ends) / piece)) * piece) * PIXEL
 	pl.y = GROUND - FLOOR_H * floor_n
-	pl.kind = "branch"
+	pl.kind = "gang" if deep else "branch"
 	pl.ph = wrnd(0, 6)
 	run.plats.append(pl)
 	return pl
@@ -1773,7 +1799,7 @@ static func add_shroom(run: Run, x: float, n: int) -> Obs:
 	var o = add_obs(run, x - SHROOM_W / 2, y - SHROOM_H, SHROOM_W, SHROOM_H, "shroom", false)
 	o.biome = biome_at(run, x)
 	o.ghost = true                                   # (it never hurts)
-	_forest_trail(run, x, y, SHROOM_V, 0.0, FLOOR_H * 2)
+	_road_trail(run, x, y, SHROOM_V, 0.0, FLOOR_H * 2)
 	return o
 
 ## He comes down on a mushroom, or runs into it.
@@ -1802,9 +1828,14 @@ static func add_arrow(run: Run, x: float, n: int) -> Obs:
 static func _cross_time(run: Run) -> float:
 	return (run.view_w + 60 - run.sx) / (DART_SPEED + maxf(run.speed, 1.0))
 
-static func _forest_thing(run: Run, ch: String, x: float, n: int) -> void:
+const WALKS := ["branch", "gang", "slab"]   # the floors of the sections
+
+static func _road_thing(run: Run, ch: String, x: float, n: int) -> void:
 	var up = FLOOR_H * n
 	var f = floor_at(run, x) - up
+	var under = GROUND - FLOOR_H * VAULT_N + SLAB_T
+	if ch in ["W", "A"] and run.lvl("sphere") <= 0:  # (without the Sphère nobody passes: something to jump)
+		ch = "H"
 	match ch:
 		"H", "h":
 			if ch == "h" and W.randf() < 0.5:
@@ -1812,7 +1843,7 @@ static func _forest_thing(run: Run, ch: String, x: float, n: int) -> void:
 			if n > 0:                                # on a walkway: all of it on it
 				var pl = null
 				for q in run.plats:
-					if q.kind == "branch" and absf(q.y - f) < 4.0 and x > q.x - 40 and x < q.x + q.w + 40:
+					if q.kind in WALKS and absf(q.y - f) < 4.0 and x > q.x - 40 and x < q.x + q.w + 40:
 						pl = q
 				if pl == null or pl.w < SPIKY_W + 60:
 					return
@@ -1827,22 +1858,31 @@ static func _forest_thing(run: Run, ch: String, x: float, n: int) -> void:
 			var sk = add_hover(run, x - HOVER_W / 2, up + FOREST_SKIM, PI * 1.5)
 			if sk != null:                           # under a walkway: brambles hanging from it, still
 				for q in run.plats:
-					if q.kind == "branch" and absf(q.y - (f - FLOOR_H)) < 4.0 and x > q.x + 40 and x < q.x + q.w - 40:
+					if q.kind in ["branch", "gang"] and absf(q.y - (f - FLOOR_H)) < 4.0 and x > q.x + 40 and x < q.x + q.w - 40:
 						sk.tuft = true
 						sk.amp = 0.0
 		"C": add_hover(run, x - HOVER_W / 2, up + FOREST_LOW_CEIL, PI * 1.5)
 		"M": add_shroom(run, x, n)
 		"D": add_arrow(run, x, n)
+		"W":                                         # (the dungeon) a cracked wall: under the vault, or up out of sight
+			if n == 0:
+				add_wall(run, x - WALL_W / 2, f, f - under)
+			else:
+				add_wall(run, x - WALL_W / 2, f, f - CEIL + 40.0)
+		"A": add_herse(run, x - HERSE_W / 2, false, under)
+		"V": add_herse(run, x - HERSE_W / 2, true, under)
+		"u": coin(run, x, under + 30)                # along the vault's rail
+		"U": coin(run, x, under + 34, gem(run))
 		"o": coin(run, x, f - 40)
 		"G": coin(run, x, f - 70, gem(run))
 		"x": add_decor(run, x)
-		"/": _forest_trail(run, x, f, JUMP_V, 0.52, FLOOR_H)
-		"^": _forest_trail(run, x, f, JUMP_V, 0.08, 0.0)
-		"\\": _forest_trail(run, x, f, 0.0, 0.0, -FLOOR_H)
+		"/": _road_trail(run, x, f, JUMP_V, 0.52, FLOOR_H)
+		"^": _road_trail(run, x, f, JUMP_V, 0.08, 0.0)
+		"\\": _road_trail(run, x, f, 0.0, 0.0, -FLOOR_H)
 
 ## The way of a jump from x, in coins: up at `v`, the button held `hold` seconds, until he comes down on the floor
 ## `rise` higher.
-static func _forest_trail(run: Run, x: float, f: float, v: float, hold: float, rise: float) -> void:
+static func _road_trail(run: Run, x: float, f: float, v: float, hold: float, rise: float) -> void:
 	var speed = lay_speed(run, x)
 	var t = 0.0
 	var h = 0.0
@@ -1883,7 +1923,6 @@ static func new_run(upgrades: Dictionary, mode: String = "story", seed_: int = -
 	run.rng.seed = run.seed
 	W = run.rng
 	run.mode = mode
-	run.dplay = DUNGEON_PLAY                         # (0.87) level 3's way (the debug menu may change it after)
 	run.up = upgrades
 	run.sky_ok = mode == "story" or int(upgrades.get("flight", 0)) > 0   # (0.53) the heights: Histoire, or the Vol worn
 	run.base = SPEED_BASE + SPEED_SPRINT * SPRINT_K[mini(run.lvl("sprint"), SPRINT_K.size() - 1)]   # (0.84: 3 levels)
@@ -2566,23 +2605,24 @@ static func _nest(run: Run, x: float) -> float:
 	run.dir_marks.append({"kind": "nid", "x": x + (n - 1) * NEST_STEP + HOVER_W})   # (0.82) P.I.F.'s rotors, once through
 	return (n - 1) * NEST_STEP + HOVER_W
 
-## (0.67) Whether x is in the dungeon laid in two parts.
-static func split_at(run: Run, x: float) -> bool:
-	return SPLIT_ON and biome_at(run, x) == 3 and dungeon_play(run) == 0   # (0.87: with the Sphère, the corridor)
-
-# (0.86) The Panos' places (render.gd _pano_choose): one every PANO_EVERY art pixels, about half used. In the dungeon
-# the road keeps their stretch free of its deck (« totalement indépendantes d'autre décors »): no cycle of the
-# dungeon in two runs into it (PANO_W_MAX: the widest of them, PANO_ROOM on each side).
+# (0.86) The Panos' places (render.gd _pano_choose): one every PANO_EVERY art pixels, about half used (in the dungeon
+# fewer, 19/12: its road needs the room). There the road keeps their stretch free of its floors (« totalement
+# indépendantes d'autre décors »): no section runs into it (PANO_W_MAX: the widest of them, PANO_ROOM on each side).
 const PANO_EVERY := 2900.0
 const PANO_W_MAX := 340.0
-const PANO_ROOM := 220.0
-static var PANO_GAPS := true                         # (off: the benches of the dungeon in two alone, split_067)
+const PANO_ROOM := 120.0
+const PANO_BARE := ["spiky", "double", "row", "hop", "spiders", "lowhover", "hover", "wave", "coins"]
+static var PANO_GAPS := true                         # (off: the road lab, each section alone)
 
-## The next dungeon Pano's stretch kept free of the deck, from x on (game units), or (INF, INF).
+## Whether place `i` is one where a free Pano stands, in that biome.
+static func pano_drawn(i: int, biome: int) -> bool:
+	return i >= 1 and Art.h01(i, 83) >= (0.7 if biome == 3 else 0.45)
+
+## The next dungeon Pano's stretch kept free of the road's floors, from x on (game units), or (INF, INF).
 static func pano_gap(run: Run, x: float) -> Vector2:
 	var a = x / PIXEL
 	for i in range(floori(a / PANO_EVERY) - 1, floori(a / PANO_EVERY) + 3):
-		if i < 1 or Art.h01(i, 83) < 0.45:
+		if not PANO_GAPS or not pano_drawn(i, 3):
 			continue
 		var cx = i * PANO_EVERY + (Art.h01(i, 31) - 0.5) * PANO_EVERY * 0.5
 		if biome_at(run, cx * PIXEL) != 3:
@@ -2592,119 +2632,17 @@ static func pano_gap(run: Run, x: float) -> Vector2:
 			return g
 	return Vector2(INF, INF)
 
-## Whether a cycle of the dungeon in two from x stays clear of a Pano's stretch.
-static func split_clear(run: Run, x: float) -> bool:
-	if not PANO_GAPS:
-		return true
-	var g = pano_gap(run, x)
-	return x + SPLIT_CYCLE * PPM <= g.x or x >= g.y
-
-## (0.69) One cycle of the dungeon in two, from x: the deck all along; at its start two pipes crossing in an X (up
-## and down, one shape); then each part's dangers, one at a time in each part (the hard part closer together, with
-## many coins; the calm part far apart, a few coins). Kept clear: round the mouths (to jump over them) and where
-## the pipes let the ball out. During a swarm (or as it is due), no danger at all.
-static func lay_split(run: Run, x: float) -> void:
-	var L = SPLIT_CYCLE * PPM
-	var v = lay_speed(run, x)
-	var fl = floor_at(run, x)
-	var deck_y = fl - DECK_H
-	if x > run.split_end + 1.0:                      # a new stretch of dungeon: which part is the hard one
-		run.split_hard = 0 if W.randf() < 0.5 else 1
-		run.split_next = [x + 200.0, x + 200.0]
-		run.split_starts.append(x)
-		if run.split_starts.size() > 4:
-			run.split_starts.pop_front()
-	run.split_end = x + L
-	_deck(run, x, x + L, deck_y)
-	var a = x + 100.0
-	var shape: String = TUBE_SHAPES[W.randi() % TUBE_SHAPES.size()]
-	if TUBE_FORCE != "":
-		shape = TUBE_FORCE
-	var tw = TUBE_W
-	var lower = 0 if W.randf() < 0.6 else 1          # (0.70) from any line to any other: one pipe from each part
-	var upper = 2 if W.randf() < 0.6 else 3
-	var to_a = [1, 2, 3].filter(func(k): return k != lower)
-	var to_b = [0, 1, 2].filter(func(k): return k != upper)
-	_tube(run, a, tw, fl, deck_y, lower, to_a[W.randi() % to_a.size()], shape)
-	_tube(run, a, tw, fl, deck_y, upper, to_b[W.randi() % to_b.size()], shape)
-	var quiet = run.fm != null or run.fm_due
-	var base = maxf(spider_gap(run, x), v * 1.0)
-	var spots = [[a + 200.0, a + tw - 80.0], [a + tw + 300.0, x + L - 140.0]]   # where dangers may stand (never
-	# round a mouth: room to jump over it, or to roll into it)
-	var last_end = x
-	for part in 2:                                   # 0 below, 1 above
-		var hard = part == run.split_hard
-		var gap = base * (SPLIT_HARD if hard else SPLIT_HARD * SPLIT_CALM)
-		var floor_y = fl if part == 0 else deck_y
-		var at = maxf(float(run.split_next[part]), spots[0][0])
-		var prev_low = false                         # the one before blocked the floor's line (he had to jump)
-		var placed = 0
-		while at < x + L - 40:
-			var inside = false
-			for sp in spots:
-				if at >= sp[0] and at <= sp[1]:
-					inside = true
-			if not inside:
-				at = spots[1][0] if at < spots[1][0] else x + L
-				continue
-			if quiet:
-				break
-			var k = W.randf()
-			var low = k < 0.65                       # the floor's line blocked (jump it) or the jump's (stay down)
-			if placed > 0 and low != prev_low:
-				at += v * 0.3                        # (a change of line: room to land, or to come down)
-				if at > x + L - 40:
-					break
-			if part == 0:
-				if low and k < 0.35:
-					add_spiky(run, at)
-				else:
-					var o = add_hover(run, at, LOW if low else HEAD)
-					if o != null:                    # (a mobile one never goes up into the deck)
-						o.amp = minf(o.amp, maxf(0.0, DECK_H - SLAB_T - 20 - ((LOW if low else HEAD) + HOVER_H / 2)))
-			else:
-				if low and k < 0.3:
-					if not "spiky" in run.drop_kinds:
-						add_obs(run, at, deck_y - SPIKY_H, SPIKY_W, SPIKY_H, "spiky", false).biome = 3
-				else:
-					var h = DECK_H + (LOW if low else HEAD)
-					var o = add_hover(run, at, h)
-					if o != null:                    # (nor down through it)
-						o.amp = minf(o.amp, maxf(0.0, h - HOVER_H / 2 - DECK_H - 20))
-			if hard:                                 # the hard part's coins: where its free line is
-				if low:
-					for ci in 4:                     # an arc over it, from its part's floor
-						var ck = ci / 3.0
-						coin(run, at - 70 + 200 * ck, floor_y - 40 - 110 * 4 * ck * (1 - ck))
-				else:
-					coin_line(run, at - 60, floor_y - 40, 4)
-			placed += 1
-			prev_low = low
-			last_end = maxf(last_end, at + 80)
-			at += gap * wrnd(1.0, 1.3)
-		run.split_next[part] = at if not quiet else x + L
-		if hard and quiet:                           # (a swarm: the hard part's coins still)
-			coin_line(run, spots[1][0], floor_y - 40, 5)
-		elif not hard:                               # the calm part: a few coins
-			coin_line(run, spots[1][0] + 40, floor_y - 40, 2)
-	run.block_end = maxf(run.block_end, last_end)
-	run.next_x = x + L
-
-## (0.69) A pipe of the dungeon in two: from its mouth at a (on the floor if it goes up, on the deck if it goes
-## down) to its way out tw further, on the other part's floor. The ball's middle follows `path`.
-static func _tube(run: Run, a: float, tw: float, fl: float, deck_y: float, from: int, to: int, shape: String) -> Zone:
+## (0.69) A pipe of the dungeon for the ball: from its mouth at a (on the floor if it goes `up`, on the vault's top if it
+## goes down) to its way out tw further, on the other one. The ball's middle follows `path`.
+static func _tube(run: Run, a: float, tw: float, fl: float, deck_y: float, up: bool, shape: String) -> Zone:
 	var z = Zone.new()
 	z.x = a
 	z.w = tw
 	z.kind = "tube"
-	z.from_line = from
-	z.to_line = to
 	z.shape = shape
 	z.open = true
-	var y0 = line_y(fl, deck_y, from) - BALL_MID
-	var y1 = line_y(fl, deck_y, to) - BALL_MID
-	z.tube = 1 if y1 < y0 else -1
-	z.path = tube_path(a, y0, a + tw, y1, shape, z.tube)
+	z.tube = 1 if up else -1
+	z.path = tube_path(a, (fl if up else deck_y) - BALL_MID, a + tw, (deck_y if up else fl) - BALL_MID, shape, z.tube)
 	var total = 0.0
 	z.lens.append(0.0)
 	for i in range(1, z.path.size()):
@@ -2713,12 +2651,6 @@ static func _tube(run: Run, a: float, tw: float, fl: float, deck_y: float, from:
 	run.zones.append(z)
 	return z
 
-## (0.70) Where a line of the dungeon in two has the ball's bottom: the floor, a jump over it, the deck, a jump
-## over the deck.
-static func line_y(fl: float, deck_y: float, k: int) -> float:
-	return [fl, fl - TUBE_AIR, deck_y, deck_y - TUBE_AIR][clampi(k, 0, 3)]
-
-const TUBE_AIR := 150.0                # (0.70) a mouth in the air: this high over its floor (a plain jump reaches it)
 const BALL_MID := 28.5                 # (0.69) the ball's middle over the floor (it is drawn so)
 
 ## (0.69) The way of a pipe of the dungeon, 48 points from (x0, y0) to (x1, y1): a diagonal easing out of its
@@ -2760,8 +2692,8 @@ static func tube_at(z: Zone, u: float) -> Vector2:
 			return z.path[i - 1].lerp(z.path[i], (want - z.lens[i - 1]) / seg)
 	return z.path[z.path.size() - 1]
 
-## (0.67) The deck of the dungeon in two, from x0 to x1: slabs end to end (their pillars down to the floor).
-static func _deck(run: Run, x0: float, x1: float, y: float) -> void:
+## (19/12) A vault of the dungeon from x0 to x1, its top at y: slabs end to end.
+static func add_vault(run: Run, x0: float, x1: float, y: float) -> void:
 	var at = x0
 	var row = x0                                     # (08/12) one drawing for slabs end to end, this deck's and the
 	for o in run.plats:                              # one before it (render.gd)
@@ -2778,218 +2710,42 @@ static func _deck(run: Run, x0: float, x1: float, y: float) -> void:
 		pl.kind = "slab"
 		pl.t = SLAB_T
 		pl.row = row
+		pl.vault = true
 		run.plats.append(pl)
 		at += w
 
-## (0.87) Level 3's way for this run (DUNGEON_PLAYS): in two for two, or without the Sphère; else the one chosen.
-static func dungeon_play(run: Run) -> int:
-	if run.coop or run.lvl("sphere") <= 0:
-		return 0
-	return clampi(run.dplay, 0, 2)
-
-## (0.87) The vault of level 3's corridor over x (one of its slabs), or null.
-static func vault_over(run: Run, x: float) -> Plat:
+## The vault of the dungeon over x (one of its slabs) for someone whose feet (the ball's bottom) are at y: null when
+## there is none, or when he is on it. Without y: whatever his height.
+static func vault_over(run: Run, x: float, y: float = INF) -> Plat:
 	for pl in run.plats:
-		if pl.vault > 0 and x >= pl.x and x <= pl.x + pl.w:
+		if pl.vault and x >= pl.x and x <= pl.x + pl.w and y > pl.y + 4.0:
 			return pl
 	return null
 
-## (0.87) How far level 3's corridor may run from x: up to the next Pano's place or where two sceneries meet,
-## two cycles at most (x itself when x stands in one: no room).
-static func corridor_room(run: Run, x: float) -> float:
-	var room = x + 2.0 * SPLIT_CYCLE * PPM
-	if PANO_GAPS:
-		var g = pano_gap(run, x)
-		if x >= g.x:
-			return x
-		room = minf(room, g.x)
-	if x < run.trans_calm.y:
-		if x >= run.trans_calm.x:
-			return x
-		room = minf(room, run.trans_calm.x)
-	if run.biome_x > x:
-		room = minf(room, run.biome_x)
-	return room
-
-## (0.87) A piece of level 3's corridor, from x (false: none here): the vault all along (the deck of the dungeon in
-## two, a roof only), then the Brèches' walls and beds of spikes (a cycle's worth), or the Voûte's strips (all
-## that begin within a cycle; the vault ends a while past the last). It runs only as far as there is room (never
-## into a Pano's place: corridor_room), as close to it as it fits (a fixed cycle would leave half of the room
-## unused). A new stretch starts from the first numbers again, its sign at the way in (render.gd) and, in
-## Histoire, P.I.F.'s word for it.
-static func lay_corridor(run: Run, x: float, dp: int) -> bool:
-	var L = SPLIT_CYCLE * PPM
-	var fl = floor_at(run, x)
-	var deck_y = fl - DECK_H
-	var room = corridor_room(run, x)
-	var fresh = x > run.dg_end + DG_RESUME           # a new stretch (after a short break, a Pano's place or a swarm,
-	var from = x + 60.0                              # the same one goes on, the vault coming back in sight first)
-	if x > run.dg_end + 1.0:
-		from = x + (520.0 if dp == 1 else 700.0)
-	var quiet = run.fm == null and not run.fm_due    # (a swarm due: nothing laid, the vault goes on over it)
-	if dp == 1 and room - x < (1300.0 if fresh else 500.0):
-		return false
-	if dp == 2:
-		var v = lay_speed(run, x) + BALL_PLUS * PPM
-		var k = 0.0 if fresh else clampf(run.dg_n / DG_RAMP, 0.0, 1.0)
-		var at = from if fresh else maxf(run.dg_next + lerpf(VAULT_GAP[0], VAULT_GAP[1], k) * v, from)
-		if at + (VAULT_SHORT + VAULT_TAIL) * v > room and (quiet or fresh or room - x < 400.0):
-			return false                             # (no strip would fit: no vault with nothing under it, unless a swarm)
-	if fresh:
-		run.dg_n = 0
-		run.dg_next = from                           # (room to see the vault come, and to roll up)
-		run.dg_form = 1
-		run.dg_side = 1
-		run.dg_h = 0
-		run.dg_starts.append(x)
-		if run.dg_starts.size() > 4:
-			run.dg_starts.pop_front()
-		run.dir_marks.append({"kind": DUNGEON_PLAYS[dp], "x": x - 700.0})
-	var span = minf(L, room - x)
-	if dp == 1:
-		_lay_breach(run, x, span, fl, deck_y + SLAB_T, from)
-	else:
-		_lay_vault(run, x, L, fl, deck_y + SLAB_T, room, from)
-		if run.dg_next > x:                          # (the vault ends a while past its last strip: never a stretch
-			span = clampf(run.dg_next + VAULT_TAIL * (lay_speed(run, x) + BALL_PLUS * PPM) - x, 400.0, room - x)   # of nothing under it)
-	run.dg_end = x + span
-	var deck0 = run.plats.size()
-	_deck(run, x, x + span, deck_y)
-	for i in range(deck0, run.plats.size()):
-		run.plats[i].vault = dp
-	run.block_end = maxf(run.block_end, run.dg_next)
-	run.next_x = x + span
-	return true
-
-## (0.87) The Brèches: walls (rolled up) and beds (on foot) one after the other. The first two of a stretch are
-## walls (the new thing, alone), then a bed (the change); then the form changes three times in five. The gap
-## before each is in seconds at the ball's speed (the faster), shorter as the stretch goes on, shorter still when
-## the form stays; a bed is long in seconds at his speed on foot (a short jump clears the first ones).
-static func _lay_breach(run: Run, x: float, L: float, fl: float, under: float, from: float) -> void:
-	var v = lay_speed(run, x)
-	var vb = v + BALL_PLUS * PPM
-	var end = maxf(run.dg_next, x + 60.0)            # where the last thing ended (or where the first may stand)
-	while true:
-		var k = clampf(run.dg_n / DG_RAMP, 0.0, 1.0)
-		var want = 1
-		if run.dg_n == 2:
-			want = 0
-		elif run.dg_n > 2:
-			want = run.dg_form if W.randf() < 0.4 else 1 - run.dg_form
-		var gap = 0.0
-		if run.dg_n > 0:
-			var T: Array = BREACH_GAP if want != run.dg_form else BREACH_SAME
-			gap = lerpf(T[0], T[1], k) * wrnd(1.0, 1.2) * vb
-		var at = maxf(end + gap, from)               # (`from`: past the vault's way in, as it comes back in sight)
-		var w = WALL_W if want == 1 else v * lerpf(BREACH_BED[0], BREACH_BED[1], k)
-		if at + w > x + L - 40:
-			break
-		if run.fm != null or run.fm_due:             # (a swarm: the corridor stays empty)
-			break
-		if want == 1:
-			add_wall(run, at, under)
-			coin_line(run, at + WALL_W + 50, floor_at(run, at) - 30, 3)   # past it: his once through
-		else:
-			add_spikes(run, at, w, false)
-			for ci in 5:                             # an arc over it: the jump that clears it
-				var ck = ci / 4.0
-				coin(run, at - 30 + (w + 60) * ck, floor_at(run, at) - 80 - 100 * 4 * ck * (1 - ck))
-		end = at + w
-		run.dg_form = want
-		run.dg_n += 1
-	run.dg_next = end
-
-## (0.87) The Voûte: strips of spikes, on the floor (the ball must be up under the vault) or under the vault (down
-## on the floor), from one side to the other, sometimes twice on one side; the first of a stretch on the floor. Between
-## two, a gap in seconds at the ball's speed (rolled up all along), shorter as the stretch goes on; in the longer
-## gaps, once the stretch is under way, a spider halfway up at one end of it (cross before it, or after).
-## (08/12) Once two strips are known, portcullises: the first alone, then slaloms of two to four, one side then the
-## other, HERSE_GAP apart (the ball over there in time, with a moment to spare), a coin in each slit.
-static func _lay_vault(run: Run, x: float, L: float, fl: float, under: float, room: float, from: float) -> void:
-	var v = lay_speed(run, x) + BALL_PLUS * PPM
-	var end = run.dg_next                            # where the last strip ended (a new stretch: where the first goes)
-	var last = room - VAULT_TAIL * v                 # (past the last strip, the vault goes on a while)
-	while true:
-		var k = clampf(run.dg_n / DG_RAMP, 0.0, 1.0)
-		var side = 0
-		if run.dg_n > 0:
-			side = run.dg_side if run.dg_n > 2 and W.randf() < 0.25 else 1 - run.dg_side
-		var gap = 0.0
-		var gap_lo = 0.0
-		if run.dg_n > 0:
-			gap_lo = lerpf(VAULT_GAP[0], VAULT_GAP[1], k) * v
-			gap = gap_lo * wrnd(1.0, 1.25)
-			if side == run.dg_side:
-				gap = maxf(gap, 0.5 * v)
-		var lo = maxf(end + gap_lo, from)
-		var n_h = 0                                  # (08/12) portcullises this time, how many
-		if run.dg_n >= 2 and (run.dg_h == 0 or W.randf() < HERSE_ODDS):
-			n_h = 1 if run.dg_h == 0 else 2 + mini(2, floori(k * 2.0 + W.randf() * 1.2))
-		if n_h > 0:
-			var hg = lerpf(HERSE_GAP[0], HERSE_GAP[1], k) * v
-			var at_h = maxf(minf(end + gap, last - HERSE_W), lo)
-			while n_h > 0 and at_h + n_h * HERSE_W + (n_h - 1) * hg * 1.15 > last:
-				n_h -= 1                             # (too many for the room: fewer)
-			if n_h == 0 or at_h > x + L - 40:
-				break
-			if run.fm != null or run.fm_due:
-				break
-			var s = side
-			for i in n_h:
-				add_herse(run, at_h, s == 1, under)
-				coin(run, at_h + HERSE_W / 2, (floor_at(run, at_h) - 30.0) if s == 1 else under + 30.0)   # in its slit
-				end = at_h + HERSE_W
-				run.dg_side = s
-				s = 1 - s
-				at_h = end + hg * wrnd(1.0, 1.15)
-			run.dg_h += 1
-			run.dg_n += 1
-			continue
-		var at = maxf(minf(end + gap, last - VAULT_SHORT * v), lo)   # (a gap drawn too long for the room: shorter)
-		var w = minf(maxf(v * lerpf(VAULT_RUN[0], VAULT_RUN[1], k) * wrnd(0.9, 1.1), VAULT_SHORT * v), last - at)
-		if at > x + L - 40 or w < VAULT_SHORT * v:
-			break                                    # (it starts in this cycle, and is never short enough to jump)
-		if run.fm != null or run.fm_due:
-			break
-		add_spikes(run, at, w, side == 1, under)
-		var safe_y = under + 30.0 if side == 0 else floor_at(run, at) - 30.0
-		coin_line(run, at + 40, safe_y, clampi(floori((w - 80) / 90.0), 2, 8))
-		if run.dg_n > 0 and side != run.dg_side and gap >= 0.8 * v and k >= 0.25 and W.randf() < 0.6:
-			var early = W.randf() < 0.5             # a spider in the middle, at the gap's start or its end
-			var sx_ = end + 40.0 if early else at - 40.0 - HOVER_W
-			var o = add_hover(run, sx_, (fl - under) / 2.0)
-			if o != null:
-				o.amp = 0.0
-		end = at + w
-		run.dg_side = side
-		run.dg_n += 1
-	run.dg_next = end
-
-## (0.87) A cracked wall of the Brèches, from the floor up to the vault's underside: the ball breaks it.
-static func add_wall(run: Run, x: float, under: float) -> Obs:
-	var f = floor_at(run, x)
-	var o = add_obs(run, x, under, WALL_W, f - under, "wall", false)
+## (0.87) A cracked wall of the dungeon, `h` high, its foot at `foot`: only the ball breaks it. Under a vault it fills the
+## way; on one, it goes up out of sight.
+static func add_wall(run: Run, x: float, foot: float, h: float) -> Obs:
+	var o = add_obs(run, x, foot - h, WALL_W, h, "wall", false)
 	o.biome = 3
 	o.ghost = false                                  # (stone: never one of the tipsy creatures)
 	return o
 
-## (0.87, 08/12) A portcullis of the Voûte: an iron grate from the vault down (`up`) or out of the floor, all but a
-## slit on the other side (HERSE_SLIT): the ball must be over there as it passes. Nothing breaks it.
+## (0.87, 08/12) A portcullis of the dungeon: an iron grate from the vault down (`up`) or out of the floor, all but a slit
+## on the other side: the ball must be over there as it passes (on foot, under the first kind only). Nothing breaks it.
 static func add_herse(run: Run, x: float, up: bool, under: float) -> Obs:
 	var f = floor_at(run, x)
-	var h = f - under - HERSE_SLIT
+	var h = f - under - (HERSE_FOOT if up else HERSE_SLIT)
 	var o = add_obs(run, x, under if up else f - h, HERSE_W, h, "herse", false)
 	o.biome = 3
 	o.up = up
 	o.ghost = false
 	return o
 
-## (0.87) A bed (a strip) of spikes, w long: on the floor, or under the vault points down (`up`).
-static func add_spikes(run: Run, x: float, w: float, up: bool, under: float = 0.0) -> Obs:
+## (0.87) A bed (a strip) of spikes, w long: standing on the floor at `foot`, or (`up`) hanging from a vault's underside
+## there, points down.
+static func add_spikes(run: Run, x: float, w: float, foot: float, up: bool = false) -> Obs:
 	var k = maxi(1, roundi((w / PIXEL - 10.0) / 24.0))   # (its middle repeated whole: never a spike cut, render.gd)
-	w = (10.0 + 24.0 * k) * PIXEL
-	var y = under if up else floor_at(run, x) - SPIKE_H
-	var o = add_obs(run, x, y, w, SPIKE_H, "spikes", false)
+	var o = add_obs(run, x, foot if up else foot - SPIKE_H, (10.0 + 24.0 * k) * PIXEL, SPIKE_H, "spikes", false)
 	o.biome = 3
 	o.up = up
 	o.ghost = false
@@ -3022,7 +2778,7 @@ static func breach(run: Run, o: Obs, rolled: bool) -> void:
 		part(run, cx + rnd(-26, 26), o.y + rnd(0.1, 1.0) * o.h, run.speed * rnd(0.3, 1.1) + (rnd(80, 300) if hot else 0.0), rnd(-260, -40) if hot else rnd(-120, 40), rnd(0.3, 0.6) if hot else rnd(0.5, 0.9), colour_of(["#ffb347", "#ffe08a", "#ff8a1f"] if hot else ["#565262", "#6c6676", "#847c86", "#403e50"]), rnd(4, 8) if hot else rnd(10, 18), 900.0 if hot else -30.0)
 	if rolled:
 		for i in 3:                                  # three coins out of it, ahead of him
-			var c = coin(run, cx + rnd(-10, 10), floor_at(run, cx) - rnd(40, 120))
+			var c = coin(run, cx + rnd(-10, 10), o.y + o.h - rnd(40, 120))
 			c.toss = true
 			c.blast = true
 			c.tvx = maxf(run.speed, 320.0) * rnd(1.0, 1.8)
@@ -3319,14 +3075,6 @@ static func spawn_pattern(run: Run) -> void:
 		if cliff:
 			lay_cliff(run, x)
 			return
-	var dp = dungeon_play(run) if SPLIT_ON and biome_at(run, x) == 3 else 0   # (0.87) level 3 with the Sphère
-	if dp > 0 and run.mount == null and run.boss == null and x >= run.calm_until and (run.fm == null and not run.fm_due or x <= run.dg_end + DG_RESUME) and lay_corridor(run, x, dp):   # (a swarm due goes on under the vault, one lane lit; never starts a stretch. Its room: corridor_room)
-		scatter(run, laid)
-		return
-	if split_at(run, x) and split_clear(run, x) and (run.coop or (run.mount == null and run.boss == null and x >= run.calm_until and not (x + SPLIT_CYCLE * PPM > run.trans_calm.x and x < run.trans_calm.y))):   # (for two: the road alone decides; 0.83: no stretch running into where two sceneries meet)
-		lay_split(run, x)                            # (0.67) the dungeon in two
-		scatter(run, laid)
-		return
 	var G = GROUND
 	var tier = tier_of(run)
 	var sky = biome_at(run, x) == SKY                # (0.53) the heights: laid for the Vol, only what flies
@@ -3419,19 +3167,22 @@ static func spawn_pattern(run: Run) -> void:
 		for i in 2:                                                    # the road is not left empty)
 			kept.append_array(dangers)
 		opts = kept if not kept.is_empty() else ["coins"]
-	if not forest_open(run, x, tier):                # (19/12) the forest's road: reglages/foret.txt
+	if not road_open(run, x):                        # (19/12) the road drawn as text: reglages/foret.txt, donjon.txt
 		run.sec = null                               # (cut short by what the road owes elsewhere)
 	elif run.sec == null and run.sec_tale > 0:       # between two waves of sections: the forest's reliefs, its pipes
 		run.sec_tale -= 1
-		var tales = opts.filter(func(k): return k in FOREST_TALES)
+		var tales = opts.filter(func(k): return k in ROAD_TALES)
 		if run.mode != "story":                      # (its pipes are rarer now: not lost)
 			tales.append_array(["log", "gallery"])
 		if not tales.is_empty():
 			opts = tales
 	else:
-		lay_forest(run, x)
+		lay_road(run, x)
 		scatter(run, laid)
 		return
+	if biome_at(run, x) == 3 and pano_gap(run, x).x <= x:   # a Pano's place: nothing built there, the ground's own
+		var bare = opts.filter(func(k): return k in PANO_BARE)   # dangers
+		opts = bare if not bare.is_empty() else ["coins"]
 	var kind: String = wpick(opts)
 	var extent = 0.0
 
@@ -5349,16 +5100,14 @@ static func die(run: Run) -> void:
 	burst(run, run.cam + run.sx, run.p.y - 40, Color("#5cf2e0"), 26, 420)
 	run.events.append("hit")
 
-## A press on the floor: a jump. (0.87) Rolled up under level 3's vault: in the Brèches the ball only hops
-## (BREACH_HOP: never over the spikes); in the Voûte it goes up to the vault's rail.
+## A press on the floor: a jump. Rolled up under a vault of the dungeon: the ball goes up to its rail.
 static func _ground_press(run: Run, px: float, mounted: bool, M: Dictionary, spring: float) -> void:
-	var vlt = vault_over(run, px) if run.ball_on and not mounted else null
-	if vlt != null and vlt.vault == 2:
+	if run.ball_on and not mounted and vault_over(run, px, run.p.y) != null:
 		_flip(run, true)
 	else:
-		jump(run, (M["jump"] if mounted else -JUMP_V) * spring * (BREACH_HOP if vlt != null else 1.0))
+		jump(run, (M["jump"] if mounted else -JUMP_V) * spring)
 
-## (0.87) The Voûte: the ball sent up against the vault (`up`) or back down to the floor, VAULT_PUSH at once.
+## (0.87) The ball sent up against the vault (`up`) or back down to the floor, VAULT_PUSH at once.
 static func _flip(run: Run, up: bool) -> void:
 	var p = run.p
 	run.flip = up
@@ -5370,9 +5119,9 @@ static func _flip(run: Run, up: bool) -> void:
 	burst(run, run.cam + run.sx, p.y - (0.0 if up else BALL_TALL), Color("#7fd8ff"), 8, 160)
 	run.events.append("flip")
 
-## (0.87) Level 3's vault over him or just ahead (the Vol stops before it: no room for the rotor under it).
+## A vault of the dungeon over him (no room for the rotor under it).
 static func _vault_near(run: Run, px: float) -> bool:
-	return vault_over(run, px) != null or vault_over(run, px + 300.0) != null
+	return vault_over(run, px, run.p.y) != null
 
 static func jump(run: Run, v: float) -> void:
 	var p = run.p
@@ -5415,29 +5164,6 @@ static func wave(run: Run) -> void:
 		f.t = 0
 		f.sx = run.view_w + 90
 		f.hit = false
-		return
-	if _vault_near(run, run.cam + run.sx) or _vault_near(run, run.cam + run.view_w):   # (0.87) level 3's corridor: one
-		f.act.resize(FM_LANES)                       # wisp on the floor's line or its jump's (the other stays free)
-		f.act[W.randi() % 2] = true
-		f.level = 1
-		f.phase = "aim"
-		f.t = 0
-		f.sx = run.view_w + 90
-		f.hit = false
-		f.ghost = run.lvl("drunk") > 0 and randf() < DRUNK[run.lvl("drunk")]
-		run.events.append("fm")
-		return
-	if split_at(run, run.cam + run.sx):              # (0.69) the dungeon in two: one wisp in each part, on its floor's
-		f.act.resize(FM_LANES)
-		f.act[W.randi() % 2] = true                  # line or its jump's (the other line stays free)
-		f.act[3 + W.randi() % 2] = true
-		f.level = 1
-		f.phase = "aim"
-		f.t = 0
-		f.sx = run.view_w + 90
-		f.hit = false
-		f.ghost = run.lvl("drunk") > 0 and randf() < DRUNK[run.lvl("drunk")]
-		run.events.append("fm")
 		return
 	if level < 2:                                    # one or two lanes, among those he is likely to be in
 		var low: Array = [0, 1, 2].filter(func(k): return k != safe)
@@ -5508,7 +5234,7 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 		nf.biome = biome_at(run, px)
 		nf.waves = 1 + (1 if run.dist > 450 and W.randf() < 0.6 else 0) + (1 if run.dist > 900 and W.randf() < 0.5 else 0)
 		nf.aim = 1.7
-		nf.wall = nf.biome == 3 and run.dist > 450 and not run.coop and W.randf() < WISP_WALL and not split_at(run, px) and not _vault_near(run, px) and not _vault_near(run, px + 1200.0)   # (0.59; 0.69: not in the dungeon in two)
+		nf.wall = nf.biome == 3 and run.dist > 450 and not run.coop and run.lvl("sphere") > 0 and W.randf() < WISP_WALL   # (0.59; its pipe: for the ball)
 		run.fm = nf
 		wave(run)
 	var f: Swarm = run.fm
@@ -6056,7 +5782,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			p.bdx = 0.0
 			var end = tz.path[tz.path.size() - 1]
 			p.y = end.y + BALL_MID
-			p.vy = -120.0 if tz.to_line == 1 or tz.to_line == 3 else -180.0   # (0.70: out in the air, he drops)
+			p.vy = -180.0
 			p.ground = false
 			p.plat = null
 			p.jumps = 1
@@ -6074,20 +5800,12 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				p.vy = -(out_of.launch_v if out_of.launch_v > 0 else PIPE_LAUNCH)
 				p.jumps = 1
 				run.events.append("bounce")
-		if p.ball == null and not mounted and run.ball_on:   # (0.69) rolling over a mouth of the dungeon in two (0.70: or
-			var on_deck = p.plat != null and p.plat.kind == "slab"   # jumping through one in the air)
+		if p.ball == null and not mounted and run.ball_on and p.ground and not run.flip:   # (0.69) rolling over a pipe's mouth
+			var on_vault = p.plat != null and p.plat.vault
 			for z in run.zones:
 				if z.tube == 0 or px < z.x - 40 or px >= z.x + 60:
 					continue
-				var air = z.from_line == 1 or z.from_line == 3
-				var ok = false
-				if air:
-					var above_deck = z.from_line == 3
-					var deck_y = floor_at(run, z.x) - DECK_H
-					ok = not p.ground and absf(p.y - BALL_MID - z.path[0].y) < 52 and ((p.y <= deck_y + 4) == above_deck)
-				elif p.ground:
-					ok = (z.from_line == 0 and p.plat == null) or (z.from_line == 2 and on_deck)
-				if ok:
+				if p.plat == null if z.tube > 0 else on_vault:
 					p.ball = z
 					p.balled = 0
 					p.plat = null
@@ -6100,8 +5818,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			for z in run.zones:
 				if z.tube != 0:
 					continue                         # (0.69: taken above, by their mouth)
-				if not run.ball_on and not (z.open and not SPLIT_ON and run.lvl("sphere") <= 0):
-					continue                         # (0.65, 0.67) in the Sphère's mode only (before the dungeon in two: its open pipes for all)
+				if not run.ball_on:
+					continue                         # (0.65) in the Sphère's mode only
 				if z.mouth > 0:                      # (0.59) a mouth in the air: in as he passes it
 					var my = floor_at(run, z.x) - z.mouth
 					if not p.ground and px >= z.x and px < z.x + 130 and absf(p.y - HERO_H * 0.5 - my) < 64:
@@ -6192,8 +5910,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 					p.vy = minf(p.vy, -flap(run))
 					run.events.append("flap")
 		elif run.flip:
-			# (0.87) the Voûte: the ball on its way up to the vault's rail (its gravity the other way), or stuck there
-			var vlt = vault_over(run, px)
+			# (0.87) the ball on its way up to the vault's rail (its gravity the other way), or stuck there
+			var vlt = vault_over(run, px, p.y)
 			if vlt == null or not run.ball_on or p.ball != null:
 				run.flip = false                     # the vault ends, or he unrolled: down he falls
 				p.ground = false
@@ -6315,8 +6033,14 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				var hh = BALL_TALL if run.ball_on and not mounted else HERO_H   # (0.87: rolled up, the ball's own height)
 				for pl in run.plats:                 # under a cave roof: he bumps his head
 					var under: float = pl.y + pl.t
-					if pl.t > 0 and px > pl.x and px < pl.x + pl.w and ((p.y > under + hh * 0.6 and p.y - hh < under) or (pl.vault > 0 and p.y - hh < under)):
-						p.y = under + hh             # (0.87: under level 3's vault, never above it)
+					if pl.t <= 0 or px <= pl.x or px >= pl.x + pl.w or p.y - hh >= under:
+						continue
+					if pl.vault and p.y > pl.y and p.y < under + VAULT_LIP and before > pl.y:
+						p.y = pl.y                   # (19/12) his feet in the edge of a vault: up on it he steps
+						p.vy = maxf(p.vy, 1.0)
+						before = pl.y
+					elif p.y > under + hh * 0.6 or (pl.vault and p.y > pl.y):
+						p.y = under + hh
 						if p.vy < 0:
 							p.vy = 0
 				var land = fl if p.y >= fl and not run.sky else NAN   # (0.53: no one stands on the heights' mist)
@@ -6334,8 +6058,6 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				var on = null
 				if p.vy > 0:                         # ledges only catch a falling hero
 					for pl in run.plats:
-						if pl.vault > 0:
-							continue                 # (0.87: level 3's vault is a roof only)
 						var top = top_at(pl, px)
 						if before <= top + absf(pl.slope) * 0.05 and p.y >= top and px > pl.x - HERO_HALF and px < pl.x + pl.w + HERO_HALF:
 							land = top

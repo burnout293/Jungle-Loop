@@ -104,7 +104,7 @@ func _init() -> void:
 		len_ += (s["x1"] - s["x0"]) / Game.PPM
 		first = minf(first, s["x0"] / Game.PPM)
 		names[s["name"]] = true
-	check(first >= Game.FOREST_FROM, "rien avant la fin de la mise en jambes (%.0f m)" % first)
+	check(first >= Game.ROAD_FROM, "rien avant la fin de la mise en jambes (%.0f m)" % first)
 	check(len_ > 900.0 * 0.5, "plus de la moitié de la route en tronçons (%.0f m sur 900)" % len_)
 	check(names.size() >= 6, "au moins 6 tronçons différents en une course (%d)" % names.size())
 	check(a["branches"] >= 10, "des passerelles tout du long (%d)" % a["branches"])
@@ -219,8 +219,8 @@ func _init() -> void:
 	r.secs.clear()
 	var px = r.cam + r.sx
 	Game.add_branch(r, px + 900, 1200.0, 1)
-	Game._forest_thing(r, "H", px + r.speed * 0.62, 0)
-	Game._forest_thing(r, "H", px + 1500, 1)
+	Game._road_thing(r, "H", px + r.speed * 0.62, 0)
+	Game._road_thing(r, "H", px + 1500, 1)
 	var sorts = r.obs.map(func(o): return o.plant)
 	check(sorts == [true, false], "au sol une plante, sur la passerelle un hérisson (%s)" % [sorts])
 	var snaps := 0

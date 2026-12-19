@@ -1401,10 +1401,10 @@ func _pano_at(i: int) -> Variant:
 	return f
 
 func _pano_choose(i: int) -> Variant:
-	if i < 1 or h01(i, 83) < 0.45:
-		return null
 	var cx = i * PANO_EVERY + (h01(i, 31) - 0.5) * PANO_EVERY * 0.5
 	var biome = Game.biome_at(run, cx * PIXEL)
+	if not Game.pano_drawn(i, biome):
+		return null
 	var pick: Array = []
 	for p in Art.PANOS:
 		if p["biome"] == biome and not p["porteur"] and Art.panos.has(p["name"]):
@@ -3665,6 +3665,55 @@ func _branch_pieces(c: CanvasItem, im: Texture2D, pl: Game.Plat, x: float, y: fl
 		at += pw
 	region(c, im, im.get_width() - BRANCH["r"], 0, BRANCH["r"], ih, x + w - BRANCH["r"], top, BRANCH["r"], ih)
 
+# (19/12) The dungeon's gangway (tools/prep_gang.py): its planks hung from chains: a left end, middle pieces (a band and
+# its planks each), a right end; a chain at both ends and about every "hold" game units, on an iron clamp.
+const GANG := {"l": 25.0, "tile": 20.0, "n": 4, "r": 9.0, "rw": 12.0, "clamp": 11.0, "top": 24.0, "chains": [6.0, 3.0], "hold": 560.0}
+
+func _draw_gang(c: CanvasItem, pl: Game.Plat, x: float, y: float, w: float) -> void:
+	var im: Texture2D = Art.tex.get("gang")
+	if im == null:
+		return
+	var ih = float(im.get_height())
+	var top: float = y - GANG["top"]
+	var tile: float = GANG["tile"]
+	var l: float = GANG["l"]
+	var many = roundi((w - l - float(GANG["r"])) / tile)
+	var rx = l + tile * int(GANG["n"])                # (in the picture: the right end, then the clamp)
+	_hung_spikes(c, pl)
+	chain(c, x + float(GANG["chains"][0]), top + 1)
+	chain(c, x + w - float(GANG["r"]) + float(GANG["chains"][1]), top + 1)
+	region(c, im, 0, 0, l, ih, x, top, l, ih)
+	var k = int(pl.ph * 1000.0)
+	for i in many:
+		k = (k * 5 + 3) % 8192
+		region(c, im, l + tile * ((k >> 4) % int(GANG["n"])), 0, tile, ih, x + l + i * tile, top, tile, ih)
+	region(c, im, rx, 0, GANG["rw"], ih, x + w - float(GANG["rw"]), top, GANG["rw"], ih)
+	var holds = ceili(pl.w / float(GANG["hold"]))     # between the two ends, each on a band
+	for h in range(1, holds):
+		var at = x + l + tile * roundi(float(many) * h / holds) - 3
+		chain(c, at + 4, top + 1)
+		region(c, im, rx + float(GANG["rw"]), 0, GANG["clamp"], ih, at, top, GANG["clamp"], ih)
+
+## The irons hanging under a gangway (its "r": do not jump there): behind its planks, their points as low as they hurt.
+func _hung_spikes(c: CanvasItem, pl: Game.Plat) -> void:
+	var im: Texture2D = Art.tex.get("dungeon-spikes")
+	if im == null:
+		return
+	var iw = float(im.get_width())
+	var ih = float(im.get_height())
+	for o in run.obs:
+		if o.kind != "hover" or not o.tuft or o.gone or o.ghost or o.x + o.w < pl.x or o.x > pl.x + pl.w:
+			continue
+		if absf(o.y + o.h / 2 + Game.FOREST_SKIM - Game.FLOOR_H - pl.y) > 4.0:
+			continue
+		var cx = sx(o.x + o.w / 2)
+		if cx < -60 or cx > view_w + 60:
+			continue
+		var y = snap(n(pl.y) + TUFT_DROP - ih)
+		c.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), Vector2(0, 2 * y + ih)))
+		region(c, im, 0, 0, iw, ih, snap(cx - iw / 2), y, iw, ih)
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
+
 ## (19/12) The tufts of brambles hanging under a walkway, round it: they come out from under its moss.
 const TUFTS := 4
 const TUFT_DROP := 27.0                # art pixels from the walkway's top down to a tuft's last thorn
@@ -3743,6 +3792,8 @@ func _draw_plats(c: CanvasItem) -> void:
 			continue
 		if kind == "branch":
 			_draw_branch(c, pl, x, y, w)
+		elif kind == "gang":
+			_draw_gang(c, pl, x, y, w)
 		elif kind == "slab":                         # a bridge over the hollow, the cave below in its shade
 			var k = 0.0
 			while k < w:
@@ -3751,7 +3802,7 @@ func _draw_plats(c: CanvasItem) -> void:
 					rect(c, x + k, y + 18, minf(SLICE, w - k), f - y - 18, Color(12 / 255.0, 8 / 255.0, 30 / 255.0, 0.4))
 				k += SLICE
 			var pillar: Texture2D = S["pillar"]
-			if Game.floor_at(run, pl.x) - pl.y > Game.DECK_H * 0.8:   # (0.83) the dungeon's deck: held up all along
+			if pl.vault:                             # (0.83) the dungeon's vault: held up all along
 				_deck_holds(c, pl, y, S)
 			elif pillar != null:
 				for px in [x + 2, x + w - pillar.get_width() - 2]:   # a pillar under each end, down to the floor
@@ -3788,7 +3839,7 @@ func _draw_plats(c: CanvasItem) -> void:
 				p_ += part_w
 			if open_r:
 				region(c, im, im.get_width() - cap, 0, cap, ih, x + w - cap, top, cap, ih)
-			if pl.vault == 2:                        # (0.87) the Voûte's rail under it
+			if pl.vault:                             # (0.87) the ball's rail under it
 				_vault_rail(c, x, y, w, r0 - cap)
 		elif kind == "isle":
 			var pic: String = ("isle-forest-2" if pl.size == 2 else "isle-forest-1") if Game.biome_at(run, pl.x) == 0 else ""
@@ -3837,7 +3888,6 @@ func _draw_plats(c: CanvasItem) -> void:
 				shadow(c, cx, f - 1, roundf(w * 0.55))
 			var lw = float(L["w"])
 			region(c, im, frame * lw, 0, lw, float(L["h"]), snap(cx - lw / 2), y - float(L["top"]), lw, float(L["h"]))
-	_draw_corridor_signs(c)                          # (0.87)
 
 # ---------- (0.87) level 3's corridor with the Sphère ----------
 
@@ -3933,57 +3983,6 @@ func _vault_rail(c: CanvasItem, x: float, y: float, w: float, a: float) -> void:
 		var beat = 0.5 + 0.5 * sin(t * 4.0 + (k - a) * 0.05)
 		rect(c, wx - 3, under + 3, 8, 1, Color(0.5, 0.85, 1, 0.25 + 0.35 * beat))   # the magnet's glow under it
 		k += step
-
-## At the way into each stretch: a stone plaque hanging under the vault, the ball on it and what it does there
-## (a crack: break through; arrows up and down: the vault).
-func _draw_corridor_signs(c: CanvasItem) -> void:
-	for x0 in run.dg_starts:
-		var pl = Game.vault_over(run, x0 + 10.0)
-		if pl == null:
-			continue
-		var cx = snap(sx(x0 + 150.0))
-		if cx < -60 or cx > view_w + 60:
-			continue
-		var top = n(pl.y + pl.t) - 1
-		for dx in [-9, 8]:                           # its two chains
-			var ky = top
-			while ky < top + 10:
-				rect(c, cx + dx, ky, 2, 3, INK)
-				rect(c, cx + dx, ky, 1, 2, Color("#7c7a8c"))
-				ky += 3
-		var py = top + 10                            # (0.87, after the first film: bigger, framed in rusty iron, the
-		rect(c, cx - 22, py, 45, 30, INK)            # wall it means drawn on it; read at a glance)
-		rect(c, cx - 21, py + 1, 43, 28, Color("#8a4524"))
-		rect(c, cx - 21, py + 1, 43, 1, Color("#b0602f"))
-		rect(c, cx - 19, py + 3, 39, 24, INK)
-		rect(c, cx - 18, py + 4, 37, 22, Color("#2e3450"))
-		rect(c, cx - 18, py + 4, 37, 2, Color("#4a5474"))
-		for q in [[-20, 2], [20, 2], [-20, 27], [20, 27]]:   # rivets
-			rect(c, cx + q[0], py + q[1], 1, 1, Color("#e0a060"))
-		var ball: Texture2D = Art.tex.get("hero-ball")
-		var bx = cx - 8 if pl.vault == 1 else cx - 5
-		if ball != null:
-			var s = 15.0 / ball.get_height()
-			c.draw_set_transform_matrix(Transform2D(0, Vector2(bx, py + 15)).scaled_local(Vector2(s, s)))
-			put(c, "hero-ball", -ball.get_width() / 2.0, -ball.get_height() / 2.0)
-			c.draw_set_transform_matrix(Transform2D.IDENTITY)
-		var hot = 0.6 + 0.4 * sin(t * 5)
-		if pl.vault == 1:                            # the ball rolling into a cracked wall
-			for i in 3:
-				rect(c, bx - 15 + i * 2, py + 10 + i * 4, 5 - i, 1, Color(0.75, 0.85, 1, 0.5))
-			rect(c, cx + 6, py + 6, 9, 18, INK)
-			rect(c, cx + 7, py + 7, 7, 16, Color("#86808e"))
-			for k in [11, 16, 21]:
-				rect(c, cx + 7, py + k, 7, 1, Color("#56536a"))
-			var amber = Color(1, 0.62, 0.18, hot)
-			for q in [[10, 7], [9, 8], [10, 9], [11, 10], [10, 11], [9, 12], [10, 13], [11, 14], [12, 15], [11, 16], [10, 17], [10, 18], [9, 19], [10, 20], [11, 21], [10, 22], [8, 12], [7, 13], [12, 18], [13, 19]]:
-				rect(c, cx + q[0], py + q[1], 1, 1, amber)
-		else:                                        # up and down
-			var blue = Color(0.5, 0.85, 1, hot)
-			for i in 4:
-				rect(c, cx + 11 - i, py + 6 + i, 1 + 2 * i, 1, blue)
-				rect(c, cx + 11 - i, py + 23 - i, 1 + 2 * i, 1, blue)
-			rect(c, cx + 11, py + 10, 1, 10, blue)
 
 func coin_at(c: CanvasItem, co) -> void:
 	var bob = roundf(sin(t * 5 + co.x * 0.02) * 1.5)
@@ -4167,7 +4166,7 @@ func _draw_obstacles(c: CanvasItem) -> void:
 			_draw_bramble(c, o, x)
 			continue
 		if o.kind == "shroom":                       # (19/12) the bouncing mushroom: pressed, stretched, at rest
-			var sh: Texture2D = Art.tex.get("shroom")
+			var sh: Texture2D = Art.tex.get("shroom-cave" if o.biome == 3 else "shroom")
 			if sh != null:
 				var fw_ = sh.get_width() / 3.0
 				var fr = 1 if o.squash > 0.72 else (2 if o.squash > 0.3 else 0)

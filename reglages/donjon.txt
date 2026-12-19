@@ -1,0 +1,276 @@
+# Jungle Loop : les tronçons du donjon (niveau 3), dessinés à la main.
+#
+# La route du donjon est une suite de tronçons, comme celle de la forêt (foret.txt explique les signes communs) :
+# UNE COLONNE = UN DIXIÈME DE SECONDE de course. Ce que le donjon a en plus :
+#
+#   2#  une voûte, au 2e étage : on court DESSUS, et la boule (la Sphère) roule collée DESSOUS, sur son rail.
+#       Un appui, en boule sous la voûte : du sol au rail, ou du rail au sol. À pied dessous : un appui court seulement.
+#   raccord   un tronçon court, posé seulement là où aucun autre ne tient
+#
+#   w  des pointes, du premier « w » au dernier, sur n'importe quel étage (3 colonnes : un appui court passe)
+#   W  un mur fissuré : la boule le casse, à pied c'est un coup
+#   A  une herse qui sort du sol : la boule passe au-dessus, collée au rail
+#   V  une herse qui pend de la voûte : on passe dessous, à pied ou en boule       v  des pointes sous la voûte
+#   u  une pièce sur le rail       U  une gemme sur le rail
+#   T  un tuyau du sol jusque sur la voûte (la boule seulement)        t  un tuyau de la voûte jusqu'au sol
+#
+# Sans la Sphère, les murs et les herses du sol sont remplacés par quelque chose à sauter.
+# Repères : appui court 7 colonnes en l'air, appui long 9 ; du sol au rail 3.
+# Dessinés par tools/road_lab/draw.py donjon ; tools/road_lab vérifie que tout se passe sans être touché.
+
+[la première herse]
+niveau 1
+2.                          o o o    o o o H  o o o    o o o r  o o o    o o o H  o o o    o o o H  o o o    o o o    o o o
+2#                        ###################################################################################################
+1.        o o o    o o/o
+1=      ==================
+0.                                                u u u               V               u u u               V
+0.  /  H                 H                          A               o o o      H        A               o o o      H              .
+
+[les murs fissurés]
+niveau 1
+2.                          o o o    o o o H  o o o    o o o r  o o o    o o o H  o o o    o o o H  o o o    o o o
+2#                        ##########################################################################################
+1.        o o o    o o/o
+1=      ==================
+0.                                                                                             vvvvv
+0.  /  H                 H                          W                 H        W       www     o o o      W              .
+
+[les deux paliers]
+niveau 1
+1.        o o o    o o o    o o o H  o o o                      o o o    o o o    o o o H  o o o
+1=      ====================================                  ====================================
+0.  /  H                www      oro                      /  H                www      oro                H
+
+[le champignon pâle]
+niveau 1
+2.                                   o o o H  o o o
+2=                            =======================
+1.                                   o o o    o o o    o o o H  o o o    o o o
+1=                                 =============================================
+0.     H                 M     /                    H       oro       H       oro .
+
+[la galerie basse]
+niveau 1
+1.        o o o H  o o o    o o owww o o o    o o o H  o o o    o o o
+1=      ===============================================================
+0.  /  H       oro      www      oro       H       oro      www                         H
+
+[sous la voûte]
+niveau 1
+2.                          o o o    o o o D  o o o    o o o H  o o o    o o o H  o o o    o o o r  o o o    o o o
+2#                        ##########################################################################################
+1.        o o o    o o/o
+1=      ==================
+0.                                                                                      V
+0.  /  H                 H                 H        W                www       H      o o o     www                      .
+
+[le slalom]
+niveau 2
+2.                         o o     o o H   o o     o o D   o o     o o H   o o r   o o H   o o     o o H   o o     o o
+2#                      ################################################################################################
+1.         o o     o/o
+1=      ================
+0.                                           u u u     V     u u u     V             u u u     V     u U u
+0.  /  H               H              oro      A     o o o     A     o o o    www      A     o o o     A                     .
+
+[la brèche et la herse]
+niveau 2
+2.                         o o     o o H   o o     o o H   o o     o o H   o o     o o D   o o r   o o H   o o     o o H   o o     o o
+2#                      ################################################################################################################
+1.         o o     o/o
+1=      ================
+0.                                                                   u U u     V                       V
+0.  /  H               H              oro      W               H       A     o o o    www      W     o o o     H                             .
+
+[le plafond piqué]
+niveau 2
+2.                         o o     o o H   o o     o o H   o o     o o H   o o r   o o H   o o     o o H   o o     o o D   o o     o o H   o o     o o
+2#                      ################################################################################################################################
+1.         o o     o/o
+1=      ================
+0.                                                   u u u   u u u           vvvvv           u u u   u U u           vvvvv
+0.  /  H               H                       W   wwwwwwwwwwwwwwwww         o o o         wwwwwwwwwwwwwwwww         o o o     H                             .
+
+[le bond]
+niveau 2
+2.                                 o o H   o o     o o D   o o     o o H   o o r   o o H   o o     o o H   o o     o o
+2#                          ############################################################################################
+0.                                                           u u u     V                       V
+0.     H               M              oro      W               A     o o o    www      W     o o o    www                    .
+
+[les chaînes]
+niveau 2
+2.                 o o H   o o     o o H   o o     o o     o o
+2=              ==============================   ===============
+1.         o/o H   o o     o owww  o o     o o H   o o     o o
+1=      ==============================   =======================
+0.  /  H      oro      H      oro     www     oro      H      oro    .
+
+[la fosse de fer]
+niveau 2
+1.         o o     o o     o o     o o H   o o     o o     o o H   o o     o o     o o
+1=      ==============   =====================   =======================================
+0.  /  H           wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww           H      oro .
+
+[l'archer]
+niveau 2
+1.         o o D   o o     o o H   o o     o o D   o o     o o
+1=      ========================================================
+0.  /  H      oro      H       D      www              H       D       H
+
+[les deux herses]
+niveau 2
+2.                                         o o     o o H   o o     o o r   o o     o o H   o o     o o H   o o     o o H   o o     o o
+2#                                      ################################################################################################
+1.         o o H   o o     o o H   o/o
+1=      ================================
+0.                                                           u u u     V     u u u     V             u U u     V
+0.  /  H      oro      H      oro                     oro      A     o o o     A     o o o    www      A     o o o     H                     .
+
+[le tuyau]
+niveau 2
+2.                                                 o o     o o H   o o     o o r   o o     o o H   o o     o o H   o o     o o
+2#                                              ################################################################################
+1.         o o     o o H   o o     o o     o/o
+1=      ========================================
+0.                                                                                     V                     u u u
+0.  /  H               TTTTTTTTTTTT    H                      oro      W       H     o o o     W      www      A                     .
+
+[la trappe]
+niveau 2
+2.                                 o o     o o H   o o     o o H   o o     o o tttttttttttto o
+2#                              ################################################################
+1.         o o H   o o     o/o
+1=      ========================
+0.                                                                             V     u u u
+0.  /  H      oro      H      oro                     oro      W       H     o o o     A                               H      oro      H
+
+[l'horloge]
+niveau 3
+2.                      o o    o o H  o o    o o H  o o    o o D  o o H  o o r  o o H  o o    o o r  o o    o o H  o o    o o
+2#                    #########################################################################################################
+1.        o o    o/o
+1=      ==============
+0.                                      u u u    V    u u u    V    u u u    V    u u u                  V
+0.  /  H             H            oro     A    o o o    A    o o o    A    o o o    A     www     W    o o o    H                   .
+
+[le pilon]
+niveau 3
+2.                      o o    o o H  o o    o o D  o o    o o H  o o r  o o H  o o    o o H  o o H  o o    o o r  o o    o o
+2#                    #########################################################################################################
+1.        o o    o/o
+1=      ==============
+0.                                                    u u u           V           u u u    V
+0.  /  H             H            oro     W             A      W    o o o   www     A    o o o    W      H                          .
+
+[la herse et les pointes]
+niveau 3
+2.                      o o    o o H  o o r  o o H  o o    o o D  o o    o o H  o o    o o H  o o r  o o H  o o    o o H  o o    o o
+2#                    ################################################################################################################
+1.        o o    o/o
+1=      ==============
+0.                                      u u u    V           u U u  u u u  u u u  u u u  vvvvv         u u u
+0.  /  H             H                    A    o o o       wwwwwwwwwwwwwwwwwwwwwww  A    o o o   www     A                                 .
+
+[le grand escalier]
+niveau 3
+2.                             o o H  o o    o o    o o    o o H  o o    o o H  o o    o o D  o o
+2=                        ======================   ================================================
+1.        o o    o o    o o H  o o    o o    o o    o o H  o o    o o    o o    o o    o o H  o o    o o
+1=      =================================   ================================   ===========================
+0.  /  H             M         wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                       H             H     oro
+
+[la volée de fer]
+niveau 3
+2.               o o    o o    o o H  o o    o o    o o    o o H  o o
+2=             ==========================   ===========================
+1.        o/o H  o o    o owww o o    o o H  o o    o o    o o    o o
+1=      ========================================   ====================
+0.  /  H     oro    www    oro     H     oro    www    oro     H     oro    .
+
+[le cœur du donjon]
+niveau 3
+2.                             o o H  o o r  o o H  o o    o o D  o o    o o H  o o    o o H  o o H  o o    o o
+2#                        #######################################################################################
+1.        o o H  o o
+1=      ==============
+0.                                             u u u    V    u U u                  V    u U u
+0.  /  H     oro     M                   oro     A    o o o    A      H      W    o o o    A                          .
+
+[le marteau]
+niveau 3
+2.                      o o    o o D  o o    o o H  o o r  o o D  o o    o o H  o o    o o H  o o r  o o H  o o    o o H  o o    o o
+2#                    ################################################################################################################
+1.        o o    o/o
+1=      ==============
+0.                                                           u U u    V    u u u    V
+0.  /  H             H            oro     W            www     A    o o o    A    o o o    W     www     W                                 .
+
+[les enclumes]
+niveau 3
+2.                                                 o o     o o D   o o     o o H   o o H   o o     o o r   o o     o o H   o o     o o H   o o     o o
+2#                                              ########################################################################################################
+1.         o o H   o o     o owww  o o     o/o
+1=      ========================================
+0.                                                                   u U u     V     u u u             V                       V     u U u
+0.  /  H      oro     www     oro      H                      oro      A     o o o     A             o W o     H       W     o o o     A                     .
+
+[les trois ponts]
+niveau 3
+2.                         o o     o o H   o o     o o     o o     o o H   o o     o o     o o     o o     o o H   o o     o o
+2=                      ==============================   =====================================   ===============================
+1.         o o     o/o     o o     o o     o o H   o o     o o     o o     o o     o o H   o o     o o     o o     o o
+1=      ==============   =====================================   =====================================   ===============
+0.  /  H           wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww           H             .
+
+[la double voûte]
+niveau 3
+2.                      o o    o o H  o o r  o o H  o o    o o                                o o    o o H  o o    o o D  o o    o o H  o o    o o H  o o    o o
+2#                    ##########################################                            ######################################################################
+1.        o o    o/o                                                            o o    o/o
+1=      ==============                                                        ==============
+0.                                                    u u u                                                                 u u u    V
+0.  /  H             H                    W      H      A                 /  H             H            oro     W      H      A    o o o   www                         .
+
+[raccord, la dalle]
+niveau 1
+raccord
+1.         o o H   o o
+1=      ================
+0.  /  H               H  .
+
+[raccord, les pointes]
+niveau 1
+raccord
+1.         o o H   o o     o o
+1=      ========================
+0.  / www             www                      H
+
+[raccord, le saut]
+niveau 1
+raccord
+1.         o o     o o
+1=      ================
+0.  /  H      oro      H  .
+
+[raccord, la flèche]
+niveau 1
+raccord
+1.         o o H   o o     o o
+1=      ========================
+0.  /  H               D               H
+
+[raccord, le trou]
+niveau 2
+raccord
+1.         o o     o o     o o     o o
+1=      ==============   ===============
+0.  /  H           wwwwwwwwwwwwwwwww  www .
+
+[raccord, la cage]
+niveau 2
+raccord
+1.         o o H   o o     o owww  o o
+1=      ================================
+0.  /  H      oro      H      oro         .
