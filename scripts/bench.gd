@@ -110,6 +110,7 @@ func _ready() -> void:
 			"me": opts["me"] = kv[1]               # race: an identity made beforehand, id:secret:code
 			"seed": Game.forced_seed = int(kv[1])  # (19/12) the same road each time
 			"section": Game.road_only = kv[1]    # ... only that section of reglages/foret.txt
+			"chat": chat = Array(kv[1].split(","))   # (23/12) these situations commented, one after the other (dialogues.txt)
 			"skip": skip = float(kv[1])            # ... seconds run at once, unseen (films of a later part)
 			"leaves": leaves = int(kv[1])            # (19/12) ... the film starts with these leaves round him, and mortal
 			"route":                                # ... a run played from a plan (tools/road_lab/lab.mjs --plan):
@@ -131,6 +132,8 @@ func _ready() -> void:
 var route = null
 var skip := 0.0
 var leaves := -1
+var chat: Array = []
+var chat_t := 1.0
 
 ## (19/12) --route: the presses of the plan, each when he reaches its place.
 func _route(r: Game.Run, inp: Game.Controls, delta: float) -> void:
@@ -238,6 +241,8 @@ func _start() -> void:
 			inp.pressed = false
 			r.events.clear()
 		main.input.hold = inp.hold
+	if route != null or opts["ride"] != "":
+		main.hint(0)                                 # (no « Espace pour sauter ! » over the film of a plan)
 	if leaves >= 0:
 		r.leaves = leaves
 		r.god = false
@@ -404,6 +409,13 @@ func _process(delta: float) -> void:
 		main.press()                                   # its line has been read a moment (a player's reaction)
 	if route != null:
 		_route(r, main.input, delta)
+	if not chat.is_empty() and r.dir_line.is_empty() and r.dir_queue.is_empty():
+		chat_t -= delta
+		if chat_t <= 0:
+			r.dir_cd.erase(chat[0])
+		if chat_t <= 0 and Game.dir_say(r, chat[0], true):
+			chat_t = 1.0
+			chat.pop_front()
 	if r.dist > opts["start"] + 0.5:
 		key_t += delta                                 # (since he is off)
 	if not opts["keys"].is_empty() and key_t >= opts["keys"][0][0]:

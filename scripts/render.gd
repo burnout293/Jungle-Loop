@@ -2098,7 +2098,25 @@ func react(ev: String) -> void:
 ## letters outlined, in his colour (Pépito green, P.I.F. violet), on two rows when long; it pops in and fades out.
 const DIR_SIZE := 10                   # its letters (art pixels)
 const DIR_ROW := 24                    # letters a row at most
+const DIR_CLEAR := 26.0                # how far it steps up when a word pops over him
+var dir_up := 0.0
 const DIR_COL := {"Pépito": Color("#8ee04a"), "P.I.F.": Color("#c3a6ff"), "Pointu": Color("#7fd8ff"), "Chef Massue": Color("#7fd8ff")}
+
+## A line cut in rows of DIR_ROW letters at most; a « ! », « ? », « : » or « » » never alone at the start of one.
+static func dir_rows(text: String) -> Array:
+	var words: Array = []
+	for w in text.split(" ", false):
+		if not words.is_empty() and (w in ["!", "?", "!!", "!!!", "?!", ":", ";", "»"] or words[-1] == "«"):
+			words[-1] += " " + w
+		else:
+			words.append(w)
+	var rows: Array = [""]
+	for w in words:
+		if rows[-1] != "" and (rows[-1] + " " + w).length() > DIR_ROW:
+			rows.append(w)
+		else:
+			rows[-1] = (rows[-1] + " " + w).strip_edges()
+	return rows
 
 func _draw_dir(c: CanvasItem) -> void:
 	var l: Dictionary = run.dir_line
@@ -2106,12 +2124,7 @@ func _draw_dir(c: CanvasItem) -> void:
 		return
 	var age = float(l["age"])
 	var a_ = minf(1.0, age / 0.12) * clampf((float(l["dur"]) - age) / 0.2, 0.0, 1.0)
-	var rows: Array = [""]
-	for word in str(l["text"]).split(" ", false):
-		if rows[-1] != "" and (rows[-1] + " " + word).length() > DIR_ROW:
-			rows.append(word)
-		else:
-			rows[-1] = (rows[-1] + " " + word).strip_edges()
+	var rows = dir_rows(str(l["text"]))
 	var x: float
 	var y: float
 	if l["who"] == "P.I.F." and not is_nan(pif_pos.x):
@@ -2125,12 +2138,14 @@ func _draw_dir(c: CanvasItem) -> void:
 		x = n(run.sx) + 2
 		y = n(run.p.y) - 62
 	y -= (rows.size() - 1) * (DIR_SIZE + 2) + 4.0 * (1.0 - minf(1.0, age / 0.15))
+	dir_up = move_toward(dir_up, 0.0 if run.pops.is_empty() else DIR_CLEAR, 3.0)   # (23/12) over « Frôlé ! », « Sans faute ! »...
+	y -= dir_up
 	var col: Color = DIR_COL.get(str(l["who"]), Color.WHITE)
 	col.a = a_
 	for i in rows.size():
 		var w = sign_font.get_string_size(rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, DIR_SIZE).x
 		var cx = clampf(x, w / 2 + 4, view_w - w / 2 - 4)   # (never off the screen's edges)
-		var yy = maxf(4.0, y) + i * (DIR_SIZE + 2)
+		var yy = maxf(HUD_CLEAR - 8.0, y) + i * (DIR_SIZE + 2)
 		if a_ < 1.0:
 			_label_fade(c, rows[i], cx, yy, col, DIR_SIZE)
 		else:
@@ -2353,6 +2368,7 @@ func label(c: CanvasItem, text: String, x: float, y: float, col: Color, right: b
 ## colour; up a few pixels, eased; fading their last third. Over everything, by his head.
 const POP_ABOVE := 58.0                # art pixels over his feet (clear of his hair)
 const POP_RIGHT := 10.0                # ... and ahead of him (P.I.F. floats behind his shoulder)
+const HUD_CLEAR := 36.0                 # (23/12) never over the coins and the metres, up in the vines
 const POP_RISE := 12.0                 # ... and how far up it goes
 
 func _draw_pops(c: CanvasItem) -> void:
@@ -2361,7 +2377,7 @@ func _draw_pops(c: CanvasItem) -> void:
 	for q in run.pops:
 		var u = clampf(float(q["t"]) / float(q["life"]), 0.0, 1.0)
 		var up = POP_RISE * (1.0 - pow(1.0 - u, 3))
-		var y = maxf(14.0, n(run.p.y) - POP_ABOVE + float(q["dy"]) - up)
+		var y = maxf(HUD_CLEAR, n(run.p.y) - POP_ABOVE + float(q["dy"]) - up)
 		var col: Color = q["col"]
 		if float(q["t"]) < 0.07:
 			col = Color.WHITE

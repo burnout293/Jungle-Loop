@@ -21,14 +21,9 @@ const KEYS := ["debut", "tnt", "tnt-casse", "tnt-rien", "nid", "missile-saut", "
 	"breches", "rail", "mur", "gardes", "bavardage", "bavardage-foret", "bavardage-hauteurs", "bavardage-donjon", "bavardage-ville"]
 
 func rows(text: String) -> int:                      # as render.gd cuts them (DIR_ROW)
-	var out = 1
-	var len_ = 0
-	for w in text.split(" ", false):
-		if len_ > 0 and len_ + 1 + w.length() > 24:
-			out += 1
-			len_ = 0
-		len_ += w.length() + (1 if len_ > 0 else 0)
-	return out
+	var lone = ["!", "?", "?!", ":"]
+	var cut = load("res://scripts/render.gd").dir_rows(text)
+	return 99 if cut.any(func(q): return q.get_slice(" ", 0) in lone) else cut.size()
 
 func _init() -> void:
 	Tune.load_file()
@@ -62,7 +57,7 @@ func _init() -> void:
 						if w in t.to_lower():
 							real.append(t)
 	check(bad.is_empty(), "chaque réplique : quelqu'un de connu, un visage qu'il sait faire %s" % str(bad.slice(0, 4)))
-	check(long.is_empty(), "pas plus de trois lignes à l'écran %s" % str(long))
+	check(long.is_empty(), "pas plus de trois lignes à l'écran, jamais un « ! » seul à la ligne %s" % str(long))
 	check(real.is_empty(), "P.I.F. ne dit jamais son vrai nom")
 	check(total >= 200, "%d répliques en route" % total)
 	for tk in Game.TALKS:

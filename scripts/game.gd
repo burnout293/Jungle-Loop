@@ -2374,7 +2374,7 @@ static func dir_update(run: Run, d: float, input: Controls) -> void:
 			run.dir_chat = rnd(DIR_CHAT[0], DIR_CHAT[1])
 	elif run.dir_gap > 0:
 		run.dir_gap -= d
-	elif not run.dir_queue.is_empty():
+	elif not run.dir_queue.is_empty() and run.pops.is_empty():   # (23/12: after « Sans faute ! »..., never over it)
 		run.dir_line = run.dir_queue.pop_front()
 		run.dir_line["age"] = 0.0
 		run.events.append("dir")
@@ -2390,7 +2390,8 @@ static func dir_update(run: Run, d: float, input: Controls) -> void:
 			if m["kind"] == "nid":
 				dir_say(run, "nid")
 			elif m["kind"] == "breches" or m["kind"] == "voute":   # (0.87) level 3's vault or wall ahead: P.I.F. explains
-				dir_say(run, m["kind"], false, true)
+				if m["kind"] == "voute" or (run.t - float(run.dir_cd.get("voute", -INF)) > 12.0 and not run.dir_cd.has("mur")):
+					dir_say(run, m["kind"], false, true)   # (its first words say what breaks a wall, too)
 	if run.biome != run.dir_biome:                   # (23/12) a new place, a moment after its door
 		if run.dir_biome >= 0:
 			run.dir_place_t = run.t + 3.0
@@ -2898,6 +2899,7 @@ static func breach(run: Run, o: Obs, rolled: bool) -> void:
 	run.shake = maxf(run.shake, 0.45)
 	run.events.append("smash")
 	dir_maybe(run, "mur", 0.7)
+	run.dir_cd["mur"] = run.dir_cd.get("mur", -1e6)   # (he knows how, now: no more « breches »)
 
 ## A rare floating thing: an hourglass (a brake) or, once a run, an urn (0.55: no feather), zigzagging up and
 ## down within reach of a jump. For two: nothing (the hourglass would change one player's speed; the bubble is

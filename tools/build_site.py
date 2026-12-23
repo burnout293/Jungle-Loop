@@ -199,6 +199,9 @@ def _minor(v):
     return '.'.join(v.split('.')[:2])
 
 
+# (19/12, his decision: « On passera en 0.86 ») the work of the lots 0.87 to 0.90 went out as 0.86
+LOTS = {'0.87': '0.86', '0.88': '0.86', '0.89': '0.86', '0.90': '0.86'}
+
 def dev_files():
     """[(file, version)]: the game's pictures and their sources (assets/img, assets/src: the version that shipped
     them, from git), the archive's proposals (their folder's version). Named after their folder, so that two
@@ -246,7 +249,7 @@ def dev_files():
             for f in sorted((ARCH / folder).rglob('*')):
                 if f.is_file() and f.suffix.lower() in PICS:
                     out.append((f, ver, folder + '-' + f.relative_to(ARCH / folder).as_posix().replace('/', '-')))
-    return [((f, name), ver) for f, ver, name in out]
+    return [((f, name.replace('archive-', f'archive-lot{ver}-', 1) if ver in LOTS else name), LOTS.get(ver, ver)) for f, ver, name in out]
 
 def build(dev_only=False):
     (SITE / 'site.css').write_text(CSS, encoding='utf-8')
@@ -299,6 +302,9 @@ def build_dev():
     for src, ver in dev_files():
         by_version.setdefault(ver, []).append(src)
     galleries = []
+    for old in dev.iterdir():                                                       # (a version merged into another)
+        if old.is_dir() and old.name not in by_version:
+            shutil.rmtree(old)
     for ver in sorted(by_version, key=lambda v: tuple(int(x) for x in v.split('.')), reverse=True):
         out = dev / ver
         out.mkdir(parents=True, exist_ok=True)

@@ -230,6 +230,7 @@ envol jade 3   | P.I.F. (sarcastique) | Un pilote aveugle. Me voilà rassuré.
 #   d'affilée), sans-faute, bouclier (de feuilles), bouclier-casse, etage (la première passerelle), champignon, nuee,
 #   monture-gorilla / monture-rhino / monture-dragonfly, arrivee-donjon / arrivee-ville, voute / breches (la première
 #   voûte, le premier mur fissuré du donjon, juste avant), rail (la première fois au plafond), mur (le premier cassé),
+#   (« breches » est tu si la voûte vient d'être expliquée ou s'il a déjà cassé un mur : le 1er « voute » le dit aussi)
 #   gardes (ils crient derrière lui), bavardage (rien ne s'est dit depuis un moment ; aussi bavardage-foret,
 #   bavardage-hauteurs, bavardage-donjon, bavardage-ville).
 
@@ -412,7 +413,7 @@ route arrivee-ville 2     | P.I.F. (blasé)        | Une énorme facture d'élec
 
 # --- Le donjon : la première voûte, le premier mur fissuré (P.I.F. explique, une fois par course), puis
 # --- la première fois au plafond, le premier mur cassé
-route voute               | P.I.F. (fier)         | Une voûte en fer ! En boule, je te colle au plafond.
+route voute               | P.I.F. (fier)         | En boule ! Elle casse les murs et colle au plafond !
 route voute               | Pépito (clin d'œil)   | Un appui pour monter, un pour descendre !
 route voute 2             | Pépito (déterminé)    | Le rail ! En boule !
 route voute 2             | P.I.F. (blasé)        | Et c'est moi, l'aimant. Comme d'habitude.
