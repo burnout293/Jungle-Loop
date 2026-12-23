@@ -105,7 +105,7 @@ départ 4 | Pointu      | Il rallume un bâton, chef...
 1000 4 | Chef Massue | On attendra qu'elle digère. DEMI-TOUR !
 1000 4 | Pépito (concentré) | Charmant.
 
-# --- 5e essai (puis les essais suivants reprennent les dialogues 2 à 5 à tour de rôle)
+# --- 5e essai (après le 8e, les essais suivants reprennent les dialogues 2 à 8 à tour de rôle)
 départ 5 | Pointu      | Chef, on pourrait arrêter de le ramener ici ?
 départ 5 | Chef Massue | Et le laisser filer avec la relique ? Jamais !
 départ 5 | Pépito (rieur) | Moi, j'aime bien la balade sur la broche.
@@ -116,6 +116,40 @@ départ 5 | Chef Massue | ... Allume ton bâton, qu'on en finisse.
 
 1000 5 | Chef Massue | Vorace ! DEMI-TOUR, et que ça saute !
 1000 5 | Pointu      | À tout à l'heure, voleur. Comme d'habitude.
+
+# --- 6e à 8e essai (23/12)
+départ 6 | Pointu      | Chef, j'ai arrêté de compter combien de fois on l'a ramené.
+départ 6 | Chef Massue | Et moi, combien d'entrées il m'a fait sauter !
+départ 6 | Pépito (clin d'œil) | Une porte, ça coûterait moins cher.
+départ 6 | Chef Massue | On AVAIT une porte !
+départ 6 | P.I.F. (sarcastique) | « Avait ». Tout est dit.
+départ 6 | Pointu      | Chef... la mèche...
+
+1000 6 | Pointu      | Chef, les fleurs ont des dents, par ici...
+1000 6 | Chef Massue | DEMI-TOUR ! Vorace n'aime pas partager.
+1000 6 | P.I.F. (sarcastique) | Très rassurants, vos guides touristiques.
+
+départ 7 | Chef Massue | Fouille-le, Pointu !
+départ 7 | Pointu      | Une relique, une plaque de fer, un sandwich...
+départ 7 | Pépito (surpris) | Hé ! Pas touche au sandwich !
+départ 7 | Chef Massue | Et les bâtons rouges ?
+départ 7 | Pointu      | Ah, ça, chef... il les a à la main.
+départ 7 | P.I.F. (abattu) | Allumés.
+
+1000 7 | Chef Massue | DEMI-TOUR ! Pas un pas de plus !
+1000 7 | Pointu      | Je peux garder le sandwich ?
+1000 7 | Pépito (surpris) | Rends-moi mon sandwich !
+
+départ 8 | Chef Massue | Cette fois, on se tait, on ne bouge pas, on le surveille.
+départ 8 | Pointu      | D'accord, chef.
+départ 8 | Pointu      | ... Chef, il sourit.
+départ 8 | P.I.F. (inquiet) | Quand il sourit, moi, je recule de trois mètres.
+départ 8 | Chef Massue | Pourquoi trois m...
+
+1000 8 | Pointu      | Chef, on pourrait l'aider, pour une fois ?
+1000 8 | Chef Massue | Contre Vorace ? DEMI-TOUR !
+1000 8 | Pointu      | Désolé, voleur ! J'aurai essayé !
+1000 8 | Pépito (clin d'œil) | C'est l'intention qui compte.
 
 # --- La couronne de Vorace déjà gagnée une fois (le jade). 0.74 : chaque essai repart SANS relique (rien que la
 # mâchoire volée dans le temple) : les gardes lui ont tout repris en l'attrapant, et Vorace, une fleur, a repoussé
@@ -139,6 +173,16 @@ départ jade 2 | Pointu      | ... Il allume la mèche.
 1000 jade 2 | Chef Massue | DEMI-TOUR ! On t'attend au temple, comme toujours.
 1000 jade 2 | Pépito (clin d'œil) | Préparez la broche, alors.
 
+départ jade 3 | Pointu      | Chef, il connaît le chemin mieux que nous, maintenant.
+départ jade 3 | Chef Massue | Alors qu'il nous fasse visiter, tiens !
+départ jade 3 | Pépito (rieur) | À gauche, la sortie. À droite, la sortie aussi.
+départ jade 3 | P.I.F. (blasé) | Il n'y a pas de sortie.
+départ jade 3 | Pépito (clin d'œil) | Attends deux secondes.
+
+1000 jade 3 | Chef Massue | DEMI-TOUR ! Et dis bonjour à la fleur !
+1000 jade 3 | P.I.F. (abattu) | La dernière fois, elle m'a craché dessus.
+1000 jade 3 | Pépito (rieur) | C'est qu'elle t'aime bien !
+
 # --- 0.54 : après Vorace, la falaise au bout de la forêt, le saut dans le vide et l'envol.
 falaise | Chef Massue | Vorace est tombée ?! Et il a pris sa couronne ! Après lui !
 falaise | Pointu      | Chef, il court droit vers la falaise !
@@ -161,40 +205,313 @@ falaise jade 2 | Pointu      | Sans deltaplane ?!
 envol jade 2   | Chef Massue | ... Bon. Avec les deltaplanes.
 envol jade 2   | Pépito (rieur) | Le dernier arrivé dans la brume a perdu !
 
-# --- 0.82 : en route (DIR) : P.I.F. et Pépito se parlent PENDANT la course, à côté de celui qui parle, sans
-# fond (Histoire, seul). « route <situation> | qui (visage) | texte ». Les répliques d'une même situation se
-# suivent ; un texte avec « // » : l'une des phrases, au hasard. Chaque réplique reste le temps de sa longueur,
-# entre une durée minimale et une durée maximale (equilibrage.txt, [dialogues en route]).
-# Les situations : debut (en sortant du temple, une fois), tnt (en lançant la TNT), tnt-casse (puis si elle a
-# détruit quelque chose, une caisse comprise), tnt-rien (sinon), nid (un nid d'araignées traversé), missile-saut
-# (un missile évité en sautant au moins une fois), missile-sol (évité sans quitter le sol), vorace (à l'arrivée de
-# Vorace, une fois), saute (Pépito sans rien faire 3 s : parfois), saute-blague (s'il ne saute pas dans les 2 s),
-# saute-stop (la 3e fois : Pépito l'interrompt, puis c'est fini pour la course).
-# 0.87 : breches / voute (le couloir du niveau 3 avec la Sphère, juste avant d'y entrer, une fois par course).
-route debut        | P.I.F. (blasé)        | C'est plus fort que toi.
-route debut        | Pépito (surpris)      | De quoi ?
-route debut        | P.I.F. (sarcastique)  | Tu trouves toujours une occasion pour tout faire sauter...
-route debut        | Pépito (rieur)        | Bah quoi ? C'est fun, nan ?
-route tnt          | P.I.F. (agacé)        | Mais t'as fini, oui ?!
-route tnt          | Pépito (clin d'œil)   | T'inquiète, je gère.
-route tnt-casse    | Pépito (rieur)        | Je le sentais pas, celui-là.
-route tnt-casse    | P.I.F. (sarcastique)  | Bah voyons.
-route tnt-rien     | P.I.F. (agacé)        | Et là, c'était pour quoi, la TNT ?
-route tnt-rien     | Pépito (rieur)        | Rien, mais je trouve qu'on s'ennuie.
-route nid          | P.I.F. (agacé)        | Merci Peps, j'ai de la toile plein les hélices.
-route nid          | Pépito (clin d'œil)   | Tu lévites, j'te rappelle. Tes hélices te servent à rien.
-route nid          | P.I.F. (fier)         | Si ! À pas sentir ton haleine de chacal.
-route missile-saut | Pépito (surpris)      | Pas passé loin, celui-là.
-route missile-sol  | P.I.F. (sarcastique)  | Ça va, c'était pas trop dur ?
-route vorace       | P.I.F. (abattu)       | Oarf ! C'est foutu !
-route vorace       | Pépito (fermé)        | Elle pue d'la gueule !!
-route saute        | P.I.F. (surpris)      | SAUTE !!!
-route saute-blague | P.I.F. (sarcastique)  | Non, je rigole. // C'était pour voir si tu suivais.
-route saute-stop   | Pépito (concentré)    | T'as fini, oui !
-route saute-stop   | P.I.F. (surpris)      | SAUTE !!!
-route breches      | P.I.F. (inquiet)      | Des murs fissurés ! En boule, tu passes au travers.
-route breches      | Pépito (concentré)    | Et les pics ?
-route breches      | P.I.F. (sarcastique)  | Debout, et tu sautes. En boule, tu décolles pas.
-route voute        | P.I.F. (fier)         | Une voûte en fer ! En boule, saute : je te colle au plafond.
-route voute        | Pépito (surpris)      | Et pour redescendre ?
-route voute        | P.I.F. (blasé)        | Tu ressautes. C'est pas sorcier.
+falaise jade 3 | Pointu      | Chef, j'ai le vertige.
+falaise jade 3 | Chef Massue | C'est MAINTENANT que tu me le dis ?!
+falaise jade 3 | Pépito (rieur) | Fermez les yeux, ça passe tout seul !
+envol jade 3   | Chef Massue | Aux deltaplanes !
+envol jade 3   | Pointu      | Je garde les yeux fermés, chef.
+envol jade 3   | P.I.F. (sarcastique) | Un pilote aveugle. Me voilà rassuré.
+
+# --- En route : ils se parlent PENDANT la course, à côté de celui qui parle, sans fond (Histoire, seul).
+# « route <situation> <numéro> | qui (visage) | texte ». Les répliques d'un même échange se suivent. Le numéro = un
+# autre échange pour la même situation (sans numéro : le 1er) : le 1er sort en premier, puis les autres dans le
+# désordre, et aucun ne revient avant que tous soient passés (retenu d'une course à l'autre).
+# Un texte avec « // » : l'une des phrases, au hasard. Chaque réplique reste le temps de sa longueur, entre une
+# durée minimale et une durée maximale (equilibrage.txt, [dialogues en route] ; le rythme se règle là aussi).
+# « Pointu » et « Chef Massue » parlent aussi en route : seulement quand ils courent derrière lui (jamais sinon).
+# Faire court : 24 lettres par ligne à l'écran, deux lignes au plus de préférence.
+#
+# Les situations :
+#   debut (en sortant du temple, une fois), tnt (lancée), tnt-casse / tnt-rien (ce qu'elle a donné), nid (un nid
+#   d'araignées traversé), missile-saut / missile-sol (un missile évité en sautant, ou sans quitter le sol), vorace
+#   (elle arrive, une fois), saute (Pépito sans rien faire 3 s : parfois), saute-blague (s'il ne saute pas dans les
+#   2 s), saute-stop (la 3e fois : Pépito l'interrompt, puis c'est fini pour la course).
+#   23/12 : touche (un coup reçu), dernier-coeur, coeur (un cœur ramassé), frole / frole-serie (« Frôlé ! », et trois
+#   d'affilée), sans-faute, bouclier (de feuilles), bouclier-casse, etage (la première passerelle), champignon, nuee,
+#   monture-gorilla / monture-rhino / monture-dragonfly, arrivee-donjon / arrivee-ville, voute / breches (la première
+#   voûte, le premier mur fissuré du donjon, juste avant), rail (la première fois au plafond), mur (le premier cassé),
+#   gardes (ils crient derrière lui), bavardage (rien ne s'est dit depuis un moment ; aussi bavardage-foret,
+#   bavardage-hauteurs, bavardage-donjon, bavardage-ville).
+
+# --- En sortant du temple
+route debut               | P.I.F. (blasé)        | C'est plus fort que toi.
+route debut               | Pépito (surpris)      | De quoi ?
+route debut               | P.I.F. (sarcastique)  | Tu trouves toujours une occasion pour tout faire sauter...
+route debut               | Pépito (rieur)        | Bah quoi ? C'est fun, nan ?
+route debut 2             | P.I.F. (sarcastique)  | Et la porte, on l'ouvre, parfois ?
+route debut 2             | Pépito (rieur)        | Je l'ai ouverte. En grand.
+route debut 3             | P.I.F. (blasé)        | Il te reste combien de bâtons rouges ?
+route debut 3             | Pépito (clin d'œil)   | Assez.
+route debut 3             | P.I.F. (abattu)       | C'est bien ce que je craignais.
+route debut 4             | Pépito (déterminé)    | Cette fois, c'est la bonne !
+route debut 4             | P.I.F. (blasé)        | Tu dis ça à chaque fois.
+route debut 4             | Pépito (rieur)        | Et un jour, j'aurai raison !
+route debut 5             | P.I.F. (inquiet)      | D'après mes calculs, on tient trois minutes.
+route debut 5             | Pépito (clin d'œil)   | Alors cours plus vite !
+route debut 5             | P.I.F. (agacé)        | Je ne cours pas. Je plane.
+route debut 6             | Pépito (rieur)        | Tu as vu leur tête ?
+route debut 6             | P.I.F. (blasé)        | Non. J'avais un rocher dans la visière.
+
+# --- La TNT : lancée, puis ce qu'elle a donné
+route tnt                 | P.I.F. (agacé)        | Mais t'as fini, oui ?!
+route tnt                 | Pépito (clin d'œil)   | T'inquiète, je gère.
+route tnt 2               | P.I.F. (inquiet)      | Attends que je m'éloigne !
+route tnt 2               | Pépito (rieur)        | Trop tard !
+route tnt 3               | Pépito (concentré)    | Bouche-toi les oreilles.
+route tnt 3               | P.I.F. (blasé)        | Je n'ai pas d'oreilles.
+route tnt 4               | P.I.F. (abattu)       | Il y avait sûrement une solution calme.
+route tnt 4               | Pépito (clin d'œil)   | Sûrement.
+route tnt 5               | Pépito (rieur)        | Chaud devant !
+route tnt 5               | P.I.F. (agacé)        | Et derrière, on y pense ?
+route tnt-casse           | Pépito (rieur)        | Je le sentais pas, celui-là.
+route tnt-casse           | P.I.F. (sarcastique)  | Bah voyons.
+route tnt-casse 2         | P.I.F. (surpris)      | Tu as visé ?!
+route tnt-casse 2         | Pépito (clin d'œil)   | Évidemment.
+route tnt-casse 2         | P.I.F. (sarcastique)  | Menteur.
+route tnt-casse 3         | Pépito (rieur)        | Et voilà, c'est rangé !
+route tnt-casse 4         | P.I.F. (fier)         | Trajectoire calculée par mes soins.
+route tnt-casse 4         | Pépito (surpris)      | Depuis quand ?
+route tnt-rien            | P.I.F. (agacé)        | Et là, c'était pour quoi, la TNT ?
+route tnt-rien            | Pépito (rieur)        | Rien, mais je trouve qu'on s'ennuie.
+route tnt-rien 2          | P.I.F. (sarcastique)  | Bravo. Tu as eu... de l'air.
+route tnt-rien 2          | Pépito (rieur)        | Il me regardait de travers.
+route tnt-rien 3          | Pépito (surpris)      | Raté !
+route tnt-rien 3          | P.I.F. (blasé)        | Raté quoi ? Il n'y avait rien.
+route tnt-rien 4          | P.I.F. (blasé)        | Un bâton de moins. Le monde respire.
+
+# --- Un nid d'araignées traversé
+route nid                 | P.I.F. (agacé)        | Merci Peps, j'ai de la toile plein les hélices.
+route nid                 | Pépito (clin d'œil)   | Tu lévites, j'te rappelle. Tes hélices te servent à rien.
+route nid                 | P.I.F. (fier)         | Si ! À pas sentir ton haleine de chacal.
+route nid 2               | P.I.F. (abattu)       | J'ai une patte dans la visière.
+route nid 2               | Pépito (rieur)        | Garde-la, ça porte bonheur !
+route nid 3               | Pépito (concentré)    | Tu les as comptées ?
+route nid 3               | P.I.F. (agacé)        | Huit pattes chacune. Voilà, c'est compté.
+
+# --- Un missile évité : en sautant, ou sans quitter le sol
+route missile-saut        | Pépito (surpris)      | Pas passé loin, celui-là.
+route missile-saut 2      | Pépito (rieur)        | Olé !
+route missile-saut 3      | P.I.F. (surpris)      | Il t'a coupé une mèche !
+route missile-saut 3      | Pépito (clin d'œil)   | Elle dépassait.
+route missile-saut 4      | P.I.F. (sarcastique)  | Style : dix. Prudence : zéro.
+route missile-sol         | P.I.F. (sarcastique)  | Ça va, c'était pas trop dur ?
+route missile-sol 2       | Pépito (rieur)        | Même pas eu besoin de sauter.
+route missile-sol 3       | P.I.F. (blasé)        | Ne rien faire. Ta meilleure idée du jour.
+route missile-sol 4       | P.I.F. (fier)         | Tu vois, quand tu m'écoutes !
+route missile-sol 4       | Pépito (surpris)      | Tu n'as rien dit.
+
+# --- Vorace arrive
+route vorace              | P.I.F. (abattu)       | Oarf ! C'est foutu !
+route vorace              | Pépito (fermé)        | Elle pue d'la gueule !!
+route vorace 2            | P.I.F. (inquiet)      | Pourquoi une fleur a des dents ?
+route vorace 2            | Pépito (déterminé)    | Pour que je les compte.
+route vorace 3            | Pépito (rieur)        | Salut, la verdure !
+route vorace 3            | P.I.F. (abattu)       | Il parle à la fleur, maintenant.
+
+# --- Le « SAUTE !!! » de P.I.F.
+route saute               | P.I.F. (surpris)      | SAUTE !!!
+route saute-blague        | P.I.F. (sarcastique)  | Non, je rigole. // C'était pour voir si tu suivais. // Réflexes : aucun. C'est noté. // Fausse alerte. Pour l'instant.
+route saute-stop          | Pépito (concentré)    | T'as fini, oui !
+route saute-stop          | P.I.F. (surpris)      | SAUTE !!!
+
+# --- Un coup reçu, le dernier cœur, un cœur retrouvé
+route touche              | Pépito (sonné)        | Aïe !
+route touche              | P.I.F. (sarcastique)  | Le principe, c'est de les éviter.
+route touche 2            | P.I.F. (agacé)        | Ma plaque de fer ! Tu vas la rayer !
+route touche 2            | Pépito (sonné)        | Et moi, ça va, merci.
+route touche 3            | Pépito (fermé)        | Je l'avais vu.
+route touche 3            | P.I.F. (blasé)        | Bien sûr.
+route touche 4            | P.I.F. (inquiet)      | Rien de cassé ?
+route touche 4            | Pépito (rieur)        | Que mon amour-propre.
+route touche 5            | Pépito (surpris)      | Il sort d'où, celui-là ?!
+route touche 5            | P.I.F. (sarcastique)  | De devant toi.
+route dernier-coeur       | P.I.F. (inquiet)      | Il te reste un cœur. Un seul.
+route dernier-coeur       | Pépito (concentré)    | Ça suffit.
+route dernier-coeur 2     | P.I.F. (abattu)       | Je rédige nos adieux.
+route dernier-coeur 2     | Pépito (déterminé)    | Range ton stylo.
+route dernier-coeur 3     | P.I.F. (surpris)      | Doucement, maintenant !
+route dernier-coeur 3     | Pépito (clin d'œil)   | Doucement ? Connais pas.
+route dernier-coeur 4     | Pépito (sonné)        | Là, ça pique.
+route dernier-coeur 4     | P.I.F. (inquiet)      | Le prochain, il piquera plus du tout.
+route coeur               | Pépito (rieur)        | Comme neuf !
+route coeur 2             | P.I.F. (blasé)        | Un cœur de plus à gâcher.
+route coeur 3             | Pépito (clin d'œil)   | Tu vois, la jungle m'adore.
+route coeur 3             | P.I.F. (sarcastique)  | Elle te soigne pour mieux recommencer.
+
+# --- « Frôlé ! », puis trois d'affilée ou plus
+route frole               | P.I.F. (inquiet)      | Trop près ! Beaucoup trop près !
+route frole 2             | Pépito (rieur)        | Il m'a chatouillé !
+route frole 3             | P.I.F. (sarcastique)  | Et une marge de sécurité, tu connais ?
+route frole 4             | Pépito (clin d'œil)   | Au millimètre.
+route frole 4             | P.I.F. (blasé)        | Deux millimètres. J'ai mesuré.
+route frole-serie         | P.I.F. (surpris)      | Arrête ça tout de suite !
+route frole-serie         | Pépito (rieur)        | Jamais !
+route frole-serie 2       | Pépito (déterminé)    | Je danse, P.I.F. !
+route frole-serie 2       | P.I.F. (abattu)       | Avec la mort, oui.
+route frole-serie 3       | P.I.F. (agacé)        | Mes capteurs saturent !
+
+# --- « Sans faute ! », le bouclier de feuilles gagné, puis perdu
+route sans-faute          | Pépito (clin d'œil)   | Propre.
+route sans-faute          | P.I.F. (sarcastique)  | Je vérifie... oui. Exceptionnellement.
+route sans-faute 2        | P.I.F. (surpris)      | Zéro choc ? Qui es-tu ?
+route sans-faute 3        | P.I.F. (fier)         | P.I.F. : Parcours Impeccable, Franchement.
+route sans-faute 3        | Pépito (rieur)        | Tu vois, quand tu veux !
+route sans-faute 4        | Pépito (rieur)        | Tu as vu ça ?
+route sans-faute 4        | P.I.F. (blasé)        | J'avais fermé les yeux.
+route bouclier            | P.I.F. (surpris)      | Des feuilles qui te protègent ?
+route bouclier            | Pépito (clin d'œil)   | La jungle m'aime bien.
+route bouclier 2          | Pépito (rieur)        | Là, je suis intouchable !
+route bouclier 2          | P.I.F. (blasé)        | Une fois. Une seule.
+route bouclier 3          | P.I.F. (sarcastique)  | Très joli. On dirait une salade.
+route bouclier-casse      | P.I.F. (inquiet)      | Adieu, les feuilles.
+route bouclier-casse      | Pépito (concentré)    | On en refera d'autres.
+route bouclier-casse 2    | Pépito (surpris)      | Elles ont tout pris !
+route bouclier-casse 2    | P.I.F. (sarcastique)  | Elles ont plus de réflexes que toi.
+
+# --- La première passerelle, le champignon, une nuée
+route etage               | Pépito (rieur)        | On voit mieux, d'en haut !
+route etage               | P.I.F. (inquiet)      | On tombe mieux, aussi.
+route etage 2             | P.I.F. (sarcastique)  | Tu as peur de te salir les pieds ?
+route etage 3             | Pépito (concentré)    | Par le haut ou par le bas ?
+route etage 3             | P.I.F. (blasé)        | Par la maison.
+route champignon          | Pépito (surpris)      | Wouhouuu !
+route champignon          | P.I.F. (agacé)        | Préviens, quand tu rebondis !
+route champignon 2        | P.I.F. (blasé)        | Un champignon à ressort. Pourquoi pas.
+route champignon 3        | Pépito (rieur)        | Encore ! Encore !
+route nuee                | P.I.F. (inquiet)      | Il y en a beaucoup. Beaucoup trop.
+route nuee                | Pépito (concentré)    | Cherche le trou !
+route nuee 2              | Pépito (concentré)    | Par où on passe ?
+route nuee 2              | P.I.F. (agacé)        | Par là où il n'y en a pas !
+route nuee 3              | P.I.F. (abattu)       | On est cernés.
+route nuee 3              | Pépito (clin d'œil)   | Pas encore !
+
+# --- Les montures
+route monture-gorilla     | Pépito (rieur)        | Salut, mon grand ! Tu nous déposes ?
+route monture-gorilla     | P.I.F. (inquiet)      | Il a mangé, au moins ?
+route monture-gorilla 2   | P.I.F. (abattu)       | Il sent encore plus fort que toi.
+route monture-gorilla 2   | Pépito (rieur)        | On va bien s'entendre !
+route monture-gorilla 3   | Pépito (clin d'œil)   | Au bout de la jungle, et vite !
+route monture-rhino       | Pépito (déterminé)    | Tout droit, mon gros !
+route monture-rhino       | P.I.F. (sarcastique)  | Il ne connaît que ça, « tout droit ».
+route monture-rhino 2     | P.I.F. (fier)         | Enfin quelqu'un qui fonce plus que toi.
+route monture-dragonfly   | Pépito (rieur)        | On décolle !
+route monture-dragonfly   | P.I.F. (agacé)        | Et moi, je fais quoi, là ?
+route monture-dragonfly 2 | P.I.F. (inquiet)      | Elle a six pattes. Je me méfie.
+
+# --- Un nouveau décor
+route arrivee-donjon      | P.I.F. (inquiet)      | Un donjon. Avec des pointes. Charmant.
+route arrivee-donjon      | Pépito (déterminé)    | Et des étages ! On choisit le nôtre.
+route arrivee-donjon 2    | Pépito (surpris)      | Qui allume toutes ces torches ?
+route arrivee-donjon 2    | P.I.F. (inquiet)      | Excellente question. Cours.
+route arrivee-donjon 3    | P.I.F. (abattu)       | Je te parie que c'est piégé.
+route arrivee-donjon 3    | Pépito (rieur)        | Pari tenu !
+route arrivee-ville       | P.I.F. (fier)         | Enfin un peu de technologie !
+route arrivee-ville       | Pépito (surpris)      | Elle nous tire dessus, ta technologie.
+route arrivee-ville 2     | Pépito (surpris)      | C'est quoi, toutes ces lumières ?
+route arrivee-ville 2     | P.I.F. (blasé)        | Une énorme facture d'électricité.
+
+# --- Le donjon : la première voûte, le premier mur fissuré (P.I.F. explique, une fois par course), puis
+# --- la première fois au plafond, le premier mur cassé
+route voute               | P.I.F. (fier)         | Une voûte en fer ! En boule, je te colle au plafond.
+route voute               | Pépito (clin d'œil)   | Un appui pour monter, un pour descendre !
+route voute 2             | Pépito (déterminé)    | Le rail ! En boule !
+route voute 2             | P.I.F. (blasé)        | Et c'est moi, l'aimant. Comme d'habitude.
+route breches             | P.I.F. (inquiet)      | Un mur fissuré ! En boule, tu passes au travers !
+route breches 2           | P.I.F. (sarcastique)  | Un mur. Tu sais quoi faire.
+route breches 2           | Pépito (rieur)        | Foncer dedans, en boule !
+route rail                | P.I.F. (blasé)        | Tu as la tête en bas.
+route rail                | Pépito (rieur)        | C'est le donjon qui est à l'envers !
+route rail 2              | Pépito (sonné)        | Ça tourne...
+route rail 2              | P.I.F. (sarcastique)  | C'est le principe d'une boule.
+route mur                 | Pépito (rieur)        | Ça fait un courant d'air !
+route mur 2               | P.I.F. (agacé)        | Un gravier. Dans ma visière.
+route mur 3               | P.I.F. (sarcastique)  | Il tenait debout depuis mille ans, celui-là.
+route mur 3               | Pépito (clin d'œil)   | Il était fatigué.
+
+# --- Les gardes, derrière lui (seulement quand ils le poursuivent)
+route gardes              | Pointu                | Chef, il court trop vite !
+route gardes              | Chef Massue           | C'est toi qui cours trop lentement !
+route gardes 2            | Pointu                | Chef, j'ai un point de côté !
+route gardes 2            | Chef Massue           | Change-le de côté !
+route gardes 3            | Chef Massue           | Rends la relique !
+route gardes 3            | Pépito (rieur)        | Attrape-la !
+route gardes 4            | Pointu                | Chef, pourquoi il monte tout le temps ?
+route gardes 4            | Chef Massue           | Pour nous fatiguer !
+route gardes 4            | Pointu                | Ça marche, chef.
+route gardes 5            | Chef Massue           | Encercle-le !
+route gardes 5            | Pointu                | Tout seul, chef ?
+route gardes 6            | Pointu                | Et si on posait des pièges ?
+route gardes 6            | Chef Massue           | On les a posés ! C'est nous qui tombons dedans !
+route gardes 7            | Chef Massue           | Tu ne courras pas toujours !
+route gardes 7            | Pépito (clin d'œil)   | On parie ?
+route gardes 8            | Pointu                | Hé, la boîte volante ! Viens avec nous !
+route gardes 8            | P.I.F. (blasé)        | Vous avez du fer ?
+route gardes 8            | Pointu                | ... Non.
+route gardes 8            | P.I.F. (sarcastique)  | Alors non.
+route gardes 9            | Pointu                | Chef, on mange à quelle heure ?
+route gardes 9            | Chef Massue           | Quand on l'aura attrapé !
+route gardes 9            | Pointu                | Donc jamais.
+route gardes 10           | Chef Massue           | Voleur ! Vandale !
+route gardes 10           | P.I.F. (sarcastique)  | Il a oublié « mal coiffé ».
+
+# --- Bavardages : quand il ne s'est rien dit depuis un moment (partout, puis selon le décor)
+route bavardage           | Pépito (surpris)      | Dis, P.I.F., ça veut dire quoi, en vrai ?
+route bavardage           | P.I.F. (agacé)        | Poursuite Idiote et Fatigante.
+route bavardage 2         | P.I.F. (blasé)        | Tu sais où on va, au moins ?
+route bavardage 2         | Pépito (rieur)        | Par là !
+route bavardage 2         | P.I.F. (blasé)        | « Par là ». C'est noté.
+route bavardage 3         | Pépito (rieur)        | J'ai faim.
+route bavardage 3         | P.I.F. (sarcastique)  | Il y a du hérisson à volonté.
+route bavardage 4         | P.I.F. (inquiet)      | Ma batterie est à 12 %.
+route bavardage 4         | Pépito (surpris)      | Depuis quand ?
+route bavardage 4         | P.I.F. (blasé)        | Depuis que je te connais.
+route bavardage 5         | Pépito (concentré)    | Tu crois qu'on nous suit ?
+route bavardage 5         | P.I.F. (sarcastique)  | Non, ils font leur jogging.
+route bavardage 6         | P.I.F. (abattu)       | J'aurais pu être une montre.
+route bavardage 6         | Pépito (surpris)      | Une montre ?
+route bavardage 6         | P.I.F. (abattu)       | À un poignet calme.
+route bavardage 7         | Pépito (clin d'œil)   | Avoue, tu t'amuses.
+route bavardage 7         | P.I.F. (agacé)        | Je refuse de répondre.
+route bavardage 8         | P.I.F. (fier)         | 4 832 façons de mourir ici.
+route bavardage 8         | Pépito (rieur)        | Et combien de s'en sortir ?
+route bavardage 8         | P.I.F. (blasé)        | Une. Ne t'arrête pas.
+route bavardage 9         | Pépito (rieur)        | On devrait ouvrir une agence de voyages !
+route bavardage 9         | P.I.F. (sarcastique)  | « Allers simples ». Joli nom.
+route bavardage 10        | P.I.F. (agacé)        | Cours plus droit, j'ai le mal de mer.
+route bavardage 10        | Pépito (surpris)      | Il n'y a pas de mer.
+route bavardage 11        | Pépito (surpris)      | Tu dors, des fois ?
+route bavardage 11        | P.I.F. (blasé)        | J'essaie. Il y a des explosions.
+route bavardage 12        | P.I.F. (sarcastique)  | Un faux pas, et on finit en brochette.
+route bavardage 12        | Pépito (rieur)        | J'ai déjà essayé. On s'y fait.
+route bavardage 13        | Pépito (clin d'œil)   | Tu veux porter la relique ?
+route bavardage 13        | P.I.F. (agacé)        | Avec quels bras ?
+route bavardage 14        | P.I.F. (blasé)        | P.I.F. : Prudence Ignorée, Forcément.
+route bavardage 14        | Pépito (rieur)        | J'aime bien, celui-là !
+route bavardage-foret     | Pépito (rieur)        | Ça sent bon, la forêt !
+route bavardage-foret     | P.I.F. (blasé)        | Ça sent le pygmée mouillé.
+route bavardage-foret 2   | P.I.F. (inquiet)      | Cette plante m'a regardé.
+route bavardage-foret 2   | Pépito (clin d'œil)   | Tu lui plais.
+route bavardage-foret 3   | Pépito (surpris)      | Ils font exprès, les hérissons ?
+route bavardage-foret 3   | P.I.F. (sarcastique)  | Ils ont un planning.
+route bavardage-hauteurs  | P.I.F. (inquiet)      | Ne regarde pas en bas.
+route bavardage-hauteurs  | Pépito (rieur)        | Il n'y a pas de bas !
+route bavardage-hauteurs 2| P.I.F. (abattu)       | Si je tombe, je tombe longtemps.
+route bavardage-hauteurs 2| Pépito (clin d'œil)   | Je te rattrape. Si j'y pense.
+route bavardage-hauteurs 3| Pépito (rieur)        | Quelle vue !
+route bavardage-hauteurs 3| P.I.F. (blasé)        | De la brume. Magnifique.
+route bavardage-donjon    | P.I.F. (inquiet)      | Il y a un squelette, là.
+route bavardage-donjon    | Pépito (rieur)        | Il courait moins vite.
+route bavardage-donjon 2  | Pépito (surpris)      | Des pièges à loup dans un donjon ?
+route bavardage-donjon 2  | P.I.F. (sarcastique)  | Quelqu'un te connaît bien.
+route bavardage-donjon 3  | P.I.F. (blasé)        | Humidité : 98 %. Je rouille.
+route bavardage-donjon 3  | Pépito (rieur)        | Ça te donne un genre !
+route bavardage-donjon 4  | Pépito (concentré)    | En haut, en bas ou en boule ?
+route bavardage-donjon 4  | P.I.F. (abattu)       | « Dehors », c'est possible ?
+route bavardage-donjon 5  | P.I.F. (surpris)      | La gargouille a bougé !
+route bavardage-donjon 5  | Pépito (clin d'œil)   | Fais-lui coucou.
+route bavardage-ville     | P.I.F. (fier)         | Ici, au moins, il y a du réseau.
+route bavardage-ville     | Pépito (surpris)      | Du quoi ?
+route bavardage-ville 2   | Pépito (surpris)      | Ils ont des chars sans roues !
+route bavardage-ville 2   | P.I.F. (blasé)        | Et toi, des chaussures sans lacets.
+route bavardage-ville 3   | P.I.F. (inquiet)      | Ces drones sont mes cousins.
+route bavardage-ville 3   | Pépito (rieur)        | Sympa, la famille !

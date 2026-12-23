@@ -168,7 +168,7 @@ static func blank() -> Dictionary:
 	# best: the record of the Histoire mode; bestEndless: the Run illimitée's
 	return {"v": 1, "coins": 0, "best": 0, "bestEndless": 0, "mode": "story", "loops": 0, "upgrades": {}, "musicVol": 7, "sfxVol": 7, "pixelFont": true,
 		"dangerRim": false, "alertShift": false, "showFps": false, "shake": 2, "quality": "", "full": true, "seenIntro": false,
-		"equipped": [], "powersOff": [], "xp": 0.0, "quests": [], "questsDone": 0, "questSteps": {}, "lastQuest": "", "rerollDay": "", "daily": {}, "stock": {}, "urns": 0, "urnBag": {"common": 0, "rare": 0, "legendary": 0}, "urnPity": {"r": 0, "l": 0}, "skins": {"owned": [], "worn": {}}, "online": {}, "mountsOff": [], "xpv": 2, "relic": 0, "storyTry": 0, "seen": {}, "keys": {}}
+		"equipped": [], "powersOff": [], "xp": 0.0, "quests": [], "questsDone": 0, "questSteps": {}, "lastQuest": "", "rerollDay": "", "daily": {}, "stock": {}, "urns": 0, "urnBag": {"common": 0, "rare": 0, "legendary": 0}, "urnPity": {"r": 0, "l": 0}, "skins": {"owned": [], "worn": {}}, "online": {}, "mountsOff": [], "xpv": 2, "relic": 0, "storyTry": 0, "dirBag": {}, "seen": {}, "keys": {}}
 
 static func _int(x) -> int:
 	if (x is int or x is float) and x > 0 and is_finite(float(x)):
@@ -188,6 +188,10 @@ static func sanitize(raw) -> Dictionary:
 	s["loops"] = _int(raw.get("loops"))
 	s["relic"] = mini(_int(raw.get("relic")), Game.RELIC_PIECES.size())   # 0.49: the relic's pieces won (Histoire)
 	s["storyTry"] = _int(raw.get("storyTry"))
+	if raw.get("dirBag") is Dictionary:              # (23/12) Histoire: the exchanges on the way not said yet (Game.DIR_BAG)
+		for k in raw["dirBag"]:
+			if k is String and k.length() < 32 and raw["dirBag"][k] is Array and s["dirBag"].size() < 80:
+				s["dirBag"][k] = (raw["dirBag"][k] as Array).slice(0, 60).map(func(x): return _int(x))
 	if raw.get("seen") is Dictionary:                # (0.70) what the home's novelty dots have been shown (quests, items, skins)
 		s["seen"] = raw["seen"]
 	for pair in [["musicVol", "music"], ["sfxVol", "sfx"]]:     # volumes go from 0 (off) to 10

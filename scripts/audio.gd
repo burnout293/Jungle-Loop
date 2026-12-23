@@ -12,6 +12,7 @@ const DUCK := 0.3                              # how much of the music is left o
 ## (0.89) Every piece of music as loud as the quietest one: tracks.json's "lufs" holds each file's loudness
 ## (BS.1770 integrated, measured on the file), and a louder file is brought down to this. Never up.
 const MUSIC_LUFS := -13.2
+const MUSIC_DB := -4.0                          # (23/12, his choice) the music under the effects, at every level of its slider
 # (0.89) The sounds heard again and again: each time a little higher or lower (up to this much), never the very same
 const VARY := {"jump": 0.04, "bounce": 0.04, "break": 0.05, "crate": 0.05, "thud": 0.05, "flap": 0.06, "dodge": 0.04,
 	"dash": 0.04, "roll": 0.04, "pop": 0.05, "rustle": 0.06, "bonk": 0.05, "touchdown": 0.07}
@@ -85,7 +86,7 @@ func gain_of(v: int) -> float:
 
 func _level() -> void:
 	var g = gain_of(music_vol) * (DUCK if ducked else 1.0)
-	player.volume_db = linear_to_db(maxf(0.0001, g)) + trim_db
+	player.volume_db = linear_to_db(maxf(0.0001, g)) + trim_db + MUSIC_DB
 
 ## (0.89) How much a file is brought down to sound as loud as the others (0: not measured, or the quietest).
 func trim_of(file: String) -> float:

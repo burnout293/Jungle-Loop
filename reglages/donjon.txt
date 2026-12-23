@@ -6,6 +6,8 @@
 #   2#  une voûte, au 2e étage : on court DESSUS, et la boule (la Sphère) roule collée DESSOUS, sur son rail.
 #       Un appui, en boule sous la voûte : du sol au rail, ou du rail au sol. À pied dessous : un appui court seulement.
 #   raccord   un tronçon court, posé seulement là où aucun autre ne tient
+#             sans aucune passerelle (« devant, … ») : le seul qui passe devant un grand décor, qui reste ainsi dégagé
+#   avec la Sphère, un grand tronçon sur deux au moins a une voûte ; 17 s au plus par tronçon (170 colonnes)
 #
 #   w  des pointes, du premier « w » au dernier, sur n'importe quel étage (3 colonnes : un appui court passe)
 #   W  un mur fissuré : la boule le casse, à pied c'est un coup
@@ -119,6 +121,28 @@ niveau 2
 1=      ========================================================
 0.  /  H      oro      H       D      www              H       D       H
 
+[les gradins]
+niveau 2
+2.                 o o     o o H   o o     o o     o o H   o o
+2=              ======================   =======================
+1.         o/o H   o o     o owww  o o     o o     o o H   o o     o o
+1=      ==============================   ===============================
+0.  /  H      oro      H      oro             www     oro      H      oro .
+
+[le tremplin de pierre]
+niveau 2
+2.                                 o o H   o o     o o D   o o
+2=                          ====================================
+1.                                 o o     o o H   o o     o o
+1=                              ================================
+0.     H               M    / oro     www     oro      H      oro    .
+
+[la passe d'armes]
+niveau 2
+1.         o o H   o o     o o r   o o     o o D   o o     o o H   o o
+1=      ==============================   ===============================
+0.  /  H       D      oro      H      oro     www      D      oro      H  .
+
 [les deux herses]
 niveau 2
 2.                                         o o     o o H   o o     o o r   o o     o o H   o o     o o H   o o     o o H   o o     o o
@@ -166,12 +190,12 @@ niveau 3
 
 [la herse et les pointes]
 niveau 3
-2.                      o o    o o H  o o r  o o H  o o    o o D  o o    o o H  o o    o o H  o o r  o o H  o o    o o H  o o    o o
-2#                    ################################################################################################################
+2.                      o o    o o H  o o r  o o H  o o    o o D  o o    o o H  o o    o o H  o o r  o o H  o o    o o H  o o    o o H  o o    o o
+2#                    ##############################################################################################################################
 1.        o o    o/o
 1=      ==============
-0.                                      u u u    V           u U u  u u u  u u u  u u u  vvvvv         u u u
-0.  /  H             H                    A    o o o       wwwwwwwwwwwwwwwwwwwwwww  A    o o o   www     A                                 .
+0.                                             u u u    V           u u u  u u u  u u u  u U u  vvvvv         u u u
+0.  /  H             H                           A    o o o       wwwwwwwwwwwwwwwwwwwwwww  A    o o o   www     A                                        .
 
 [le grand escalier]
 niveau 3
@@ -274,3 +298,33 @@ raccord
 1.         o o H   o o     o owww  o o
 1=      ================================
 0.  /  H      oro      H      oro         .
+
+[devant, le pas]
+niveau 1
+raccord
+0.     H      oro     www     oro      H
+
+[devant, les pièges]
+niveau 1
+raccord
+0.     H              www      H      oro
+
+[devant, la flèche]
+niveau 2
+raccord
+0.     H       D      oro     www      H
+
+[devant, les pointes]
+niveau 2
+raccord
+0.    www     oro     www      H      oro     www
+
+[devant, la rafale]
+niveau 3
+raccord
+0.     H      D     oro     D      H     oro    www
+
+[devant, le tambour]
+niveau 3
+raccord
+0.    www     H     oro    www     H     oro     H

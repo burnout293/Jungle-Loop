@@ -2098,7 +2098,7 @@ func react(ev: String) -> void:
 ## letters outlined, in his colour (Pépito green, P.I.F. violet), on two rows when long; it pops in and fades out.
 const DIR_SIZE := 10                   # its letters (art pixels)
 const DIR_ROW := 24                    # letters a row at most
-const DIR_COL := {"Pépito": Color("#8ee04a"), "P.I.F.": Color("#c3a6ff")}
+const DIR_COL := {"Pépito": Color("#8ee04a"), "P.I.F.": Color("#c3a6ff"), "Pointu": Color("#7fd8ff"), "Chef Massue": Color("#7fd8ff")}
 
 func _draw_dir(c: CanvasItem) -> void:
 	var l: Dictionary = run.dir_line
@@ -2117,6 +2117,10 @@ func _draw_dir(c: CanvasItem) -> void:
 	if l["who"] == "P.I.F." and not is_nan(pif_pos.x):
 		x = pif_pos.x
 		y = pif_pos.y - 16
+	elif l["who"] in Game.DIR_GUARDS and run.guards.size() == 2:   # (23/12) the guards, from behind him
+		var g = run.guards[Game.DIR_GUARDS.find(l["who"])]
+		x = sx(g.x)
+		y = (n(g.y) - 34) if g.get("glide", false) else floor_px(x) - 62
 	else:
 		x = n(run.sx) + 2
 		y = n(run.p.y) - 62

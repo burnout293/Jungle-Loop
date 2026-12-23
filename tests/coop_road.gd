@@ -53,7 +53,8 @@ func lay(seed_: int, opts: Dictionary) -> Array:
 		for o in r.obs:
 			if not seen.has(o) and not o.own and o.kind != "acid":   # (Vorace's acid: aimed at each hero apart)
 				seen[o] = true
-				out.append("%s %d %d" % [o.kind, roundi(o.x), roundi(o.y0 if o.amp > 0 else o.y)])
+				# (a flyer sent along a floor waits further or nearer, by the screen: what counts is where it meets him)
+				out.append("%s %d %d" % [o.kind, roundi(o.meet if o.lead > 0 else o.x), roundi(o.y0 if o.amp > 0 else o.y)])
 		for pl in r.plats:
 			if not seen.has(pl):
 				seen[pl] = true

@@ -871,10 +871,12 @@ static var ARROW_WARN := 1.25          # a flyer sent along a floor: its "!" sho
 const FOREST_SKIM := 132.0             # a spider that stops just over his hair (its middle over the floor)
 const FOREST_LOW_CEIL := 290.0         # ... just under a tap's height: a full press hits it
 static var ROAD_REST := [0.5, 1.4]   # seconds of calm after a section, and after a wave of them
+const ROAD_ROOM := 17.0             # seconds looked at ahead: more than the longest section (none would ever be laid else)
 static var ROAD_WAVE := 3            # sections in a wave
 static var ROAD_TALE := 2            # the usual patterns laid between two waves (only those that change the ground)
 const ROAD_TALES := ["hollow", "hills", "ledge", "stairs", "perch", "hop", "row", "nest", "spiders", "wave", "padchain", "padzig", "log", "gallery"]
 static var ROAD_STEP := 330.0          # metres between two steps of difficulty
+static var DG_FM := 2.2                # its swarms: so many times rarer (they empty the road before them)
 static var DG_FIRST := 1.5             # the dungeon's first step (the forest's: 1): it comes after two levels
 static var roads := {}                 # biome -> its sections, read the first time they are wanted
 const BAT_EVERY := 9                   # with the Vol: a bat over the sections' top floor every so many columns, so that
@@ -1003,6 +1005,8 @@ class Section:
 	var from := 0.0                # metres: not before
 	var cols := 0
 	var link := false              # (short) only where no other one fits
+	var vault := false             # it has a vault: the ball's way under it
+	var flat := false              # no floor of its own: it may run in front of a Pano of the dungeon
 	var rows: Array = []           # [floor, "=", "#" or ".", its text]
 
 class Part:
@@ -1224,6 +1228,7 @@ class Run:
 	var block_end := 0.0
 	var sec = null                 # (19/12) the road's section being laid: {"s": Section, "c": column, "k": difficulty}
 	var sec_n := 0                 # ... how many laid so far
+	var sec_dry := 0               # ... the long ones without a vault since the last one with (the dungeon)
 	var sec_last: Array = []       # ... the last ones' names (not again at once)
 	var sec_tale := 0              # usual patterns still to come before the next wave
 	var secs: Array = []           # ... where each one lies: {"x0", "x1", "name", "k"}
@@ -1338,6 +1343,10 @@ class Run:
 	var dir_marks: Array = []          #   places to comment once passed: [{kind, x}] (a nest's end)
 	var dir_tnt := false               #   the throw was commented: the blast's outcome next
 	var dir_started := false           #   the first exchange, out of the temple
+	var dir_end := -INF                # (23/12) when the last line ended; seconds before they chat about nothing;
+	var dir_chat := 26.0               #   the place they know, when to comment the new one (-1: nothing to say)
+	var dir_biome := -1
+	var dir_place_t := -1.0
 	var out := 0                       # out of the temple: 0 running out (Histoire: the camera still), 1 the camera
 	var catch_from := 0.0              #   catching him up (from where he was on screen, since when), 2 following
 	var catch_t := 0.0
@@ -1588,6 +1597,9 @@ static func set_road(biome: int, text: String) -> void:
 			var body = line.substr(3)
 			cur.rows.append([int(line[0]), line[1], body])
 			cur.cols = maxi(cur.cols, body.strip_edges(false, true).length())
+	for s in found:
+		s.flat = not s.rows.any(func(r): return r[1] != ".")
+		s.vault = s.rows.any(func(r): return r[1] == "#")
 	roads[biome] = found.filter(func(s): return s.cols > 0)
 
 ## The sections of a biome's road (none: its patterns are drawn at random).
@@ -1612,10 +1624,7 @@ static func road_open(run: Run, x: float) -> bool:
 	if run.sec != null and (absf(run.sec["x"] - x) > 1.0 or run.sec["b"] != b):   # cut short by something else on the
 		run.sec = null                               # road: never taken up again further on (its brambles without their walkway)
 	if run.sec == null:                              # (once begun, it is not cut for an animal nor for a swarm due)
-		var least = INF
-		for s in sections(b):
-			least = minf(least, s.cols)
-		if run.fm_due or road_room(run, x) < least * ROAD_CELL:
+		if run.fm_due or not _road_fits(run, x):
 			return false
 		if run.chase_due > 0 and x / PPM >= run.chase_due:
 			return false
@@ -1625,17 +1634,17 @@ static func road_open(run: Run, x: float) -> bool:
 
 ## How many seconds of road are free from x on, before what is due further on (the guards' talks, Vorace, the next
 ## scenery, a Pano of the dungeon): a section that does not fit is never begun.
-static func road_room(run: Run, x: float) -> float:
+static func road_room(run: Run, x: float, flat := false) -> float:
 	var v = lay_speed(run, x)
 	var b = biome_at(run, x)
-	var room = 12.0
-	if b == 3:
+	var room = ROAD_ROOM
+	if b == 3 and not flat:
 		room = clampf((pano_gap(run, x).x - x) / v, 0.0, room)
 	for z in run.talk_zones:
 		var stop: float = z["x0"] + (0.0 if run.coop else run.held) - 900
 		if not z["done"] and stop > x - 900:
 			room = minf(room, (stop - x) / v)
-	for k in 24:
+	for k in ceili(ROAD_ROOM * 2):
 		if k * 0.5 >= room:
 			break
 		var at = x + (k + 1) * 0.5 * v
@@ -1643,6 +1652,12 @@ static func road_room(run: Run, x: float) -> float:
 				or (run.coop and at >= run.coop_xb - COOP_CALM and at < run.coop_xb + COOP_VIEW):
 			return minf(room, k * 0.5)
 	return room
+
+## Whether any section fits at x (a flat one does not mind the Panos).
+static func _road_fits(run: Run, x: float) -> bool:
+	var room = road_room(run, x) / ROAD_CELL
+	var bare = road_room(run, x, true) / ROAD_CELL
+	return sections(biome_at(run, x)).any(func(s): return s.cols <= (bare if s.flat else room))
 
 ## How hard the sections are at x: 1 at first, one more every ROAD_STEP metres. The dungeon's counts from its door (its
 ## own things to learn), a little more the further the run has come.
@@ -1663,9 +1678,10 @@ static func _road_pick(run: Run, x: float) -> Section:
 	var at = run.sec_n % ROAD_WAVE
 	var want = clampi(floori(road_level(run, x) + (float(at) / maxf(1.0, ROAD_WAVE - 1) - 0.5)), 1, 3)
 	var room = road_room(run, x) / ROAD_CELL
-	var fits = all.filter(func(s): return s.cols <= room and not s.link)
-	if fits.is_empty():                              # little room: the short ones
-		fits = all.filter(func(s): return s.cols <= room)
+	var fits = all.filter(func(s): return s.cols <= room and not s.link and not s.flat)
+	if fits.is_empty():                              # little room: the short ones, or those that run in front of a Pano
+		var bare = road_room(run, x, true) / ROAD_CELL
+		fits = all.filter(func(s): return s.cols <= (bare if s.flat else room))
 	var pool: Array = []
 	for s in fits:
 		if s.from > m or s.level > want or s.name in run.sec_last:
@@ -1674,6 +1690,12 @@ static func _road_pick(run: Run, x: float) -> Section:
 			pool.append(s)
 	if pool.is_empty():
 		pool = fits.filter(func(s): return s.level <= want and s.from <= m)
+	if run.lvl("sphere") > 0 and run.sec_dry >= 1:   # (23/12) with the ball, a vault at least every other long section
+		var roofs = pool.filter(func(s): return s.vault)
+		if roofs.is_empty():
+			roofs = fits.filter(func(s): return s.vault and s.level <= want and s.name != run.sec_last.back())
+		if not roofs.is_empty():
+			pool = roofs
 	return wpick(pool if not pool.is_empty() else (fits if not fits.is_empty() else all))
 
 ## Lays the next columns of the section under way (or begins one), and moves next_x on. Everything comes from x,
@@ -1682,6 +1704,7 @@ static func lay_road(run: Run, x: float) -> void:
 	var cw = lay_speed(run, x) * ROAD_CELL
 	if run.sec == null:
 		var s = _road_pick(run, x)
+		run.sec_dry = 0 if s.vault else run.sec_dry + (0 if s.link or s.flat else 1)
 		run.sec_last.append(s.name)
 		if run.sec_last.size() > 4:
 			run.sec_last.pop_front()
@@ -1704,6 +1727,8 @@ static func lay_road(run: Run, x: float) -> void:
 			var e = _road_run(text, c)
 			if row[1] == "#":
 				add_vault(run, x + (c - c0) * cw, x + (e - c0) * cw, GROUND - FLOOR_H * row[0])
+				if run.lvl("sphere") > 0 and not run.dir_cd.has("voute"):
+					run.dir_marks.append({"kind": "voute", "x": x + (c - c0) * cw - DIR_AHEAD})
 				far = maxf(far, x + (e - c0) * cw)
 			else:
 				var pl = add_branch(run, x + (c - c0) * cw, (e - c) * cw, row[0])
@@ -1724,6 +1749,8 @@ static func lay_road(run: Run, x: float) -> void:
 					"v": add_spikes(run, x0, long, under, true)
 					_: _tube(run, x0, maxf(TUBE_W, long), GROUND, GROUND - FLOOR_H * VAULT_N, text[c] == "T", TUBE_SHAPES[W.randi() % TUBE_SHAPES.size()])
 			elif text[c] != " ":
+				if text[c] == "W" and run.lvl("sphere") > 0 and not run.dir_cd.has("breches"):
+					run.dir_marks.append({"kind": "breches", "x": x + (c - c0) * cw - DIR_AHEAD})
 				_road_thing(run, text[c], x + (c - c0 + 0.5) * cw, row[0])
 	if tier_of(run) >= 2:
 		for c in range(c0, c1):
@@ -1808,6 +1835,7 @@ static func bounce(run: Run, o: Obs) -> void:
 	o.squash = 1.0
 	p.y = minf(p.y, o.y + 8)
 	jump(run, -SHROOM_V * sqrt(maxf(0.25, run.grav())))
+	dir_maybe(run, "champignon", 0.5)
 	p.sprung = true
 	p.jumps = 1
 	p.squash = 1
@@ -2084,9 +2112,12 @@ static func set_talks(text: String) -> void:
 			PROLOGUE.append(said)
 			continue
 		if place == "route" and words.size() >= 2:   # (0.82) on the way, P.I.F. and Pépito: by situation
+			var nth = maxi(1, int(words[2])) if words.size() >= 3 and words[2].is_valid_int() else 1   # (23/12) « route tnt 2 »
 			if not DIR_LINES.has(words[1]):
 				DIR_LINES[words[1]] = []
-			DIR_LINES[words[1]].append(said)
+			while DIR_LINES[words[1]].size() < nth:
+				DIR_LINES[words[1]].append([])
+			DIR_LINES[words[1]][nth - 1].append(said)
 			continue
 		var at = -1.0 if place in ["depart", "départ", "temple"] else (float(place) if place.is_valid_float() else NAN)
 		if place == "falaise":                       # (0.54) before the cliff, after Vorace
@@ -2218,8 +2249,21 @@ static func skip_talk(run: Run) -> void:
 # (DIR_SAUTE_CHANCE) shouts « SAUTE !!! »; no jump in DIR_SAUTE_WAIT s: « Non, je rigole » or another; the third
 # time Pépito cuts him short and that is the end of it.
 
-## The lines of each situation: {key: [« who@face|text »]} (a text with « // »: one of them, at random).
+# (23/12, « apporter un peu de variété ») Several exchanges for one situation (« route tnt 2 »): the first one first,
+# then the others in a shuffled order, none twice before all have been said (DIR_BAG, kept in the save from one run to
+# the next). More situations (the blows, the near misses, the floors, the leaves, the animals, the swarms...), words
+# about nothing after a quiet while (DIR_CHAT), and the guards shouting from behind when they are after him.
+
+## The exchanges of each situation: {key: [[« who@face|text »]]} (a text with « // »: one of them, at random).
 static var DIR_LINES := {}
+static var DIR_BAG := {}               # key -> the exchanges not said yet, in the order they will be
+static var DIR_LAST := {}              # key -> the last one said
+static var DIR_REST := 7.0             # s of quiet after an exchange, before another situation is commented
+static var DIR_CHAT := [20.0, 34.0]    # s of quiet before they chat about nothing
+const DIR_AHEAD := 1100.0              # how far before the first vault, the first wall, P.I.F. explains it
+const DIR_PLACES := ["foret", "hauteurs", "ville", "donjon"]
+const DIR_GUARDS := ["Pointu", "Chef Massue"]
+const DIR_NOW := ["debut", "tnt", "saute", "touche", "dernier-coeur", "vorace"]   # never kept waiting by DIR_REST
 static var DIR_MIN := 1.0
 static var DIR_MAX := 3.5
 static var DIR_BASE := 0.55
@@ -2229,7 +2273,7 @@ static var DIR_COOLDOWN := 20.0
 static var DIR_IDLE := 3.0
 static var DIR_SAUTE_CHANCE := 0.4
 static var DIR_SAUTE_WAIT := 2.0
-const DIR_ONCE := ["debut", "vorace", "saute-stop", "breches", "voute"]   # (0.87: level 3's corridor, once)
+const DIR_ONCE := ["debut", "vorace", "saute-stop", "breches", "voute", "etage", "rail", "mur"]   # (0.87: level 3's vault and walls, once)
 
 ## How long a line on the way stays: its length's time, between DIR_MIN and DIR_MAX.
 static func dir_time(text: String) -> float:
@@ -2245,13 +2289,19 @@ static func dir_say(run: Run, key: String, cut: bool = false, after: bool = fals
 		return false
 	if run.t - last < DIR_COOLDOWN:
 		return false
+	if not cut and not after and not key in DIR_NOW and run.t - run.dir_end < DIR_REST:
+		return false
+	var busy = not run.dir_line.is_empty() or not run.dir_queue.is_empty()
+	if busy and not cut and not after:
+		return false
+	var nth = _dir_pick(run, key)
+	if nth < 0:
+		return false
 	if cut:
 		run.dir_queue.clear()
 		run.dir_line = {}
 		run.dir_gap = 0.0
-	elif not after and (not run.dir_line.is_empty() or not run.dir_queue.is_empty()):
-		return false
-	for l in DIR_LINES[key]:
+	for l in DIR_LINES[key][nth]:
 		var cut_at = str(l).find("|")
 		var wf = str(l).substr(0, cut_at)
 		var text = str(l).substr(cut_at + 1)
@@ -2261,6 +2311,50 @@ static func dir_say(run: Run, key: String, cut: bool = false, after: bool = fals
 		run.dir_queue.append({"who": wf.get_slice("@", 0), "face": wf.get_slice("@", 1) if "@" in wf else "", "text": text, "dur": dir_time(text)})
 	run.dir_cd[key] = run.t
 	return true
+
+## Which exchange of a situation comes next: the first one at first, then the others shuffled, none twice before all
+## have been said. One where a guard speaks needs them after him (-1: none now).
+static func _dir_pick(run: Run, key: String) -> int:
+	var all: Array = DIR_LINES[key]
+	var known = DIR_BAG.has(key)
+	var bag: Array = (DIR_BAG.get(key, []) as Array).map(func(k): return int(k)).filter(func(k): return k >= 0 and k < all.size())
+	for round_ in 2:
+		if bag.is_empty() or round_ == 1:
+			var more = range(all.size()).filter(func(k): return not k in bag and not all[k].is_empty())
+			more.shuffle()
+			if not known and 0 in more:
+				more.erase(0)
+				more.push_front(0)
+			elif more.size() > 1 and more[0] == int(DIR_LAST.get(key, -1)):
+				more.push_back(more.pop_front())
+			bag.append_array(more)
+		for k in bag:
+			if _dir_can(run, all[k]):
+				bag.erase(k)
+				DIR_BAG[key] = bag
+				DIR_LAST[key] = k
+				return k
+	return -1
+
+static func _dir_can(run: Run, lines: Array) -> bool:
+	for l in lines:
+		if str(l).get_slice("|", 0).get_slice("@", 0) in DIR_GUARDS and not (guards_after(run) or gliders_after(run)):
+			return false
+	return true
+
+## A situation commented one time in so many.
+static func dir_maybe(run: Run, key: String, chance: float, cut: bool = false) -> void:
+	if run.mode == "story" and not run.coop and randf() < chance:
+		dir_say(run, key, cut)
+
+## Words about nothing: of this place, of anywhere, or the guards behind him (as many chances as each has exchanges).
+static func _dir_chat(run: Run) -> bool:
+	var pool: Array = []
+	for key in ["bavardage", "bavardage-" + DIR_PLACES[clampi(run.biome, 0, 3)], "gardes"]:
+		if DIR_LINES.has(key) and (key != "gardes" or guards_after(run) or gliders_after(run)):
+			for i in DIR_LINES[key].size():
+				pool.append(key)
+	return not pool.is_empty() and dir_say(run, pool[randi() % pool.size()])
 
 ## Each frame (Histoire, alone): the line shown, the next one; what sets them off (the start, being idle).
 static func dir_update(run: Run, d: float, input: Controls) -> void:
@@ -2276,6 +2370,8 @@ static func dir_update(run: Run, d: float, input: Controls) -> void:
 		if run.dir_line["age"] >= run.dir_line["dur"]:
 			run.dir_line = {}
 			run.dir_gap = DIR_GAP
+			run.dir_end = run.t
+			run.dir_chat = rnd(DIR_CHAT[0], DIR_CHAT[1])
 	elif run.dir_gap > 0:
 		run.dir_gap -= d
 	elif not run.dir_queue.is_empty():
@@ -2293,8 +2389,22 @@ static func dir_update(run: Run, d: float, input: Controls) -> void:
 			run.dir_marks.erase(m)
 			if m["kind"] == "nid":
 				dir_say(run, "nid")
-			elif m["kind"] == "breches" or m["kind"] == "voute":   # (0.87) level 3's corridor ahead: P.I.F. explains
-				dir_say(run, m["kind"], true)
+			elif m["kind"] == "breches" or m["kind"] == "voute":   # (0.87) level 3's vault or wall ahead: P.I.F. explains
+				dir_say(run, m["kind"], false, true)
+	if run.biome != run.dir_biome:                   # (23/12) a new place, a moment after its door
+		if run.dir_biome >= 0:
+			run.dir_place_t = run.t + 3.0
+		run.dir_biome = run.biome
+	if run.dir_place_t >= 0 and run.t >= run.dir_place_t and not talking(run):
+		run.dir_place_t = -1.0
+		dir_say(run, "arrivee-" + DIR_PLACES[clampi(run.biome, 0, 3)], false, true)
+	if run.p.plat != null and run.p.plat.kind in ["branch", "gang"] and run.mount == null:   # ... up on a first walkway
+		dir_say(run, "etage")
+	if run.dir_line.is_empty() and run.dir_queue.is_empty() and run.boss == null and run.eagle == null and run.fm == null and not talking(run):
+		run.dir_chat -= d
+		if run.dir_chat <= 0:
+			run.dir_chat = rnd(DIR_CHAT[0], DIR_CHAT[1])
+			_dir_chat(run)
 	var touched = input.pressed or input.hold
 	var quiet = run.dir_line.is_empty() and run.dir_queue.is_empty()   # (idle counts only while they are quiet)
 	run.dir_idle = 0.0 if touched or not quiet else run.dir_idle + d
@@ -2616,7 +2726,9 @@ static var PANO_GAPS := true                         # (off: the road lab, each 
 
 ## Whether place `i` is one where a free Pano stands, in that biome.
 static func pano_drawn(i: int, biome: int) -> bool:
-	return i >= 1 and Art.h01(i, 83) >= (0.7 if biome == 3 else 0.45)
+	if biome == 3:                                   # (19/12) far enough apart for its longest sections between two
+		return i >= 1 and i % 3 == 2
+	return i >= 1 and Art.h01(i, 83) >= 0.45
 
 ## The next dungeon Pano's stretch kept free of the road's floors, from x on (game units), or (INF, INF).
 static func pano_gap(run: Run, x: float) -> Vector2:
@@ -2785,6 +2897,7 @@ static func breach(run: Run, o: Obs, rolled: bool) -> void:
 			c.tvy = rnd(-700, -200)
 	run.shake = maxf(run.shake, 0.45)
 	run.events.append("smash")
+	dir_maybe(run, "mur", 0.7)
 
 ## A rare floating thing: an hourglass (a brake) or, once a run, an urn (0.55: no feather), zigzagging up and
 ## down within reach of a jump. For two: nothing (the hourglass would change one player's speed; the bubble is
@@ -4232,6 +4345,7 @@ static func hit(run: Run, o: Obs) -> void:
 		run.shake = 0.35
 		pop(run, "OUF !", Color("#c9f27a"), 16)
 		run.events.append("leafbreak")
+		dir_maybe(run, "bouclier-casse", 0.8, true)
 		return
 	_scatter_leaves(run)
 	if run.god:                                      # the debug menu's invincibility
@@ -4256,6 +4370,10 @@ static func hit(run: Run, o: Obs) -> void:
 		run.p.inv = HURT_INV
 		burst(run, run.cam + run.sx, run.p.y - 40, Color("#ff4d6d"), 12, 300)
 		run.events.append("hurt")
+		if run.hearts == 1 and not run.god:
+			dir_maybe(run, "dernier-coeur", 1.0, true)
+		else:
+			dir_maybe(run, "touche", 0.6, true)
 		return
 	_knock_out(run)
 
@@ -4901,9 +5019,11 @@ static func _clean(run: Run, level: int) -> void:
 	if run.leaves >= LEAF_FULL and not had:
 		pop(run, "BOUCLIER DE FEUILLES !", Color("#c9f27a"), 16)
 		run.events.append("leafshield")
+		dir_maybe(run, "bouclier", 0.8)
 	else:
 		pop(run, "EXPLOIT !" if level >= 3 else "SANS FAUTE !", Color("#ffd35c") if level >= 3 else Color("#c9f27a"), 16)
 		run.events.append("clean")
+		dir_maybe(run, "sans-faute", 0.4)
 
 static func _spoil_section(run: Run) -> void:
 	var px = run.cam + run.sx
@@ -4967,6 +5087,7 @@ static func graze(run: Run, o: Obs) -> void:
 	var cy = clampf(run.p.y - HERO_H / 2, o.y, o.y + o.h)
 	burst(run, cx, cy, Color(GRAZE_COLS[mini(n_, GRAZE_COLS.size()) - 1]), 6 + 2 * mini(n_, 4), 220)
 	run.events.append("graze")
+	dir_maybe(run, "frole-serie" if n_ >= 3 else "frole", 0.6 if n_ >= 3 else 0.2)
 
 ## (0.73) Out of the Sphère's mode at once (a mount's back, the heights).
 static func _unroll(run: Run) -> void:
@@ -5118,6 +5239,8 @@ static func _flip(run: Run, up: bool) -> void:
 	p.vy = -VAULT_PUSH if up else VAULT_PUSH
 	burst(run, run.cam + run.sx, p.y - (0.0 if up else BALL_TALL), Color("#7fd8ff"), 8, 160)
 	run.events.append("flip")
+	if up:
+		dir_maybe(run, "rail", 0.7)
 
 ## A vault of the dungeon over him (no room for the rotor under it).
 static func _vault_near(run: Run, px: float) -> bool:
@@ -5190,6 +5313,7 @@ static func wave(run: Run) -> void:
 	f.hit = false
 	f.ghost = run.lvl("drunk") > 0 and randf() < DRUNK[run.lvl("drunk")]
 	run.events.append("fm")
+	dir_maybe(run, "nuee", 0.6)
 
 ## (0.56) The city's drones: seconds before their beam burns (negative: burning or done), -9 when none.
 static func laser_in(f) -> float:
@@ -5234,6 +5358,8 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 		nf.biome = biome_at(run, px)
 		nf.waves = 1 + (1 if run.dist > 450 and W.randf() < 0.6 else 0) + (1 if run.dist > 900 and W.randf() < 0.5 else 0)
 		nf.aim = 1.7
+		if nf.biome == 3 and ROAD_ON:                # (19/12) the dungeon: its sections before all
+			nf.waves = mini(nf.waves, 2)
 		nf.wall = nf.biome == 3 and run.dist > 450 and not run.coop and run.lvl("sphere") > 0 and W.randf() < WISP_WALL   # (0.59; its pipe: for the ball)
 		run.fm = nf
 		wave(run)
@@ -5305,7 +5431,7 @@ static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 		return
 	run.fm = null
 	run.fm_due = false
-	run.next_fm = run.dist + wrnd(FM_NEXT[0], FM_NEXT[1])
+	run.next_fm = run.dist + wrnd(FM_NEXT[0], FM_NEXT[1]) * (DG_FM if run.biome == 3 and ROAD_ON else 1.0)
 	run.next_x = maxf(run.next_x, run.cam + run.view_w + 150)   # obstacles come back from beyond the screen
 
 # ---------- update ----------
@@ -6180,6 +6306,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				p.jumps = 1
 			burst(run, it.x, p.y - 70, Color("#ffd35c"), 16, 260)
 			run.events.append("mount")
+			dir_say(run, "monture-" + it.kind)
 
 		run.h = maxf(0, (floor_at(run, px) - p.y) / PPM)
 		run.max_h = maxf(run.max_h, run.h)
@@ -6555,6 +6682,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				else:
 					add_gold(run, HEART_GOLD)
 				run.events.append("heart")
+				dir_maybe(run, "coeur", 0.7)
 				burst(run, c.x, c.y, Color("#ff6b8a"), 14, 260)
 			elif c.gem != "":
 				add_gold(run, GEMS.get(c.gem, 10))

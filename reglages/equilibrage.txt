@@ -69,6 +69,7 @@ or sans faute                 | 3        # pièces d'or pour un « Sans faute ! 
 
 [donjon]                                   # (19/12) niveau 3 : ses tronçons sont dessinés dans reglages/donjon.txt ; repos, vagues et palier : ceux de la forêt
 premier palier                | 1.5      # sa difficulté à l'entrée (la forêt commence à 1), puis un cran tous les « palier » mètres
+nuees plus rares              | 2.2      # fois plus espacées que dans les autres décors (elles vident la route avant elles)
 élan vers la voûte            | 7.5      # m/s : la boule envoyée contre la voûte, ou vers le sol
 
 [objets]
@@ -195,3 +196,5 @@ meme situation pas avant    | 20       # s : une situation n'est pas recommenté
 sans rien faire avant saute | 3        # s sans toucher l'écran, au sol, avant que P.I.F. puisse crier « SAUTE !!! »
 chance de saute             | 40       # % : chaque fois, la chance qu'il le crie
 attente apres saute         | 2        # s : sans saut, il dit « Non, je rigole » (ou l'autre phrase)
+silence entre deux echanges  | 7        # s : après un échange, avant de commenter autre chose (sauf la TNT, un coup reçu, le dernier cœur et Vorace)
+bavardage apres              | 20 / 34  # s de silence, de … à … : ils se mettent à parler de rien (ou les gardes crient derrière)

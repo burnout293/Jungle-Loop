@@ -19,6 +19,9 @@ sec("le bond",          2, 8, "H.M.rW.A.sW.s", "",   vault="  {=H=D=HrH=H=>", ra
 sec("les chaînes",      2, 8, "HrHrsrHr",    "<H=s|H=>", " <H=H|=>")
 sec("la fosse de fer",  2, 8, "H.wwwwww.Hr", "<=|=H|=H==>")
 sec("l'archer",         2, 8, "HrHDs.HDH",      "<D=H=D=>")
+sec("les gradins",      2, 8, "HrHr.srHr",   "<H=s|=H=>", " <=H|=H>")
+sec("le tremplin de pierre", 2, 8, "H.MrsrHr",  "   <=H=>",   "  {=H=D>")
+sec("la passe d'armes", 2, 8, "HDrHrsDrH",   "<H=r|D=H>")
 sec("les deux herses",  2, 8, "HrHr..rA.A.sA.H",  "<H=H>", vault="    <=H=r=H=H=H=>", rail="........V.V..V.")
 
 sec("le tuyau",         2, 8, "H.T.H..rWH.WsA",   "<=H==>", vault="     <=H=r=H=H=>", rail="..........V...")
@@ -27,7 +30,7 @@ sec("la trappe",        2, 8, "HrHr..rWH.A...HrH",    "<H=>", vault="   <=H=H=t=
 # ---- level 3 (beats of 0.7 to 0.8 s): the beat quickens, everything at once
 sec("l'horloge",        3, 7, "H.H.rA.A.A.AsW.H", "<=>", vault="  <=H=H=DHrH=r=H=>", rail="......V.V.V...V.")
 sec("le pilon",         3, 7, "H.H.rW.AW.sA.WH", "<=>", vault="  <=H=D=HrH=HH=r=>", rail=".........V..V..")
-sec("la herse et les pointes", 3, 7, "H.H..A..wwwA.sA", "<=>", vault="  <=HrH=D=H=HrH=H=>", rail="......V.....v..")
+sec("la herse et les pointes", 3, 7, "H.H...A..wwwA.sA", "<=>", vault="  <=HrH=D=H=HrH=H=H=>", rail=".......V.....v..")
 sec("le grand escalier", 3, 7, "H.M.wwwwww...H.Hr", "<==H=|=H==|=H=>", "  {=H=|=H=H=D>")
 sec("la volée de fer",  3, 7, "HrsrHrsrHr",  "<H=s=H|==>", " <==H|==H>")
 sec("le cœur du donjon", 3, 7, "HrM..rA.AHW.A", "<H>", vault="  {=HrH=D=H=HH=>", rail=".......V...V.")
@@ -44,3 +47,11 @@ sec("raccord, le saut",   1, 8, "HrH",    "<=>",  link=True)
 sec("raccord, la flèche", 1, 8, "H.D.H",  "<H=>", link=True)
 sec("raccord, le trou",   2, 8, "H.wws",   "<=|=>", link=True)
 sec("raccord, la cage",   2, 8, "HrHr",  "<H=s>", link=True)
+
+# ---- in front of the big scenes (Panos), which stay free of any walkway: the ground alone, tight
+sec("devant, le pas",      1, 8, "HrsrH", link=True)
+sec("devant, les pièges",  1, 8, "H.sHr", link=True)
+sec("devant, la flèche",   2, 8, "HDrsH", link=True)
+sec("devant, les pointes", 2, 8, "srsHrs", link=True)
+sec("devant, la rafale",   3, 7, "HDrDHrs", link=True)
+sec("devant, le tambour",  3, 7, "sHrsHrH", link=True)

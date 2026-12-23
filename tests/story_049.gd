@@ -36,10 +36,15 @@ func _init() -> void:
 	check(first(t1, -1).begins_with("Halte, voleur"), "1er essai : la première rencontre")
 	check(Game.talks_for(2, 0) != t1 and first(Game.talks_for(2, 0), -1).begins_with("Et voilà"), "2e essai : ramené sur la broche")
 	check(first(Game.talks_for(4, 0), -1).contains("quatre morceaux"), "4e essai : les quatre morceaux")
-	check(first(Game.talks_for(6, 0), -1) == first(Game.talks_for(2, 0), -1), "6e essai : reprend le 2e")
-	check(first(Game.talks_for(9, 0), -1) == first(Game.talks_for(5, 0), -1), "9e essai : reprend le 5e")
+	var starts := {}
+	for k in range(1, 9):
+		starts[first(Game.talks_for(k, 0), -1)] = true
+	check(starts.size() == 8, "8 essais, 8 dialogues de départ différents (%d)" % starts.size())
+	check(first(Game.talks_for(9, 0), -1) == first(Game.talks_for(2, 0), -1), "9e essai : reprend le 2e")
+	check(first(Game.talks_for(12, 0), -1) == first(Game.talks_for(5, 0), -1), "12e essai : reprend le 5e")
 	check(first(Game.talks_for(1, 1), -1).contains("battu Vorace"), "la couronne gagnée une fois : son 1er dialogue (0.74 : sans relique au départ)")
-	check(first(Game.talks_for(3, 1), -1) == first(Game.talks_for(2, 1), -1), "jade, 3e essai : reprend le 2e du jade")
+	check(first(Game.talks_for(3, 1), -1) != first(Game.talks_for(2, 1), -1), "jade, 3e essai : un dialogue à lui")
+	check(first(Game.talks_for(4, 1), -1) == first(Game.talks_for(2, 1), -1), "jade, 4e essai : reprend le 2e du jade")
 	check(first(Game.talks_for(1, 3), -1) == first(Game.talks_for(1, 1), -1), "3 morceaux sans dialogue écrit : ceux du jade")
 	for n in range(1, 12):
 		for c in [0, 1]:

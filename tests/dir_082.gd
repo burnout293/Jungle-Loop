@@ -41,7 +41,9 @@ func _init() -> void:
 	check(Game.dir_time("!") == Game.DIR_MIN and Game.dir_time("x".repeat(200)) == Game.DIR_MAX, "une durée minimale et une maximale")
 
 	Game.DIR_SAUTE_CHANCE = 0.0                      # (the jump gag apart, at the end)
+	Game.DIR_CHAT = [1e9, 1e9]                       # (23/12: their words about nothing: tests/dialogues_086.gd)
 	var r = Game.new_run(Game.story_kit(0), "story", 5)
+	r.dir_chat = 1e9
 	r.exploded = true
 	r.blast_t = r.t
 	var first = play(r, 1.6)
@@ -75,9 +77,10 @@ func _init() -> void:
 
 	Game.DIR_SAUTE_CHANCE = 1.0                      # the jump gag, every time
 	Game.DIR_COOLDOWN = 0.0
+	Game.DIR_REST = 0.0
 	r.dir_idle = 0.0
 	var g1 = play(r, Game.DIR_IDLE + 0.2 + 1.2 + Game.DIR_SAUTE_WAIT + 3.0)
-	check(g1.size() >= 2 and g1[0] == "P.I.F.|SAUTE !!!" and (g1[1] == "P.I.F.|Non, je rigole." or g1[1] == "P.I.F.|C'était pour voir si tu suivais."), "sans rien faire : « SAUTE !!! », puis sans saut « Non, je rigole » ou l'autre")
+	check(g1.size() >= 2 and g1[0] == "P.I.F.|SAUTE !!!" and g1[1].trim_prefix("P.I.F.|") in str(Game.DIR_LINES["saute-blague"][0][0]).split("|")[1].split(" // "), "sans rien faire : « SAUTE !!! », puis sans saut « Non, je rigole » ou l'autre")
 	r.dir_idle = 0.0
 	var g2 = play(r, Game.DIR_IDLE + 0.8 + 2.5, Game.DIR_IDLE + 0.8)
 	check(g2.size() == 1 and g2[0] == "P.I.F.|SAUTE !!!", "il saute aussitôt : rien de plus")

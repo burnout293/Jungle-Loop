@@ -176,9 +176,9 @@ func _start() -> void:
 	var r: Game.Run = main.run
 	r.god = opts["god"]
 	for id in opts["up"]:                            # (0.84) a rule item (--up=lavaFloor): on the run itself (its top level)
-		if SaveData.is_rule(id):
-			r.up = r.up.duplicate()
-			r.up[id] = SaveData.upgrade(id)["costs"].size()
+		if SaveData.is_rule(id) or (opts["mode"] == "story" and Game.forced_seed >= 0):   # (19/12) ... or Histoire's powers,
+			r.up = r.up.duplicate()                    # its own kit being imposed: as dump_road.gd gives them
+			r.up[id] = SaveData.upgrade(id)["costs"].size() if SaveData.is_rule(id) else 1
 	Game.rules_setup(r)
 	r.gold = opts["gold"]
 	main._fill_hud()
@@ -202,6 +202,8 @@ func _start() -> void:
 		it.kind = opts["mount"]
 		it.y = Game.GROUND - Game.ZIG_LOW
 		r.items.append(it)
+	if route != null:                                # (19/12) the plan's road has no animal to ride (dump_road.gd)
+		r.mounts = []
 	if opts["biome"] >= 0:                            # the scenery to start in
 		r.biome = opts["biome"]
 		r.prev_biome = opts["biome"]
@@ -246,6 +248,7 @@ var last_state := ""
 
 func _exit_tree() -> void:
 	if opts["sounds"] and t > 0:                       # (0.89) each sound, how often a minute
+		print("MUSIC %.1f dB" % Audio.player.volume_db)
 		var names = Audio.played.keys()
 		names.sort_custom(func(x, y): return Audio.played[x] > Audio.played[y])
 		for k in names:

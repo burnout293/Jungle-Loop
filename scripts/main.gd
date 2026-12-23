@@ -3,7 +3,7 @@ extends Node
 ## The screen is 1280 x 720 units, shown in 16:9 with bars around it (project settings); one art
 ## pixel is U units, and the interface is measured in art pixels like the web version's (--ui).
 
-const VERSION := "0.85.0"
+const VERSION := "0.86.0"
 const U := 2.25
 const W := 1280.0
 const H := 720.0
@@ -5570,6 +5570,7 @@ func go(name: String) -> void:
 				save["storyTry"] = int(save["storyTry"]) + 1
 				Game.STORY_TRY = int(save["storyTry"])
 				Game.STORY_CHAP = int(save["relic"])
+				Game.DIR_BAG = save["dirBag"]         # (23/12) what they have not said yet, from one run to the next
 			var day = Daily.of_day() if daily_on else {}
 			if daily_on:                             # (0.57) the Course du jour: its seed, its items, its rule
 				run = Game.new_run(day["kit"], "endless", int(day["seed"]))

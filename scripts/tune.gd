@@ -38,9 +38,12 @@ const KEYS := {
 		"sans rien faire avant saute": ["DIR_IDLE", "n", 1.0],
 		"chance de saute": ["DIR_SAUTE_CHANCE", "n", PC],
 		"attente apres saute": ["DIR_SAUTE_WAIT", "n", 1.0],
+		"silence entre deux echanges": ["DIR_REST", "n", 1.0],
+		"bavardage apres": ["DIR_CHAT", "pair", 1.0],
 	},
 	"donjon": {                                 # (19/12) level 3's sections (reglages/donjon.txt)
 		"premier palier": ["DG_FIRST", "n", 1.0],
+		"nuees plus rares": ["DG_FM", "n", 1.0],
 		"elan vers la voute": ["VAULT_PUSH", "n", M],
 	},
 	"saut": {

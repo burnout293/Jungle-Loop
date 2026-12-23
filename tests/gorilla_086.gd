@@ -115,7 +115,7 @@ func _init() -> void:
 			break
 	check(landed and dc.broken, "il retombe au sol : la caisse à côté vole en éclats")
 
-	# the dungeon's Panos: no deck across their stretch
+	# the dungeon's Panos: no walkway nor vault across their stretch
 	var r3 = Game.new_run({}, "endless", 3)
 	r3.god = true
 	Game.launch(r3)
@@ -128,7 +128,7 @@ func _init() -> void:
 		Game.update(r3, 1.0 / 30, inp3)
 		r3.events.clear()
 		for pl in r3.plats:
-			if pl.kind == "slab" and absf(pl.y - (Game.floor_at(r3, pl.x) - Game.DECK_H)) < 2:
+			if pl.kind in ["slab", "gang"] and Game.biome_at(r3, pl.x) == 3:
 				decks[Vector2(pl.x, pl.x + pl.w)] = true
 		var gp = Game.pano_gap(r3, r3.next_x)
 		if gp.x < INF:
@@ -138,6 +138,6 @@ func _init() -> void:
 		for dk in decks:
 			if overlap(dk.x, dk.y, gp.x + Game.PANO_ROOM, gp.y - Game.PANO_ROOM):
 				crossed += 1
-	check(not gaps.is_empty() and not decks.is_empty() and crossed == 0, "le pont du donjon ne passe jamais devant un Pano (%d places, %d dalles, %d croisées)" % [gaps.size(), decks.size(), crossed])
+	check(not gaps.is_empty() and not decks.is_empty() and crossed == 0, "aucune passerelle ni voûte du donjon devant un Pano (%d places, %d étages, %d croisés)" % [gaps.size(), decks.size(), crossed])
 	print("BILAN gorille et Panos 0.86 : %d vérifications, %d échecs" % [n, fails])
 	quit(0 if fails == 0 else 1)

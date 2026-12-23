@@ -5,7 +5,7 @@ extends SceneTree
 # do not grow by GROWTH along the run.
 #   godot --headless --path . -s tests/density_086.gd
 
-const SEEDS := [3, 11, 27, 41, 58, 77, 90, 123]
+const SEEDS := [3, 11, 27, 41, 58, 77, 90, 123, 5, 13, 29, 43, 61, 79, 97, 131]   # (23/12: 16, 8 varied too much)
 const UPTO := 3000.0                    # m
 const SLICE := 500.0                    # m
 const DANGERS_START := 4.0              # per 100 m, the first slice at least (warm-up included; 0.85: 2.3)

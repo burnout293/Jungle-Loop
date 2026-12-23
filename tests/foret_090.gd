@@ -66,15 +66,16 @@ func _init() -> void:
 	Tune.load_file()
 	Game.set_shapes(FileAccess.get_file_as_string("res://reglages/patterns.txt"))
 	Game.set_talks(FileAccess.get_file_as_string("res://reglages/dialogues.txt"))
-	Game.set_forest(FileAccess.get_file_as_string("res://reglages/foret.txt"))
+	Game.set_road(0, FileAccess.get_file_as_string("res://reglages/foret.txt"))
+	var forest = Game.sections(0)
 
 	# --- the drawings ---
 	var by := {1: 0, 2: 0, 3: 0}
-	for s in Game.forest:
+	for s in forest:
 		by[s.level] += 1
-	check(Game.forest.size() >= 15 and by[1] >= 4 and by[2] >= 4 and by[3] >= 3, "au moins 15 tronçons, de trois niveaux (%s)" % by)
+	check(forest.size() >= 15 and by[1] >= 4 and by[2] >= 4 and by[3] >= 3, "au moins 15 tronçons, de trois niveaux (%s)" % by)
 	var bad: Array = []
-	for s in Game.forest:                            # nobody jumping a thing meets another one over his head
+	for s in forest:                                 # nobody jumping a thing meets another one over his head
 		var at := {0: [], 1: [], 2: []}
 		for row in s.rows:
 			if row[1] == ".":
@@ -87,7 +88,7 @@ func _init() -> void:
 					if absi(a - b) < 2:
 						bad.append("%s, étage %d, colonne %d" % [s.name, f, a])
 	check(bad.is_empty(), "jamais deux hérissons l'un au-dessus de l'autre %s" % ", ".join(bad))
-	for s in Game.forest:                            # whoever runs is never sent into the air at the first column
+	for s in forest:                                 # whoever runs is never sent into the air at the first column
 		if s.cols < 20 or s.cols > 110:
 			bad.append(s.name)
 	check(bad.is_empty(), "chaque tronçon dure entre 2 et 11 s %s" % ", ".join(bad))
