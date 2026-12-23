@@ -110,6 +110,8 @@ func _ready() -> void:
 			"me": opts["me"] = kv[1]               # race: an identity made beforehand, id:secret:code
 			"seed": Game.forced_seed = int(kv[1])  # (19/12) the same road each time
 			"section": Game.road_only = kv[1]    # ... only that section of reglages/foret.txt
+			"gulf": bot = GulfBot.new()              # (23/12) level 3 played by its robot (--biome=4)
+			"cell": Gulf.only = kv[1]                # ... one kind of its cells again and again
 			"chat": chat = Array(kv[1].split(","))   # (23/12) these situations commented, one after the other (dialogues.txt)
 			"skip": skip = float(kv[1])            # ... seconds run at once, unseen (films of a later part)
 			"leaves": leaves = int(kv[1])            # (19/12) ... the film starts with these leaves round him, and mortal
@@ -132,6 +134,7 @@ func _ready() -> void:
 var route = null
 var skip := 0.0
 var leaves := -1
+var bot: GulfBot = null
 var chat: Array = []
 var chat_t := 1.0
 
@@ -149,6 +152,15 @@ func _route(r: Game.Run, inp: Game.Controls, delta: float) -> void:
 			inp.pressed = true
 			inp.hold = true
 			hold_left = go[1]
+
+## (23/12) --gulf: its robot's hand, while he is there.
+func _gulf_hand(r: Game.Run, inp: Game.Controls, delta: float) -> void:
+	if bot == null or not r.gulf or r.gulf_s == null:
+		return
+	var was = bot.held
+	var now = bot.play(r, delta)
+	inp.pressed = now and not was
+	inp.hold = now
 
 func _start() -> void:
 	var s: Dictionary = main.save
@@ -211,6 +223,26 @@ func _start() -> void:
 		r.biome = opts["biome"]
 		r.prev_biome = opts["biome"]
 		r.next_biome_at = INF
+	if opts["biome"] == Gulf.ID:                      # (23/12) level 3: from the heights, by its dive
+		for k in ["say_queue", "talks", "talk_zones", "guards"]:
+			r.set(k, [])
+		r.saying = ""
+		r.biome = Game.SKY
+		r.prev_biome = Game.SKY
+		r.wait = 0.0
+		r.intro = false
+		r.exploded = true
+		r.dir_started = true
+		r.blast_t = -1.0
+		r.boss_at = INF
+		r.out = 2
+		r.cam = 40000.0
+		r.sx = r.home
+		r.dist = 1000.0
+		r.held = r.cam - r.dist * Game.PPM
+		r.next_x = r.cam + 3000.0
+		r.p.y = 250.0
+		Gulf.dive(r)
 	if opts["ride"] != "":                           # already on its back (the gorilla up in the vines)
 		var mt := Game.Mount.new()
 		mt.kind = opts["ride"]
@@ -237,11 +269,12 @@ func _start() -> void:
 		for k in int(skip * 60):
 			if route != null:
 				_route(r, inp, 1.0 / 60)
+			_gulf_hand(r, inp, 1.0 / 60)
 			Game.update(r, 1.0 / 60, inp)
 			inp.pressed = false
 			r.events.clear()
 		main.input.hold = inp.hold
-	if route != null or opts["ride"] != "":
+	if route != null or opts["ride"] != "" or bot != null:
 		main.hint(0)                                 # (no « Espace pour sauter ! » over the film of a plan)
 	if leaves >= 0:
 		r.leaves = leaves
@@ -409,6 +442,7 @@ func _process(delta: float) -> void:
 		main.press()                                   # its line has been read a moment (a player's reaction)
 	if route != null:
 		_route(r, main.input, delta)
+	_gulf_hand(r, main.input, delta)
 	if not chat.is_empty() and r.dir_line.is_empty() and r.dir_queue.is_empty():
 		chat_t -= delta
 		if chat_t <= 0:
@@ -423,11 +457,11 @@ func _process(delta: float) -> void:
 		opts["still"] = true
 		main.press()
 	next_press -= delta
-	if next_press <= 0 and not opts["still"] and opts["keys"].is_empty() and route == null:            # a press now and then, held for a moment
+	if next_press <= 0 and not opts["still"] and opts["keys"].is_empty() and route == null and not (bot != null and r.gulf):            # a press now and then, held for a moment
 		next_press = randf_range(0.5, 1.4)
 		hold_left = randf_range(0.05, 0.4)
 		main.press()
-	if hold_left > 0 and route == null:
+	if hold_left > 0 and route == null and not (bot != null and r.gulf):
 		hold_left -= delta
 		if hold_left <= 0:
 			main.input.hold = false

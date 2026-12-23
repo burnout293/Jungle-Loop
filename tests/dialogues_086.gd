@@ -18,7 +18,8 @@ const FACES := {"Pépito": ["determine", "rieur", "clin", "surpris", "concentre"
 const KEYS := ["debut", "tnt", "tnt-casse", "tnt-rien", "nid", "missile-saut", "missile-sol", "vorace", "saute", "saute-blague",
 	"saute-stop", "touche", "dernier-coeur", "coeur", "frole", "frole-serie", "sans-faute", "bouclier", "bouclier-casse", "etage",
 	"champignon", "nuee", "monture-gorilla", "monture-rhino", "monture-dragonfly", "arrivee-donjon", "arrivee-ville", "voute",
-	"breches", "rail", "mur", "gardes", "bavardage", "bavardage-foret", "bavardage-hauteurs", "bavardage-donjon", "bavardage-ville"]
+	"breches", "rail", "mur", "gardes", "bavardage", "bavardage-foret", "bavardage-hauteurs", "bavardage-donjon", "bavardage-ville",
+	"arrivee-gouffre", "gouffre-liane", "gouffre-chute", "gouffre-seche", "bavardage-gouffre"]
 
 func rows(text: String) -> int:                      # as render.gd cuts them (DIR_ROW)
 	var lone = ["!", "?", "?!", ":"]

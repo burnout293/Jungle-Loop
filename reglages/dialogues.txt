@@ -233,6 +233,7 @@ envol jade 3   | P.I.F. (sarcastique) | Un pilote aveugle. Me voilà rassuré.
 #   (« breches » est tu si la voûte vient d'être expliquée ou s'il a déjà cassé un mur : le 1er « voute » le dit aussi)
 #   gardes (ils crient derrière lui), bavardage (rien ne s'est dit depuis un moment ; aussi bavardage-foret,
 #   bavardage-hauteurs, bavardage-donjon, bavardage-ville).
+#   Le Gouffre : arrivee-gouffre, gouffre-liane (les premières lianes), gouffre-chute, gouffre-seche, bavardage-gouffre.
 
 # --- En sortant du temple
 route debut               | P.I.F. (blasé)        | C'est plus fort que toi.
@@ -516,3 +517,32 @@ route bavardage-ville 2   | Pépito (surpris)      | Ils ont des chars sans roue
 route bavardage-ville 2   | P.I.F. (blasé)        | Et toi, des chaussures sans lacets.
 route bavardage-ville 3   | P.I.F. (inquiet)      | Ces drones sont mes cousins.
 route bavardage-ville 3   | Pépito (rieur)        | Sympa, la famille !
+
+# --- Le Gouffre (niveau 3, 23/12) : l'arrivée, puis la première liane, une chute, une liane sèche
+route arrivee-gouffre     | P.I.F. (agacé)        | Mon hélice est trempée ! Plus de Vol !
+route arrivee-gouffre     | Pépito (déterminé)    | Alors on prend les lianes !
+route arrivee-gouffre 2   | Pépito (surpris)      | C'est grand, là-dessous !
+route arrivee-gouffre 2   | P.I.F. (abattu)       | Et c'est surtout profond.
+route arrivee-gouffre 3   | P.I.F. (inquiet)      | Plus de Vol, plus de Sphère. Il te reste tes bras.
+route arrivee-gouffre 3   | Pépito (rieur)        | Ça tombe bien, j'en ai deux !
+route gouffre-liane       | Pépito (rieur)        | Yaaahou !
+route gouffre-liane       | P.I.F. (inquiet)      | Lâche AU BON MOMENT !
+route gouffre-liane 2     | P.I.F. (sarcastique)  | Tu as pris des cours chez le gorille ?
+route gouffre-liane 2     | Pépito (clin d'œil)   | C'est lui qui me copie.
+route gouffre-liane 3     | Pépito (déterminé)    | Suivante !
+route gouffre-chute       | P.I.F. (agacé)        | Je te tiens ! Tu pèses une tonne !
+route gouffre-chute 2     | P.I.F. (inquiet)      | Je ne ferai pas ça toute la journée !
+route gouffre-chute 2     | Pépito (sonné)        | Merci...
+route gouffre-chute 3     | Pépito (sonné)        | J'ai vu le fond.
+route gouffre-chute 3     | P.I.F. (blasé)        | Et alors ? C'est comment ?
+route gouffre-chute 4     | P.I.F. (sarcastique)  | La liane était à gauche. Enfin, en haut.
+route gouffre-seche       | P.I.F. (surpris)      | Les lianes dorées sont sèches ! Vite !
+route gouffre-seche 2     | Pépito (surpris)      | Elle craque !
+route gouffre-seche 2     | P.I.F. (agacé)        | Évidemment qu'elle craque !
+route bavardage-gouffre   | Pépito (rieur)        | On devrait habiter ici !
+route bavardage-gouffre   | P.I.F. (blasé)        | Il n'y a pas de sol.
+route bavardage-gouffre 2 | P.I.F. (inquiet)      | Combien il y a de lianes, encore ?
+route bavardage-gouffre 2 | Pépito (clin d'œil)   | Au moins une de plus.
+route bavardage-gouffre 3 | P.I.F. (abattu)       | L'humidité. Mon ennemie.
+route bavardage-gouffre 3 | Pépito (rieur)        | Tu brilles, c'est joli !
+route bavardage-gouffre 4 | P.I.F. (sarcastique)  | Un voleur suspendu. C'est presque légal.

@@ -108,7 +108,7 @@ func _init() -> void:
 				col.append([Game.GROUND - b["B"], Game.GROUND - b["T"]])
 			if r.eagle != null and r.eagle.phase in ["enter", "rush", "wings", "storm"]:
 				frames.append(col)
-			if r.eagle_done and r.biome == 3:
+			if r.eagle_done and r.gulf:
 				break
 			k += 1
 		var bad = fly_check(frames)
@@ -117,6 +117,6 @@ func _init() -> void:
 		check(int(seen.get("rush", 0)) >= Game.EAGLE_RUSHES and int(seen.get("slam", 0)) == Game.EAGLE_SLAMS and seen.has("thunder") and seen.has("eaglefall"), "graine %d : %d ruées, %d coups d'ailes, l'éclair, la colonne" % [seed_, int(seen.get("rush", 0)), int(seen.get("slam", 0))])
 		check(landed and stood_speed < 5.0, "graine %d : posé sur la colonne, arrêté (%.1f)" % [seed_, stood_speed])
 		check(r.lvl("sphere") > 0 and r.won == 1 and seen.has("relic"), "graine %d : la tête d'ambre gagnée, la Sphère aussitôt" % seed_)
-		check(r.eagle_done and r.biome == 3, "graine %d : puis le donjon" % seed_)
+		check(r.eagle_done and r.gulf and r.biome == Gulf.ID, "graine %d : puis le Gouffre" % seed_)
 	print("BILAN aigle : %d vérifications, %d échecs" % [checks, fails])
 	quit(1 if fails > 0 else 0)

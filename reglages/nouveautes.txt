@@ -1,7 +1,7 @@
 # Jungle Loop — ce que la fenêtre « Nouvelle version disponible » dit de la nouvelle version.
 # Copié à côté du jeu en ligne par tools/publish_web.py ; les joueurs qui ont l'ancienne version le lisent au
 # démarrage. 4 lignes au plus (les lignes qui commencent par # sont ignorées), courtes : à réécrire à chaque version.
-Forêt et donjon refaits : plusieurs étages, des chemins à choisir sans arrêt.
-Donjon : casse les murs et roule au plafond avec la Sphère.
+Histoire, niveau 3 tout neuf : le Gouffre. Maintiens pour attraper une liane, relâche !
+Forêt et donjon à plusieurs étages : des chemins à choisir sans arrêt.
 « Frôlé ! », « Sans faute ! » : le risque rapporte, et un bouclier de feuilles.
 Un gorille géant à chevaucher, et des dialogues bien plus variés en course.

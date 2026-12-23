@@ -2,7 +2,8 @@
 # la plus récente en premier ; une à trois lignes très courtes par version. Le journal complet est
 # reglages/changements.txt (publié sur le site : journal.html). Les lignes en # sont ignorées.
 = 0.86
-Forêt et donjon à plusieurs étages : murs, voûtes, herses, champignons.
+Histoire, niveau 3 : le Gouffre, de liane en liane, un seul bouton.
+Forêt et donjon à plusieurs étages.
 Gorille géant de liane en liane ; « Frôlé ! » et bouclier de feuilles.
 Dialogues variés ; coups plus nets ; « Rejouer » tout de suite.
 = 0.76

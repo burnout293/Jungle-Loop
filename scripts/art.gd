@@ -24,6 +24,8 @@ const BIOMES := [
 		"platform": "city-platform", "pillar": "city-pillar", "crate": "city-crate", "slab": "city-slab", "tunnel": "city-tunnel", "plat_top": 2, "slab_top": 2, "hollow": ["#2c2152", "#0f0a22", "#3fd9e6", "#080514"]},
 	{"id": "dungeon", "name": "Donjon sans fin", "bg": "dungeon-bg", "mid": "dungeon-mid", "grounds": ["dungeon-ground"], "prop": "dungeon-prop-", "props": 4, "shade": "#0b0b1c",
 		"platform": "dungeon-platform", "pillar": "dungeon-pillar", "crate": "dungeon-crate", "slab": "dungeon-slab", "tunnel": "dungeon-tunnel", "plat_top": 2, "slab_top": 2, "hollow": ["#4a3026", "#140d0d", "#5c4636", "#0a0707"]},
+	{"id": "gulf", "name": "Le Gouffre", "bg": "gulf-bg", "mid": "gulf-mid", "grounds": ["gulf-mist"], "prop": "ruins-prop-", "props": 0, "shade": "#12302f",   # (23/12) level 3 of Histoire (gulf.gd; tools/prep_gulf.py)
+		"platform": "ruins-platform", "pillar": "ruins-pillar", "crate": "ruins-crate", "slab": "ruins-slab", "tunnel": "ruins-tunnel", "plat_top": 2, "slab_top": 5, "hollow": ["#6b3a22", "#2c1611", "#8a5632", "#1c0e0b"]},
 ]
 
 const NAMES := ["branch-forest", "vine-rope", "bramble", "bramble-tuft", "branch-moss", "shroom", "shroom-cave", "gang", "leaf", "snapper", "sky-lily", "sky-lily-am", "sky-lily-big", "sky-toucan", "scene-rhino-run", "scene-rhino-snort", "scene-rhino-walk", "city-crate-a", "city-crate-a-lit", "city-crates", "sign-board", "cliff-a", "fall-pinnacles", "fall-canopy", "scene-pyg-eat", "scene-pyg-laugh", "scene-pyg-fear", "scene-pyg-flee", "scene-pyg-calumet", "scene-pyg-dort", "scene-pyg-aiguise", "scene-pyg-tambour", "scene-pyg-moustiques", "sky-far-0", "sky-far-1", "sky-far-2", "campfire", "temple", "temple-mid", "temple-front", "temple-rubble", "vorace-legs", "vorace-head", "vorace-body", "vorace-log", "crate-big", "lilypad", "walkway", "hover-plat", "vine-garland", "vine-hang",
@@ -191,7 +193,7 @@ static func load_all() -> void:
 	# (0.72: the city's, three crates in a heap, city-crates; one of them alone, city-crate-a, as render.gd lays
 	# them out again, alive)
 	decor = []
-	for n in ["crate-big", "ruins-prop-1", "city-crates" if img.has("city-crates") else "city-prop-3", "dungeon-prop-1"]:
+	for n in ["crate-big", "ruins-prop-1", "city-crates" if img.has("city-crates") else "city-prop-3", "dungeon-prop-1", "crate-big"]:
 		decor.append(make(tinted(img[n], rgba(14, 8, 26, 0.26))) if img.has(n) else null)
 	if img.has("city-crate-a"):
 		tex["city-crate-a"] = make(tinted(img["city-crate-a"], rgba(14, 8, 26, 0.26)))
@@ -835,6 +837,9 @@ static func build_scene(b: Dictionary) -> Dictionary:
 		tunnel = tinted(lowered(shortened(tunnel, roundi(Game.LOG_W / Game.PIXEL)), LOG_CUT, 49), dim)
 	var bg: Image = recede(img.get(b["bg"]), 0.6 if look >= 4 else 0.35, 0.58 if look >= 4 else 0.82)
 	var mid: Image = recede(img.get(b["mid"]), 0.55 if look >= 4 else 0.3, 0.62 if look >= 4 else 0.86)
+	if b["id"] == "gulf":
+		bg = recede(img.get(b["bg"]), 0.15, 0.72)
+		mid = recede(img.get(b["mid"]), 0.15, 0.66)
 	if b["id"] == "heights":                     # (0.53) already pale and hazy: dimmed far less, or it turns to grey fog
 		bg = recede(img.get(b["bg"]), 0.25, 0.8)
 		mid = recede(img.get(b["mid"]), 0.25, 0.78)
@@ -850,14 +855,14 @@ static func build_scene(b: Dictionary) -> Dictionary:
 		"isles": isles, "gtop": top,
 		"bg": make(bg) if bg != null else null,
 		"mid": make(mid) if mid != null else null,
-		"ground": {"pieces": pieces, "len": ln, "soil": Color("#dfeeea") if b["id"] == "heights" else row_colour(kinds[0] if kinds.size() > 0 else null, -2, Color("#2a1c2c")), "top": top},   # (0.71: under the heights' mist, mist, not a dark band)
+		"ground": {"pieces": pieces, "len": ln, "soil": Color("#dfeeea") if b["id"] == "heights" else Color("#2c4f50") if b["id"] == "gulf" else row_colour(kinds[0] if kinds.size() > 0 else null, -2, Color("#2a1c2c")), "top": top},   # (0.71: under the heights' mist, mist, not a dark band)
 		"props": props,
 		"glows": glows,
-		"fore": clouds() if b["id"] == "heights" else (dungeon_fore(shade) if b["id"] == "dungeon" else silhouettes(shade)),   # (0.70) the heights: clouds only; (0.83) the dungeon: its own
+		"fore": clouds() if b["id"] in ["heights", "gulf"] else (dungeon_fore(shade) if b["id"] == "dungeon" else silhouettes(shade)),   # (0.70) the heights: clouds only; (0.83) the dungeon: its own
 		"falls": falls(b["mid"], mid) if b["id"] == "heights" else {},       # (0.70) its waterfalls, flowing
 		"falls_bg": falls(b["bg"], bg) if b["id"] == "heights" else {},
 		"sky": row_colour(img.get(b["bg"]), 0, Color("#7fb9ec")),
-		"base": Color("#dfeeea") if b["id"] == "heights" else row_colour(img.get(b["mid"]), -1, Color("#1c2c3a")),   # (0.71: the heights: mist below)
+		"base": Color("#dfeeea") if b["id"] == "heights" else Color("#2c4f50") if b["id"] == "gulf" else row_colour(img.get(b["mid"]), -1, Color("#1c2c3a")),   # (0.71: the heights: mist below)
 	}
 
 ## What lights up in a prop, pixel for pixel over it: its cyan glass and flame (a lantern's window), or its

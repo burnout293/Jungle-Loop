@@ -60,7 +60,7 @@ static var ZONE := 2000.0
 static var ZONE_ENDLESS := 800.0    # Run illimitée: a new scenery every 800 m
 # Histoire: each scenery starts from its own speed (forest 9, ruins 10, dungeon 11, city 12 m/s, Sprint
 # added) and the speed grows by STORY_GAIN (0.18 m/s every second; the Run illimitée: SPEED_GAIN).
-static var ZONE_SPEED := {1: 400.0, 3: 440.0, 2: 480.0}   # (the forest: SPEED_BASE)
+static var ZONE_SPEED := {1: 400.0, 3: 440.0, 2: 480.0, 4: 400.0}   # (the forest: SPEED_BASE)
 static var STORY_GAIN := 7.2
 # Vorace stands this far right of where she used to (part of her off the screen): her balls are seen
 # sooner, and take their height within BALL_SETTLE of leaving her mouth.
@@ -733,9 +733,12 @@ static func eagle(run: Run, d: float) -> void:
 				run.urns += 1                        # (an urn for it, as for Vorace)
 				run.urn_why.append("L'Oiseau Tempête vaincu")
 				run.events.append("urn")
-				run.next_biome_at = run.dist         # on to the dungeon
-				p.ground = false
-				p.vy = -300
+				if gulf_ok(run):
+					Gulf.dive(run)                   # (23/12) off the column, down through the mist
+				else:
+					run.next_biome_at = run.dist     # on to the dungeon
+					p.ground = false
+					p.vy = -300
 
 static func _eagle_phase(run: Run, e: Eagle, ph: String) -> void:
 	e.phase = ph
@@ -885,7 +888,7 @@ const BAT_AMP := 54.0
 static var road_only := ""           # tools/road_lab: that section again and again
 static var forced_seed := -1           # the bench: --seed
 
-const PLAT_KIND := ["isle", "isle", "hover", "walk"]
+const PLAT_KIND := ["isle", "isle", "hover", "walk", "isle"]
 
 # Groups of coins drawn as text in reglages/patterns.txt.
 static var shapes: Array = []
@@ -960,6 +963,7 @@ class Obs:
 	var squash := 0.0        # (19/12) a bouncing mushroom, pressed down: 1 as he leaves it, back to 0
 	var plant := false       # (19/12) a "spiky" rooted in the forest's ground: a carnivorous plant, snapping shut...
 	var snap_t := -99.0      # ... at this time of the run, as he goes over it
+	var beat := 0.0          # (23/12) a bat of the Gulf: how far up and down it goes, all the time
 	var tuft := false        # (19/12) a "hover" hanging under a walkway: a tuft of brambles, no spider
 	var near := INF          # (12/12) « Frôlé ! »: the nearest he went by it so far (box to box, game units)
 	var touch := false       # ... he touched it (a blow, or let through): never a near miss then
@@ -1358,6 +1362,18 @@ class Run:
 	var strip_biome := -1          # Relique altérée: a short strip of another scenery, from strip_x0 to strip_x1
 	var strip_x0 := 0.0
 	var strip_x1 := 0.0
+	var gulf := false              # (23/12) he is in the Gulf (gulf.gd): its lianas, his state there, where it
+	var gulf_s = null              #   began, how many lianas laid, the last one's height and cell, cells to a rest
+	var vines: Array = []
+	var gulf_x0 := 0.0
+	var gulf_n := 0
+	var gulf_y := 90.0
+	var gulf_last := ""
+	var gulf_rest := 5
+	var gulf_cam := 400.0          #   the camera's speed there; lianas taken so far
+	var gulf_grabs := 0
+	var gulf_clean := true         #   no blow since the last island of rest
+	var plunge := -1.0             # ... the dive to it through the heights' mist (seconds, -1: none)
 	var sky := false               # 0.53: he is in the misty heights now (the Vol on, the mist under him)
 	var sky_ok := false            # ... and the heights may come on this run (Histoire, or the Vol worn: new_run)
 	var pops: Array = []           # (12/12) words rising over him a moment ({text, col, t, life, dy, size})
@@ -2011,10 +2027,19 @@ static func relief(run: Run, x: float, pts: Array) -> void:
 static func flat_at(run: Run, x: float, w: float) -> bool:
 	return absf(floor_at(run, x) - floor_at(run, x + w)) < 1 and absf(floor_at(run, x) - floor_at(run, x + w / 2)) < 1
 
+## (23/12) Whether level 3 is the Gulf (gulf.gd): Histoire, alone. Elsewhere, and for two, the dungeon stays.
+static var GULF_ON := true
+static func gulf_ok(run: Run) -> bool:
+	return GULF_ON and run.mode == "story" and not run.coop
+
 ## The scenery after `b` on this run (0.53: the heights skipped when they may not come).
 static func next_biome(run: Run, b: int) -> int:
 	if run.sky_only:
 		return SKY                                   # (0.65) Affrontement « Pièces »
+	if b == Gulf.ID:
+		return 2                                     # (23/12) out of the Gulf, the city
+	if b == SKY and gulf_ok(run):
+		return Gulf.ID
 	var nb: int = NEXT_BIOME[b]
 	if nb == SKY and not run.sky_ok:
 		nb = NEXT_BIOME[nb]
@@ -2261,7 +2286,7 @@ static var DIR_LAST := {}              # key -> the last one said
 static var DIR_REST := 7.0             # s of quiet after an exchange, before another situation is commented
 static var DIR_CHAT := [20.0, 34.0]    # s of quiet before they chat about nothing
 const DIR_AHEAD := 1100.0              # how far before the first vault, the first wall, P.I.F. explains it
-const DIR_PLACES := ["foret", "hauteurs", "ville", "donjon"]
+const DIR_PLACES := ["foret", "hauteurs", "ville", "donjon", "gouffre"]
 const DIR_GUARDS := ["Pointu", "Chef Massue"]
 const DIR_NOW := ["debut", "tnt", "saute", "touche", "dernier-coeur", "vorace"]   # never kept waiting by DIR_REST
 static var DIR_MIN := 1.0
@@ -2350,7 +2375,7 @@ static func dir_maybe(run: Run, key: String, chance: float, cut: bool = false) -
 ## Words about nothing: of this place, of anywhere, or the guards behind him (as many chances as each has exchanges).
 static func _dir_chat(run: Run) -> bool:
 	var pool: Array = []
-	for key in ["bavardage", "bavardage-" + DIR_PLACES[clampi(run.biome, 0, 3)], "gardes"]:
+	for key in ["bavardage", "bavardage-" + DIR_PLACES[clampi(run.biome, 0, 4)], "gardes"]:
 		if DIR_LINES.has(key) and (key != "gardes" or guards_after(run) or gliders_after(run)):
 			for i in DIR_LINES[key].size():
 				pool.append(key)
@@ -2398,8 +2423,8 @@ static func dir_update(run: Run, d: float, input: Controls) -> void:
 		run.dir_biome = run.biome
 	if run.dir_place_t >= 0 and run.t >= run.dir_place_t and not talking(run):
 		run.dir_place_t = -1.0
-		dir_say(run, "arrivee-" + DIR_PLACES[clampi(run.biome, 0, 3)], false, true)
-	if run.p.plat != null and run.p.plat.kind in ["branch", "gang"] and run.mount == null:   # ... up on a first walkway
+		dir_say(run, "arrivee-" + DIR_PLACES[clampi(run.biome, 0, 4)], false, true)
+	if run.p.plat != null and run.p.plat.kind in ["branch", "gang"] and run.mount == null and not run.gulf:   # ... up on a first walkway
 		dir_say(run, "etage")
 	if run.dir_line.is_empty() and run.dir_queue.is_empty() and run.boss == null and run.eagle == null and run.fm == null and not talking(run):
 		run.dir_chat -= d
@@ -3149,6 +3174,9 @@ static func _cliff_flight(run: Run) -> void:
 const DAILY_DANGERS := ["spiky", "double", "hover", "spiders", "nest", "lowhover", "skyhover", "curtain", "fly", "wave", "log"]
 
 static func spawn_pattern(run: Run) -> void:
+	if not run.coop and biome_at(run, run.next_x) == Gulf.ID:
+		Gulf.lay(run, run.next_x)                    # (23/12) its lianas, nothing else
+		return
 	var laid = run.coins.size()
 	if run.cliff_due and not run.coop and not road_held(run):
 		lay_cliff(run, run.next_x)                   # (0.54) the forest ends: its cliff, then the heights
@@ -3952,6 +3980,8 @@ static func _attack_fits(run: Run, b: Boss, move: String, now: Array) -> bool:
 ## The Vol: whoever keeps one height (within CAMP_BAND) for CAMP_TIME gets a flyer aimed at it, unless
 ## a flyer is already on its way or something near that height is coming anyway (he must move for it).
 static func camp(run: Run, dt: float) -> void:
+	if run.gulf or run.plunge >= 0:
+		return                                       # (23/12: the Gulf: he never stays anywhere)
 	var p = run.p
 	if run.lvl("flight") == 0 or run.mount != null or run.boss != null or run.eagle != null or run.fm != null or run.fm_due or run.leap != null or run.dead or run.out < 2 or talking(run):
 		run.camp_t = 0
@@ -4341,6 +4371,7 @@ static func hit(run: Run, o: Obs) -> void:
 		dismount(run)
 		return
 	_spoil_section(run)
+	run.gulf_clean = false
 	if run.leaves >= LEAF_FULL and not run.god:      # (19/12) the leaves take it
 		_scatter_leaves(run)
 		run.p.inv = HURT_INV
@@ -4393,7 +4424,7 @@ static func _knock_out(run: Run) -> void:
 			run.next_fm = run.dist + rnd(170, 300)
 		run.events.append("rewind")
 		return
-	if run.lvl("reprieve") > 0 and not run.reprieved and not (run.coop and not run.race) and biome_at(run, run.cam + run.sx) != SKY:
+	if run.lvl("reprieve") > 0 and not run.reprieved and not (run.coop and not run.race) and not biome_at(run, run.cam + run.sx) in [SKY, Gulf.ID]:
 		_reprieve_start(run)
 		return
 	_ko_final(run)
@@ -4405,7 +4436,7 @@ static func _ko_final(run: Run) -> void:
 		to_bubble(run)
 		return
 	_fatal(run)
-	if not run.coop and biome_at(run, run.cam + run.sx) == SKY:   # (0.59) level 2: no way back, the long fall (0.74: in
+	if not run.coop and biome_at(run, run.cam + run.sx) in [SKY, Gulf.ID]:   # (0.59) level 2: no way back, the long fall (0.74: in
 		_skyfall_start(run)                                         # the Course illimitée too: no capture in the air)
 		return
 	if run.lvl("lastLeap") > 0:                      # Dernier élan: knocked out, he still bounces a few metres further
@@ -4800,7 +4831,7 @@ static func _slimes(run: Run, d: float, hv: float) -> void:
 	if run.caught != null:
 		return
 	var px = run.cam + run.sx
-	var on = run.mode == "story" and not run.coop and run.boss == null and not run.dead and run.leap == null and story_level(run) == 3
+	var on = run.mode == "story" and not run.coop and run.boss == null and not run.dead and run.leap == null and biome_at(run, run.cam + run.sx) == 3
 	if on and run.slimes.is_empty():
 		for i in SLIME_N:
 			run.slimes.append({"x": run.cam - 80.0 - i * 90.0, "ph": i * 1.7})
@@ -4845,7 +4876,7 @@ static func _slime_capture(run: Run, d: float, px: float) -> bool:
 
 ## (0.59) Histoire's levels: 1 the forest, 2 the heights, 3 the dungeon, 4 the city (where he is now).
 static func story_level(run: Run) -> int:
-	return {0: 1, SKY: 2, 3: 3, 2: 4}.get(biome_at(run, run.cam + run.sx), 1)
+	return {0: 1, SKY: 2, 3: 3, Gulf.ID: 3, 2: 4}.get(biome_at(run, run.cam + run.sx), 1)
 
 ## (0.59) Histoire: his one way back on this level is still there (level 1: out of the pygmies' hands; level 3:
 ## out of a slime). Level 2 has none.
@@ -5200,6 +5231,8 @@ static func _skyfall_cut(run: Run, px: float) -> void:
 	run.next_biome_at = INF
 	run.strip_biome = -1
 	run.sky = false
+	run.gulf = false
+	run.vines = []
 	run.cliff_x = -INF
 	run.terrain = [Vector2(px - 6000, GROUND), Vector2(px + 9000, GROUND)]
 	run.pits = []
@@ -5343,7 +5376,7 @@ static func laser_jump(run: Run) -> bool:
 static func followers(run: Run, d: float, box: Box, dashing: bool) -> void:
 	var p = run.p
 	var px = run.cam + run.sx
-	if run.fm == null and (run.boss != null or run.eagle != null):
+	if run.fm == null and (run.boss != null or run.eagle != null or run.gulf or run.plunge >= 0):
 		run.fm_due = false
 		run.next_fm = maxf(run.next_fm, run.dist + 150)
 		return
@@ -5519,6 +5552,9 @@ static func signs_for(board: Array, mode: String, mine: int) -> Array:
 
 static func update(run: Run, dt: float, input: Controls) -> void:
 	W = run.rng                                      # this run's road dice (the shop's preview has its own)
+	if run.gulf or run.plunge >= 0:                  # (23/12) one command there, and only one
+		for k in ["tnt", "dash", "slow", "ball", "monster", "stomp"]:
+			input.set(k, false)
 	# Particles and screen effects keep living after death.
 	run.shake = maxf(0, run.shake - dt * 2.5)
 	run.glitch = maxf(0, run.glitch - dt * 1.6)
@@ -5758,7 +5794,9 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		move = (run.speed + (DODGE_SPEED if dashing else 0.0)) * (1.8 if run.exploded and run.sx < run.home else 1.0) * d
 	var px0 = run.cam + run.sx                      # where he was: the Esquive sweeps everything between
 	var lead = run.home + (EXIT_LEAD * run.view_w if run.intro and run.mode == "story" else 0.0)
-	if run.out == 0:                                 # out of the temple, the camera still
+	if run.gulf and run.leap == null:                # (23/12) the Gulf: he makes his own way, the camera follows
+		Gulf.drive(run, d, input)
+	elif run.out == 0:                               # out of the temple, the camera still
 		run.sx = minf(lead, run.sx + move)
 		if run.sx >= lead:
 			run.out = 1 if lead > run.home else 2
@@ -5825,6 +5863,15 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		run.events.append("unroll")
 	run.sky = sky_now
 
+	if run.plunge >= 0:                              # (23/12) diving to the Gulf
+		if Gulf.dive_step(run, d, px):
+			return
+	var in_gulf = not run.coop and run.leap == null and biome_at(run, px) == Gulf.ID
+	if in_gulf and not run.gulf:
+		Gulf.enter(run, px)
+		return
+	elif run.gulf and not in_gulf and run.leap == null:
+		Gulf.leave(run)
 	if run.skyfall != null:                          # (0.59) Histoire, the heights: the long fall to the forest's floor
 		_skyfall(run, d, px)
 		return
@@ -5981,6 +6028,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 				p.y = lerpf(fl - z.mouth + HERO_H * 0.5, fl, u * u * (3 - 2 * u))
 			p.roll += run.speed * d / 26
 			p.balled += dt
+		elif run.gulf:
+			pass                                     # (23/12) moved already: Gulf.drive()
 		elif run.soar > 0 and not mounted:
 			# (0.54) off the cliff: he falls, whatever is pressed, until the relic's Vol takes him
 			run.soar -= dt
@@ -6233,6 +6282,8 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 		for o in run.obs:
 			if o.osc > 0:                            # (0.74) a red lily pad: up and down over its two lines, all the time
 				o.y = o.y0 + o.odir * o.osc * (0.5 - 0.5 * cos(run.t * TAU / LILY_SWING + o.ph))
+			elif o.beat > 0:
+				o.y = o.y0 + o.beat * sin(run.t * 2.3 + o.ph)
 			elif o.kind == "hover" and o.amp > 0:
 				var gap = o.x - (px + HERO_HALF)         # (0.63) one way only, up or down, from y0 +- amp to y0 (the
 				var k = clampf((gap - SPIDER_STILL_M * PPM) / (SPIDER_RUN_M * PPM), 0.0, 1.0)   # height the road laid,
@@ -6502,6 +6553,7 @@ static func update(run: Run, dt: float, input: Controls) -> void:
 			if run.dead:
 				return
 	run.items = run.items.filter(func(it): return not it.gone and it.x > run.cam - UNLOAD)
+	run.vines = run.vines.filter(func(v): return v.x > run.cam - UNLOAD)
 	run.decor = run.decor.filter(func(dc): return dc.x > run.cam - 900)   # (0.65: wide pictures, kept until well off screen)
 	run.hills = run.hills.filter(func(hl): return hl.x + hl.w > run.cam - 1300)   # (0.68: was 200: a hill's last picture,
 	# which runs well past its stretch, vanished behind him)

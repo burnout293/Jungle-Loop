@@ -242,6 +242,8 @@ def dev_files():
         for d in (ARCH / 'propositions').iterdir():
             ver = d.name if re.match(r'\d+\.\d+$', d.name) else '0.58'     # (« skins » : the 0.58 urns)
             for f in sorted(d.rglob('*')):
+                if 'cartoon-50' in f.parts:                       # (23/12: refused)
+                    continue
                 if f.is_file() and f.suffix.lower() in PICS and 'mot-de-passe' not in f.name                         and 'img' not in f.relative_to(d).parts[:-1]:      # (0.85: img/ = what a web mock-up loads)
                     out.append((f, ver, 'archive-' + f.relative_to(d).as_posix().replace('/', '-')))
     for folder, ver in [('animations', '0.72'), ('boss2', '0.60')]:

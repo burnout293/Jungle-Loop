@@ -8547,12 +8547,35 @@ func hint(step: int) -> void:
 		w["hint"].text = "Reste appuyé : tu sautes plus haut"
 		hint_timer = 3.5
 
+## (23/12) The Gulf: what the press does there, said until the fourth liana.
+var gulf_hint := false
+
+func _gulf_hint() -> void:
+	var on = run != null and run.gulf and run.gulf_s != null and run.gulf_grabs < 4 and run.plunge < 0 and run.leap == null and not run.dead
+	if not on:
+		if gulf_hint:
+			gulf_hint = false
+			w["hint"].visible = false
+		return
+	if not gulf_hint:
+		gulf_hint = true
+		hint(0)
+	w["hint"].visible = not run.gulf_s.ground or run.gulf_grabs > 0 or run.gulf_s.x > run.gulf_x0 + 500
+	var key = Keys.label(Keys.map["jump"][0]) if _has_keyboard() and not _touch() else ""
+	if run.gulf_s.vine != null:
+		w["hint"].text = "Relâche : tu t'élances"
+	elif run.gulf_s.ground:
+		w["hint"].text = "%s : saute, et maintiens pour attraper la liane" % key if key != "" else "Touche : saute, et maintiens pour attraper la liane"
+	else:
+		w["hint"].text = "Maintiens %s : tu attrapes la liane" % key if key != "" else "Maintiens : tu attrapes la liane"
+
 func hud() -> void:
+	_gulf_hint()
 	if run != null and w["hint"].visible:            # (19/12) up on the second floor he would run through it; nor under a toast
-		var busy = run.p.y < Game.GROUND - 250 or w["toasts"].get_child_count() > 0
+		var busy = (run.p.y < Game.GROUND - 250 and not run.gulf) or w["toasts"].get_child_count() > 0
 		w["hint"].modulate.a = move_toward(w["hint"].modulate.a, 0.2 if busy else 1.0, 0.12)
 	if run != null and w.has("acts"):                # (19/12) the buttons never hide what comes along the ground
-		w["acts"].modulate.a = move_toward(w["acts"].modulate.a, ACTS_THIN if _behind_acts() else 1.0, 0.16)
+		w["acts"].modulate.a = move_toward(w["acts"].modulate.a, 0.0 if run.gulf or run.plunge >= 0 else (ACTS_THIN if _behind_acts() else 1.0), 0.16)   # (23/12: the Gulf: one command, no button)
 	if run != null and run.daily and w.has("hud-daily"):   # (0.57) the next tier of the day, or all won
 		var st = Daily.state(save)
 		var nxt = st["got"].slice(0, 4).find(false)

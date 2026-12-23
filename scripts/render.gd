@@ -42,7 +42,7 @@ const LOG_RIB := 20.0
 const VINE_CELL := 110.0
 const VORACE_SINK := 4.0
 const HI_K := 4.0
-const SMASH := [-1, 1, 3, 1]           # in each scenery, the prop that is now the one to smash (never mere scenery)
+const SMASH := [-1, 1, 3, 1, -1]           # in each scenery, the prop that is now the one to smash (never mere scenery)
 const SWAYING := [Game.PROP_FERN, Game.PROP_FLOWER]
 const INK := Color("#1a1024")
 const CULL := 300.0                    # (0.73) drawn until this far off the left edge (art pixels): nothing visible is skipped
@@ -50,11 +50,11 @@ const RED := Color("#ff3b4e")
 # Each role of danger looks different in each scenery (jungle, heights, city, dungeon). 0.53, the heights
 # (PixelLab): the pygmies' bamboo rockets and the diving toucans, the pygmies on leaf gliders, the hornets.
 const ROLE := {
-	"spiky": ["spiky", "thornball", "spikebot", "beartrap"],
-	"dart": ["fly", "rocket", "missile", "arrow"],          # (0.72) the heights: the bamboo rocket again (its pygmy
-	"hover": ["spider", "sky-lily", "drone", "bat"],         # on his glider fires it), little flying lily pads (the
+	"spiky": ["spiky", "thornball", "spikebot", "beartrap", "spiky"],
+	"dart": ["fly", "rocket", "missile", "arrow", "fly"],          # (0.72) the heights: the bamboo rocket again (its pygmy
+	"hover": ["spider", "sky-lily", "drone", "bat", "spider"],         # on his glider fires it), little flying lily pads (the
 	                                                         # mobile ones red: sky-lily-am), a swarm of toucans
-	"swarm": ["mosquito", "sky-toucan", "drone-big", "wisp"],
+	"swarm": ["mosquito", "sky-toucan", "drone-big", "wisp", "mosquito"],
 }
 const DIGITS := {1: "010110010010111", 2: "111001111100111", 3: "111001111001111"}
 # Dangers drawn lower than their picture's foot: the dungeon's trap trails its chain below its jaws.
@@ -1022,6 +1022,7 @@ const GATES := {
 }
 
 const GATE_AFTER_SKY := 150.0
+const VOIDS := [Game.SKY, Gulf.ID]     # (23/12) the sceneries without a floor
 
 ## What stands where the two sceneries meet now: « borne », « gate » or « brume » (by the scenery it leads to).
 func _trans_kind() -> String:
@@ -1036,7 +1037,7 @@ func _trans_kind() -> String:
 
 ## A bank of mist where they meet: from the heights to a gate, or (Relique altérée) either end of its strip.
 func _mist_too(edge: float) -> bool:
-	return _trans_kind() == "brume" or (_trans_kind() == "gate" and run.prev_biome == Game.SKY)
+	return _trans_kind() == "brume" or (_trans_kind() == "gate" and run.prev_biome in VOIDS)
 
 ## The gate's picture (« -front »: its front) and where it stands on the screen.
 func _gate_at(edge: float, front: bool) -> Array:
@@ -1046,7 +1047,7 @@ func _gate_at(edge: float, front: bool) -> Array:
 	var im: Texture2D = Art.tex.get(pic + ("-front" if front else ""))
 	if im == null:
 		return []
-	var x = edge + (GATE_AFTER_SKY if run.prev_biome == Game.SKY else 0.0)
+	var x = edge + (GATE_AFTER_SKY if run.prev_biome in VOIDS else 0.0)
 	return [im, snap(x - seam), minf(floor_px(x), GN) + 6 - float(G["base"])]
 
 ## Its back, over what stands behind the path there (mounds, props, chains: none inside its way through), under
@@ -1616,7 +1617,7 @@ func draw_hanging_vines(c: CanvasItem) -> void:
 	var first = floori(cam / VINE_CELL) - 1
 	var last = floori((cam + view_w) / VINE_CELL) + 1
 	for i in range(first, last + 1):
-		if h01(i, 17) > 0.42:
+		if h01(i, 17) > 0.42 or Game.biome_at(run, i * VINE_CELL * PIXEL) == Gulf.ID:   # (23/12: the Gulf has its own)
 			continue
 		var wx = i * VINE_CELL + roundf(h01(i, 19) * 70)
 		var biome = Game.biome_at(run, wx * PIXEL)
@@ -2036,6 +2037,7 @@ func _draw_hero_layer(c: CanvasItem) -> void:
 	_hero_fx(c, run.p)                               # (0.58) the urns' effects: trail, jump's burst
 	_draw_pif(c)                                     # (0.77) P.I.F., behind his shoulder
 	_draw_leaves(c, false)                           # (19/12) the leaves going round him: the far half...
+	_draw_grip(c)                                    # (23/12) the liana he hangs from
 	draw_hero(c, seat)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_leaves(c, true)                            # ... and the near one
@@ -2145,7 +2147,7 @@ func _draw_dir(c: CanvasItem) -> void:
 	for i in rows.size():
 		var w = sign_font.get_string_size(rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, DIR_SIZE).x
 		var cx = clampf(x, w / 2 + 4, view_w - w / 2 - 4)   # (never off the screen's edges)
-		var yy = maxf(HUD_CLEAR - 8.0, y) + i * (DIR_SIZE + 2)
+		var yy = maxf(86.0 if run.gulf and run.gulf_grabs < 4 else HUD_CLEAR - 8.0, y) + i * (DIR_SIZE + 2)   # (23/12: under the Gulf's first words)
 		if a_ < 1.0:
 			_label_fade(c, rows[i], cx, yy, col, DIR_SIZE)
 		else:
@@ -2969,6 +2971,11 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 		oy = lerpf(oy, st["y"] + 11, st["k"]) - hop
 		shoes = [null, {"x": 4.0, "y": -5.0, "r": 0.25}]
 		fists = [{"x": 8.0, "y": -19.0}, {"x": 10.0, "y": -18.0}]
+	elif me and run.gulf and run.gulf_s != null and run.gulf_s.vine != null and leap == null:   # (23/12) hanging from a liana
+		var om = clampf(run.gulf_s.om, -3.0, 3.0)
+		shoes = [{"x": -3 - om * 3.2, "y": 0.0, "r": 0.25 * om}, {"x": 3 - om * 2.4, "y": -2.0, "r": 0.2 * om}]
+		fists = [{"x": -1.0, "y": -31.0}, {"x": 1.5, "y": -34.0}]
+		by = -7.0
 	elif p.flying and leap == null:                  # the leaf rotor: he hangs under it, feet dangling
 		var sway = sin(t * 9) * 1.5
 		body = "hero-rotor"
@@ -3018,6 +3025,8 @@ func draw_hero(c: CanvasItem, st, who = null, at_x: float = NAN, who_leap = null
 		xf = xf.translated_local(Vector2(0, -22 + PLANT_SINK)).rotated_local(PI + (0.05 if leap.still else 0.06 * sin(t * 5))).translated_local(Vector2(0, 22))
 	elif leap != null:                               # knocked out: he tumbles
 		xf = xf.translated_local(Vector2(0, -20)).rotated_local(p.roll).translated_local(Vector2(0, 20))
+	elif me and run.gulf and run.gulf_s != null and run.gulf_s.vine != null:   # (turned with his liana, about his hands)
+		xf = xf.translated_local(Vector2(0, -n(Gulf.HAND))).rotated_local(-0.8 * run.gulf_s.th).translated_local(Vector2(0, n(Gulf.HAND)))
 	xf = xf.scaled_local(Vector2(SIZE, SIZE))        # (0.49: 15 % bigger, round his feet)
 	if shoes[0] != null:
 		part(c, xf, "far-shoe", shoes[0]["x"], shoes[0]["y"], shoes[0]["r"])
@@ -3390,7 +3399,7 @@ func _draw_back(c: CanvasItem) -> void:
 			var lip = snap((run.cliff_x + Game.CLIFF_LIP) / PIXEL - cam)
 			if lip - CLIFF_A_LIP < view_w and lip - CLIFF_A_LIP + cw > 0:
 				region(c, cliff_a, cw * fr, 0, cw, cliff_a.get_height(), lip - CLIFF_A_LIP, n(Game.GROUND - Game.CLIFF_H) - CLIFF_A_ROW, cw, cliff_a.get_height())
-		if run.prev_biome == Game.SKY and run.biome != Game.SKY:   # the heights' end: the same, the other way round,
+		if run.prev_biome in VOIDS and not run.biome in VOIDS:   # the heights' end: the same, the other way round,
 			var start = snap(run.biome_x / PIXEL - cam)             # the next place's floor out of the mist
 			var lx = start - (cw - 1 - CLIFF_A_LIP)
 			if lx < view_w and lx + cw > 0:
@@ -3802,6 +3811,7 @@ func _draw_ropes(c: CanvasItem) -> void:
 func _draw_plats(c: CanvasItem) -> void:
 	_draw_walls(c)                                   # (0.87) behind the vault's slabs
 	_draw_ropes(c)
+	_draw_lianas(c)
 	for pl in run.plats:
 		var x = sx(pl.x)
 		var y = n(pl.y)
@@ -3862,7 +3872,7 @@ func _draw_plats(c: CanvasItem) -> void:
 			if pl.vault:                             # (0.87) the ball's rail under it
 				_vault_rail(c, x, y, w, r0 - cap)
 		elif kind == "isle":
-			var pic: String = ("isle-forest-2" if pl.size == 2 else "isle-forest-1") if Game.biome_at(run, pl.x) == 0 else ""
+			var pic: String = ("isle-forest-2" if pl.size == 2 else "isle-forest-1") if Game.biome_at(run, pl.x) in [0, Gulf.ID] else ""
 			if pic != "" and Art.tex.has(pic):     # 0.49: the forest's own, cut from its mound (PixelLab)
 				var IM: Dictionary = ISLE_PICS[pic]
 				var fall = roundi(pl.slope / PIXEL)
@@ -4224,7 +4234,7 @@ func _draw_obstacles(c: CanvasItem) -> void:
 		var cx = x + n(o.w) / 2
 		var cy = y + n(o.h) / 2
 		var mod = Color(1, 1, 1, 0.78 + 0.1 * sin(t * 6 + o.x)) if o.ghost else Color.WHITE
-		if o.kind == "hover" and o.biome != 0 and o.amp > 0 and not o.ghost and not name.begins_with("sky-lily"):
+		if o.kind == "hover" and o.biome != 0 and (o.amp > 0 or o.beat > 0) and not o.ghost and not name.begins_with("sky-lily"):
 			mod = Color(1.0, 0.5, 0.42)              # (0.64) a mobile one (AM): a drone or a bat in red, as the forest's red spiders
 		if o.kind == "spiky":                        # on the floor
 			var shut = name == "beartrap" and absf(cx - n(run.sx)) < 30    # the trap snaps as he goes over it
@@ -4276,7 +4286,7 @@ func _draw_obstacles(c: CanvasItem) -> void:
 			if name == "idol":                       # the glow of its eyes and runes
 				glow(c, cx, top + im.get_height() * 0.4, 20, Color(1, 150 / 255.0, 40 / 255.0, 0.35 + 0.15 * sin(t * 4 + o.ph)))
 			var fl = floor_px(cx)
-			if o.biome != Game.SKY:                  # (no shadow on the heights' mist)
+			if o.biome != Game.SKY and not run.gulf:   # (no shadow on the heights' mist)
 				shadow(c, cx, fl - 1, maxf(8, 20 - (int(fl - top) >> 4)))
 			big(c, cx, cy)
 			sheet(c, im, frames, frame, snap(cx - fw / 2), top, mod)
@@ -4303,6 +4313,11 @@ func _draw_front(c: CanvasItem) -> void:
 	_trans_front(c)                                  # (0.83) the gate's front: he goes in through it
 	var cam = run.cam / PIXEL
 	var mist: Texture2D = Art.tex.get("heights-mist")
+	if run.gulf or run.prev_biome == Gulf.ID:        # (23/12) the Gulf's mist, in front of him too
+		var gm: Texture2D = Art.tex.get("gulf-mist")
+		var gx = view_w if run.biome == Gulf.ID else clampf(run.biome_x / PIXEL - cam, 0, view_w)
+		if gm != null and gx > 0:
+			strip(c, gm, cam * 1.25, GN - 2, Rect2(0, -400, gx, 1200))
 	if mist != null and (run.biome == Game.SKY or run.prev_biome == Game.SKY):   # (0.53) the heights' mist, in front:
 		var bx = run.biome_x / PIXEL - cam                                       # he sinks into it
 		var x0 = clampf(bx, 0, view_w) if run.biome == Game.SKY else 0.0
@@ -4370,6 +4385,7 @@ func _draw_front(c: CanvasItem) -> void:
 	# lifted floor brought the bottom ones into the earth between the panels: dark shapes there)
 	var edge = snap(run.biome_x / PIXEL - cam)       # (0.83) each scenery's leaves in its stretch, a ragged line
 	_by_pieces(edge, func(S, x0, x1, y0, y1): edges(c, S["fore"], Rect2(x0, y0, x1 - x0, y1 - y0), mod), _fore_bands, 2.0, 1)   # where they meet
+	_draw_dive(c)                                    # (23/12) through the mist, down to the Gulf
 	_draw_shots(c)                                   # Fana de TNT: the sticks in the air
 	if hitbox and not run.dead:
 		_draw_hitboxes(c)
@@ -4540,3 +4556,95 @@ func _draw_over(c: CanvasItem) -> void:
 		rect(c, 0, 0, view_w, VH, Color(1, 1, 1, g * 0.45 * flash_k))
 		for k in 6:
 			rect(c, 0, roundf(randf() * VH), view_w, 1 + roundf(randf() * 6), Color(92 / 255.0, 242 / 255.0, 224 / 255.0, g * 0.5))
+
+# ---------- (23/12) level 3, the Gulf (gulf.gd): its lianas ----------
+const DRY := Color(2.6, 1.35, 0.6)     # a liana that will not hold
+const IDLE := 44.0                     # how much of a liana hangs from its branch, waiting (art pixels)
+
+## A braided liana from (x0, y0) to (x1, y1).
+func _liana(c: CanvasItem, x0: float, y0: float, x1: float, y1: float, mod := Color.WHITE) -> void:
+	var im: Texture2D = Art.tex.get("vine-rope")
+	if im == null:
+		return
+	var w = float(im.get_width())
+	var h = float(im.get_height())
+	var ln = Vector2(x1 - x0, y1 - y0).length()
+	c.draw_set_transform_matrix(Transform2D(atan2(-(x1 - x0), y1 - y0), Vector2(x0, y0)))
+	var y = 0.0
+	while y < ln:
+		var part_ = minf(h, ln - y)
+		region(c, im, 0, 0, w, part_, -w / 2, y, w, part_, mod)
+		y += part_
+	c.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## Each liana's piece of branch, held from above, and what hangs from it; the one a press would take, lit.
+func _draw_lianas(c: CanvasItem) -> void:
+	if run.vines.is_empty():
+		return
+	var s = run.gulf_s
+	var aim = null
+	if s != null and s.vine == null and not s.ground and run.leap == null:
+		aim = Gulf.target(s, run.vines)
+	var bw = float(BRANCH["l"]) + float(BRANCH["r"]) + 4.0
+	for v in run.vines:
+		var x = snap(sx(v.x))
+		if x < -80 or x > view_w + 80:
+			continue
+		var y = n(v.y)
+		var mod = DRY if v.dry else Color.WHITE
+		_liana(c, x - bw * 0.3, -8, x - bw * 0.3, y - 6)
+		_liana(c, x + bw * 0.3, -8, x + bw * 0.3, y - 6)
+		if v == aim:
+			glow(c, x, y, 30 + 4 * sin(t * 9), Color(0.8, 1.0, 0.45, 0.75))
+		if v.pl == null:
+			v.pl = Game.Plat.new()
+			v.pl.kind = "branch"
+			v.pl.ph = v.ph
+		_branch_pieces(c, Art.tex["branch-forest"], v.pl, snap(x - bw / 2), y - 8, bw)
+		var used = s != null and s.vine == v
+		if v.broke < 0 and not used:
+			var a = 0.10 * sin(t * 1.7 + v.ph)
+			var shake_ = 0.0
+			_liana(c, x, y, x + sin(a) * IDLE + shake_, y + cos(a) * IDLE, mod)
+		if v == aim:                                 # from his hands to it: what a press will do
+			var hx = n(run.sx)
+			var hy = n(run.p.y - Gulf.HAND)
+			for i in range(1, 7):
+				var u = fposmod(i / 7.0 + t * 0.9, 1.0)
+				rect(c, snap(lerpf(hx, x, u)), snap(lerpf(hy, y, u)), 2, 2, Color(0.9, 1.0, 0.6, 0.75 * sin(PI * u)))
+
+## The one he holds, taut from its branch to his hands (dry: it shivers before it goes).
+func _draw_grip(c: CanvasItem) -> void:
+	if not run.gulf or run.gulf_s == null or run.gulf_s.vine == null or run.leap != null:
+		return
+	var s = run.gulf_s
+	var v = s.vine
+	var x = snap(sx(v.x))
+	var mod = Color.WHITE
+	if v.dry:
+		mod = DRY.lerp(Color(1.0, 0.35, 0.25), clampf(s.held_t / Gulf.DRY, 0, 1))
+		x += roundf(sin(t * 60) * 1.5 * clampf(s.held_t / Gulf.DRY, 0, 1))
+	_liana(c, x, n(v.y), n(run.sx), n(run.p.y - Gulf.HAND) + 3, mod)
+
+## The dive: the mist comes up from below, all round him, then goes away over him.
+func _draw_dive(c: CanvasItem) -> void:
+	if run.plunge < 0:
+		return
+	var mist: Texture2D = Art.tex.get("heights-mist")
+	if mist == null:
+		return
+	var h = float(mist.get_height())
+	var white = Color("#dfeeea")
+	var k = run.plunge / Gulf.DIVE
+	if k < 1:
+		var e = k * k * (3 - 2 * k)
+		var y = lerpf(VH, -h, e)
+		rect(c, 0, y + h * 0.7, view_w, VH * 2, white)
+		strip(c, mist, run.cam / PIXEL * 1.1, y, Rect2(0, -400, view_w, 1200))
+	else:
+		var u = clampf((run.plunge - Gulf.DIVE) / (Gulf.FOG - Gulf.DIVE), 0, 1)
+		var y = lerpf(VH + h, -h, u * u * (3 - 2 * u))
+		rect(c, 0, -VH, view_w, VH + y - h * 0.7, white)
+		c.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, -1), Vector2(0, y)))
+		strip(c, mist, run.cam / PIXEL * 1.1, 0, Rect2(0, -400, view_w, 1200))
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
